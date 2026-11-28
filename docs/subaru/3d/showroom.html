@@ -111,7 +111,7 @@ h1{font-size:22px;font-weight:700;margin:12px 0 2px;letter-spacing:-.01em}
   <section class="card head" aria-label="Carro">
     <div class="plate" aria-hidden="true"><i>BRASIL</i><b>HARUMI</b></div>
     <h1>Subaru Impreza 1993</h1>
-    <p class="sub">Perua Sport Wagon · preta · rodas douradas · central multimídia e sensores</p>
+    <p class="sub">Perua Sport Wagon · vermelha · central multimídia e sensores</p>
     <div class="chips"><span class="chip"><i></i>Em montagem</span><span class="chip" id="cnt"></span><span class="chip">Medidas aproximadas</span></div>
     <div class="actions">
       <button class="btn pri" id="goCentral" type="button">Painel e central</button>
@@ -229,7 +229,7 @@ const P=[
  ["mic","Microfone USB de lapela",G.gps,[20,10,10],true,simple("#111")(20,10,10),1,"hub (cabo 2 m)",[[-640,1150,900]]],
  ["dash","Câmera USB da frente (opcional)",G.gps,[40,30,40],true,BUILD.camera,1,"hub",[[0,1230,760]]],
  ["iso","Isolador de ruído P2",G.som,[45,20,15],true,simple("#2b2f33")(45,20,15),1,"P2 do Orange Pi → RCA",[[340,470,880]]],
- ["amp","Amplificador 12 V 4 canais",G.som,[160,130,45],true,BUILD.amp,1,"RCA; 4 mm² da bateria; remoto no ACC",[[300,260,150]]],
+ ["amp","Amplificador 12 V 4 canais",G.som,[160,130,45],true,BUILD.amp,1,"Só se o rádio Pioneer não tiver AUX. RCA; 4 mm² da bateria; remoto no ACC",[[300,260,150]]],
  ["falante","Alto-falantes originais",G.som,[130,60,130],true,simple("#333")(130,60,130),4,"amplificador",[[-800,450,750],[670,450,750],[-800,450,-550],[670,450,-550]]],
  ["ssm","Conector SSM1 do carro",G.dados,[30,20,15],true,simple("#e0e0e0")(30,20,15),1,"FT232RL",[[-300,460,1100]]],
  ["tpms","Sensor TPMS (na válvula)",G.dados,[20,20,22],true,simple("#7f8a93")(20,20,22),4,"sem fio → Bluetooth",[[-700,300,1270],[700,300,1270],[-700,300,-1250],[700,300,-1250]]],
@@ -272,7 +272,7 @@ const rim=new THREE.DirectionalLight(0x4da3ff,.7);rim.position.set(-5000,2000,-4
  const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(s,.03).texture;}
 
 // ===== carro =====
-const paint=new THREE.MeshPhysicalMaterial({color:0x0c0d10,metalness:.45,roughness:.3,clearcoat:1,clearcoatRoughness:.06});
+const paint=new THREE.MeshPhysicalMaterial({color:0x8e1c22,metalness:.45,roughness:.3,clearcoat:1,clearcoatRoughness:.06});
 const glass=new THREE.MeshPhysicalMaterial({color:0x03060c,metalness:0,roughness:.08,transparent:true,opacity:.92,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:.7});
 const black=new THREE.MeshStandardMaterial({color:0x14171c,roughness:.55,metalness:.2});
 const chrome=new THREE.MeshStandardMaterial({color:0xd5dbe2,roughness:.18,metalness:1});
@@ -552,10 +552,10 @@ const tog=()=>sys.classList.toggle('show');document.getElementById('vSys').oncli
 if(innerWidth<=760){document.getElementById('vSys').style.display='';}
 
 // pintura
-const PAINT=[["Preto da Harumi","#0c0d10"],["Branco","#e6e8eb"],["Prata","#a7aeb6"],["Azul","#1d3c8c"],["Vermelho","#8e1c22"]];
-const pBox=document.getElementById('paint');let saved=null;try{saved=localStorage.getItem('harumi-pintura3');}catch(e){}
+const PAINT=[["Vermelho (a cor do carro)","#8e1c22"],["Preto da Harumi","#0c0d10"],["Branco","#e6e8eb"],["Prata","#a7aeb6"],["Azul","#1d3c8c"]];
+const pBox=document.getElementById('paint');let saved=null;try{saved=localStorage.getItem('harumi-pintura4');}catch(e){}
 PAINT.forEach(([n,c])=>{const b=document.createElement('button');b.type='button';b.className='sw';b.style.background=c;b.title=n;b.setAttribute('aria-label',`Pintura ${n}`);
-  b.onclick=()=>{paint.color.set(c);pBox.querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed',x===b));try{localStorage.setItem('harumi-pintura3',c);}catch(e){}
+  b.onclick=()=>{paint.color.set(c);pBox.querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed',x===b));try{localStorage.setItem('harumi-pintura4',c);}catch(e){}
     if(realCar)realPaint.forEach(m=>m.color.set(c));};
   pBox.appendChild(b);if((saved||PAINT[0][1])===c)b.click();});
 

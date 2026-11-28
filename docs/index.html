@@ -112,7 +112,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
 <section id="central"><div class="wrap">
   <div class="eyebrow">A central</div>
   <h2>Interface pensada para dirigir</h2>
-  <p class="sub">Botões grandes, tema escuro e tudo a um toque: destino, música, a assistente e o estado do carro. Funciona na tela de 7" original e num monitor maior com tela dividida.</p>
+  <p class="sub">Botões grandes, tema escuro e tudo a um toque: destino, música, a assistente e o estado do carro. Roda na tela de 7" da bancada e na tela de 13,3" Full HD que vai no tampo do painel, com tela dividida.</p>
   <div class="grid2">
     <figure><div class="shot"><img src="amostras/site/app-harumi.jpg" alt="Conversa com a Harumi aberta ao lado da tela inicial" loading="lazy"></div><figcaption><b>Harumi.</b> Conversa por voz ou texto com um modelo Qwen local; abre apps e manda destinos para o mapa.</figcaption></figure>
     <figure><div class="shot"><img src="amostras/grande-dividida.jpg" alt="Tela dividida com mapa, música e carro" loading="lazy"></div><figcaption><b>Tela dividida.</b> Mapa, música e carro lado a lado no monitor grande.</figcaption></figure>
@@ -125,7 +125,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
   <div class="feat">
     <div class="f"><h3>IA sem internet</h3><p>llama.cpp com Qwen, Vosk para fala em português e voz sintetizada no aparelho.</p></div>
     <div class="f"><h3>Privacidade</h3><p>Conversas só na memória da sessão, sem gravação de áudio; a IA não executa comandos de sistema.</p></div>
-    <div class="f"><h3>Feita para um carro de 1993</h3><p>Sem OBD-II: dados do motor pelo cabo SSM1, bateria pelo INA226 e pneus por TPMS Bluetooth.</p></div>
+    <div class="f"><h3>Feita para um carro de 1993</h3><p>Sem OBD-II: dados do motor pelo cabo SSM1, tensão da bateria pelo INA226 e pneus por TPMS Bluetooth.</p></div>
   </div>
 </div></section>
 
@@ -134,7 +134,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
   <h2>Onde cada peça fica no carro</h2>
   <p class="sub">Modelo interativo da instalação: central embaixo do painel do passageiro, tela de 13,3" no tampo, sensores nos para-choques e bateria do modo vigia no porta-malas. Gire, aproxime e toque numa peça para ver medida e onde ela liga.</p>
   <figure><div class="shot"><img src="amostras/site/3d-central-e-cabos.jpg" alt="Raio-X do painel: caixa da central, mangueira do ar-condicionado, cabo HDMI até a tela" loading="lazy"></div>
-    <figcaption><b>Painel e central em Raio-X.</b> A caixa da central recebe ar frio por uma mangueira de 50 mm vinda da saída de ar do passageiro; o cabo HDMI sobe por trás do porta-luvas até a tela.</figcaption></figure>
+    <figcaption><b>Painel e central em Raio-X.</b> A caixa da central recebe ar frio por uma mangueira de 50 mm vinda da saída de ar do passageiro; o ar quente sai por um capuz na ventoinha de saída, virado para a cabine; o cabo HDMI sobe por trás do porta-luvas até a tela.</figcaption></figure>
   <div class="grid2" style="margin-top:20px">
     <figure><div class="shot"><img src="amostras/site/3d-showroom-raio-x.jpg" alt="Carro inteiro em Raio-X com peças e cabos" loading="lazy"></div><figcaption><b>Carro inteiro.</b> Cada cor de cabo é um tipo de ligação.</figcaption></figure>
     <figure><div class="shot"><img src="amostras/site/3d-sensores-360.jpg" alt="Para-choque dianteiro com ultrassom, radar, lidar e câmera" loading="lazy"></div><figcaption><b>Sensores 360.</b> Ultrassom, radar, lidar e câmera ligados a um nó com ESP32-S3.</figcaption></figure>
@@ -167,12 +167,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
       <li><b>4 câmeras</b> (frente, trás e retrovisores) → <b>DVR</b> do kit 360</li>
       <li>DVR → RCA → <b>placa de captura USB</b> → hub</li></ul></div>
     <div class="w" style="--c:#3ddc97"><h3><i></i>Áudio</h3><ul>
-      <li><b>Orange Pi (P2)</b> → isolador de ruído → <b>amplificador 4 canais</b></li>
-      <li>Amplificador → <b>4 alto-falantes</b> originais; 4 mm² da bateria; remoto no ACC</li></ul></div>
+      <li><b>Orange Pi (P2)</b> → isolador de ruído → <b>AUX do rádio Pioneer</b> (o rádio continua no console)</li>
+      <li>Se o Pioneer não tiver AUX: <b>amplificador 4 canais</b> → 4 alto-falantes originais; 4 mm² da bateria; remoto no ACC</li></ul></div>
     <div class="w" style="--c:#c77dff"><h3><i></i>Sinais do carro e sensores</h3><ul>
       <li><b>Conector SSM1</b> ↔ FT232RL: dados do motor sem OBD-II</li>
       <li><b>PC817 4 canais:</b> ACC, ré e luz do painel → GPIO</li>
-      <li><b>INA226</b> (tensão e corrente) e <b>MPU6050</b> → I2C</li>
+      <li><b>INA226</b> (tensão da bateria) e <b>MPU6050</b> → I2C</li>
       <li><b>12 ultrassons, 4 radares e 1 lidar</b> → nós de sensores</li></ul></div>
     <div class="w" style="--c:#9fb3c8"><h3><i></i>Sem fio</h3><ul>
       <li><b>4 sensores TPMS</b> nas válvulas → Bluetooth</li>
@@ -190,7 +190,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
       <tr><td>Central e tela</td><td>Orange Pi 5 + NVMe em case de alumínio, conversor 12→5 V, INA226, tela 13,3" Full HD touch</td><td>Caixa impressa embaixo do painel do passageiro; tela no tampo do painel</td></tr>
       <tr><td>Caixa da central</td><td>Hub USB 7 portas, modem 4G E3372h, Bluetooth UB500, FT232RL, captura USB, PC817, relé ACC, 2 ventoinhas Noctua 80 mm</td><td>Dentro da caixa (205 × 195 × 73)</td></tr>
       <tr><td>GPS, voz e câmera</td><td>GPS VK-162, microfone USB, câmera frontal</td><td>Tampo do painel e coluna</td></tr>
-      <tr><td>Som</td><td>Isolador de ruído, amplificador 4 canais, 4 alto-falantes originais</td><td>Amplificador embaixo do banco</td></tr>
+      <tr><td>Som</td><td>Isolador de ruído e cabo P2 para o AUX do rádio Pioneer; amplificador 4 canais só se o rádio não tiver AUX</td><td>Atrás do console; amplificador, se precisar, embaixo do banco</td></tr>
       <tr><td>Dados do carro</td><td>Cabo SSM1, 4 sensores TPMS</td><td>Embaixo do painel e nas rodas</td></tr>
       <tr><td>Modo vigia</td><td>Bateria 12 V 7 Ah, SK35L, XH-M609, relé 40 A</td><td>Porta-malas</td></tr>
       <tr><td>360 e sensores</td><td>Kit 360 (DVR + 4 câmeras), 12 ultrassons JSN-SR04T, 4 radares HLK-LD2451, lidar TFmini Plus, 2 nós com ESP32-S3</td><td>Para-choques, retrovisores e traseira</td></tr>
