@@ -26,7 +26,10 @@ public final class OfflineRouter {
     private static final String TAG = "HarumiRoute";
     private final File graphDir;
     private GraphHopper hopper;      // guardado por this
-    private boolean failed;          // guardado por this: erro de carga que nao adianta repetir
+    // guardado por this: versao do grafo (data + tamanho do arquivo properties) cuja carga falhou. Nao adianta repetir
+    // a MESMA versao; se o grafo for trocado por uma copia integra (importacao, reparo), a versao muda e a carga e
+    // tentada de novo na mesma sessao, sem reiniciar o app.
+    private String failedVersion;
     private boolean warming;         // guardado por this
 
     public OfflineRouter(Context context) {
@@ -43,11 +46,21 @@ public final class OfflineRouter {
         return !isFailed() && new File(graphDir, "properties").isFile();
     }
 
-    private synchronized boolean isFailed() { return failed; }
+    private String graphVersion() {
+        File p = new File(graphDir, "properties");
+        return p.lastModified() + ":" + p.length();
+    }
+
+    private synchronized boolean isFailed() {
+        return failedVersion != null && failedVersion.equals(graphVersion());
+    }
+
+    /** Esquece a falha anterior (chamar depois de importar ou reparar o grafo). */
+    public synchronized void resetFailure() { failedVersion = null; }
 
     /** Inicia a carga do grafo em segundo plano (uma vez). Nao faz nada se nao houver grafo. */
     public void warmUp() {
-        synchronized (this) { if (warming || hopper != null || failed) return; warming = true; }
+        synchronized (this) { if (warming || hopper != null || isFailed()) return; warming = true; }
         if (!new File(graphDir, "properties").isFile()) { synchronized (this) { warming = false; } return; }
         Thread t = new Thread(() -> {
             try { load(); } catch (IOException ignored) { } finally { synchronized (this) { warming = false; } }
@@ -59,7 +72,7 @@ public final class OfflineRouter {
 
     private synchronized GraphHopper load() throws IOException {
         if (hopper != null) return hopper;
-        if (failed) throw new IOException("Offline router unavailable");
+        if (isFailed()) throw new IOException("Offline router unavailable");
         if (!new File(graphDir, "properties").isFile()) throw new IOException("Offline graph not found");
         long t0 = System.nanoTime();
         try {
@@ -79,9 +92,9 @@ public final class OfflineRouter {
             Log.i(TAG, "grafo offline carregado em " + (System.nanoTime() - t0) / 1000000 + " ms");
             return h;
         } catch (IOException e) {
-            failed = true; Log.e(TAG, "grafo offline: " + e); throw e;
+            failedVersion = graphVersion(); Log.e(TAG, "grafo offline: " + e); throw e;
         } catch (Throwable e) { // inclui NoClassDefFoundError/OutOfMemoryError: nao derruba o app
-            failed = true; Log.e(TAG, "grafo offline falhou", e); throw new IOException("Offline router failed: " + e);
+            failedVersion = graphVersion(); Log.e(TAG, "grafo offline falhou", e); throw new IOException("Offline router failed: " + e);
         }
     }
 

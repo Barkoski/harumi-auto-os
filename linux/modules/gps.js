@@ -4,7 +4,7 @@
    Se o gancho ainda nao estiver ativo, este modulo emite 'hl-fix' por conta propria. */
 (function () {
   'use strict';
-  var lastSeq = 0, lastSseAt = 0, lastFixAt = 0, lastSource = null, state = { sim: false, gpsd: false, fonte: null };
+  var lastSeq = 0, lastSession = null, oldSessions = [], lastSseAt = 0, lastFixAt = 0, lastSource = null, state = { sim: false, gpsd: false, fonte: null };
   var badge, statusEl, switchEl;
 
   function el(tag, cls, text) {
@@ -14,10 +14,24 @@
     return n;
   }
 
+  // Deduplica por (sessao, seq). A sessao muda quando o servidor reinicia e o seq recomeca do 1: a primeira posicao da
+  // sessao nova e aceita na hora; respostas atrasadas de uma sessao anterior sao descartadas.
+  function accept(fix) {
+    var s = fix.sessao || null, q = Number.isFinite(fix.seq) ? fix.seq : 0;
+    if (s && s !== lastSession) {
+      if (oldSessions.indexOf(s) >= 0) return false;
+      if (lastSession) { oldSessions.push(lastSession); if (oldSessions.length > 8) oldSessions.shift(); }
+      lastSession = s; lastSeq = q;
+      return true;
+    }
+    if (q && q <= lastSeq) return false; // ja aplicado (SSE e polling podem repetir)
+    if (q) lastSeq = q;
+    return true;
+  }
+
   function apply(fix) {
     if (!fix || !Number.isFinite(fix.lat) || !Number.isFinite(fix.lon)) return;
-    if (fix.seq && fix.seq <= lastSeq) return; // ja aplicado (SSE e polling podem repetir)
-    if (fix.seq) lastSeq = fix.seq;
+    if (!accept(fix)) return;
     lastFixAt = Date.now(); lastSource = fix.fonte || null;
     var h = Number.isFinite(fix.heading) ? fix.heading : null;
     var f = { lat: fix.lat, lon: fix.lon, speedMps: Number.isFinite(fix.speedMps) ? fix.speedMps : 0,

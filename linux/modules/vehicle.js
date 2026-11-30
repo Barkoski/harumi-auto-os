@@ -203,7 +203,7 @@
     renderCams(v.cameras || []);
     var dc = v.dashcam || {};
     G.dState.textContent = dc.gravando ? 'gravando' : dc.erro ? dc.erro : 'parada';
-    G.dUse.textContent = (dc.usadoMB || 0) + ' MB de ' + (dc.limiteGB || 8) + ' GB · ' + (dc.arquivos || 0) + ' blocos';
+    G.dUse.textContent = (dc.usadoMB || 0) + ' MB de ' + (dc.limiteGB || 8) + ' GB · ' + (dc.arquivos || 0) + ' blocos' + (dc.livreGB != null ? ' · ' + dc.livreGB + ' GB livres no disco' : '');
     G.dBtn.textContent = dc.gravando ? 'Parar gravação' : 'Ligar gravação';
     G.dBtn.setAttribute('aria-pressed', dc.gravando ? 'true' : 'false');
     G.pState.textContent = lab(prox.estado); fillPorts(G.radarSel, v.seriais || [], prox.porta); G.pNote.textContent = prox.nota || '';
@@ -216,13 +216,13 @@
     if (!cams.length) { G.cNote.textContent = 'Nenhuma câmera USB encontrada. O kit 360° entra por uma placa de captura USB; a câmera de ré e a dashcam, por USB.'; return; }
     G.cNote.textContent = 'Escolha o papel de cada câmera.';
     cams.forEach(function (c) {
-      var lab = el('label', 'hl-vsel'); lab.appendChild(el('span', '', c.nome + ' (' + c.dev + ')'));
+      var lab = el('label', 'hl-vsel'); lab.appendChild(el('span', '', c.nome + ' (' + (c.porta ? 'USB ' + c.porta : c.dev) + ')' + (c.ambigua ? ' · escolha de novo: há duas câmeras iguais' : '')));
       var s = el('select');
       [['nenhum', 'Sem uso'], ['re', 'Câmera de ré'], ['360', 'Visão 360°'], ['dashcam', 'Dashcam']].forEach(function (o) {
         var op = el('option', '', o[1]); op.value = o[0]; if (o[0] === c.papel) op.selected = true; s.appendChild(op);
       });
       s.addEventListener('change', function () {
-        post('/linux/vehicle-set', { chave: 'cam_role', valor: { nome: c.nome, papel: s.value } }).then(function (j) { if (j.ok) render(j); else notify(j.erro || 'Erro'); });
+        post('/linux/vehicle-set', { chave: 'cam_role', valor: { id: c.id, papel: s.value } }).then(function (j) { if (j.ok) render(j); else notify(j.erro || 'Erro'); });
       });
       lab.appendChild(s); G.camList.appendChild(lab);
     });

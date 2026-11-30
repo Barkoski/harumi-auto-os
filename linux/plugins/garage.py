@@ -74,8 +74,30 @@ def _texto(v, nome, maxlen, opcional=False):
     return t
 
 
-def _id() -> int:
-    return int(time.time() * 1000)
+def _id(lista: list) -> int:
+    """Id inteiro unico na lista. Comeca nos milissegundos do relogio (compativel com os ids antigos e com o JSON da
+    tela), mas nunca repete: dois lancamentos no mesmo milissegundo (ou com o relogio parado/atrasado) recebiam o
+    mesmo id, e excluir um apagava os dois."""
+    usados = [x["id"] for x in lista if isinstance(x.get("id"), int) and not isinstance(x.get("id"), bool)]
+    return max([int(time.time() * 1000)] + [u + 1 for u in usados])
+
+
+def _carregar(chave: str) -> list:
+    """Le a lista e corrige ids repetidos ou ausentes gravados por versoes antigas (o primeiro fica com o id)."""
+    lista = harumi_store.get(chave, []) or []
+    if not isinstance(lista, list):
+        return []
+    lista = [x for x in lista if isinstance(x, dict)]
+    vistos, mudou = set(), False
+    for x in lista:
+        i = x.get("id")
+        if not isinstance(i, int) or isinstance(i, bool) or i in vistos:
+            x["id"] = _id(lista)
+            mudou = True
+        vistos.add(x["id"])
+    if mudou:
+        harumi_store.set(chave, lista)
+    return lista
 
 
 # ------------------------------------------------------------ calculos
@@ -114,6 +136,11 @@ def vencimentos(maint: list, odo_km, hoje: date) -> list:
         if m.get("cada_meses") and m.get("ultima_data"):
             alvo = _add_months(datetime.strptime(m["ultima_data"], "%Y-%m-%d").date(), m["cada_meses"])
             dias_rest = (alvo - hoje).days
+        falta = None
+        if m.get("cada_meses") and not m.get("ultima_data"):
+            falta = "data da última vez"  # lembrete por meses sem data-base: a tela pede a data em vez de calar
+        elif m.get("cada_km") and m.get("ultimo_km") is None:
+            falta = "km da última vez"
         if km_rest is None and dias_rest is None:
             status = "sem_dados"
         elif (km_rest is not None and km_rest < 0) or (dias_rest is not None and dias_rest < 0):
@@ -122,13 +149,14 @@ def vencimentos(maint: list, odo_km, hoje: date) -> list:
             status = "atencao"
         else:
             status = "ok"
-        out.append({**m, "km_restante": km_rest, "dias_restantes": dias_rest, "status": status})
+        out.append({**m, "km_restante": km_rest, "dias_restantes": dias_rest, "status": status, "falta": falta})
     return out
 
 
 def _estado() -> dict:
-    fuel = harumi_store.get(K_FUEL, []) or []
-    maint = harumi_store.get(K_MAINT, []) or []
+    with _lock:
+        fuel = _carregar(K_FUEL)
+        maint = _carregar(K_MAINT)
     odo = harumi_store.get(K_ODO, None)
     kms = [f["km"] for f in fuel] + ([odo["km"]] if isinstance(odo, dict) and "km" in odo else [])
     odo_km = max(kms) if kms else None
@@ -164,10 +192,10 @@ def _guard(fn):
 def _add(data):
     tipo = data.get("tipo")
     if tipo == "fuel":
-        fuel = harumi_store.get(K_FUEL, []) or []
+        fuel = _carregar(K_FUEL)
         if len(fuel) >= MAX_FUEL:
             raise Erro("limite de abastecimentos atingido")
-        item = {"id": _id(), "data": _data(data.get("data"), "data"),
+        item = {"id": _id(fuel), "data": _data(data.get("data"), "data"),
                 "km": _num(data.get("km"), "km", 0, MAX_KM, inteiro=True),
                 "litros": _num(data.get("litros"), "litros", 0, MAX_LITROS),
                 "valor": _num(data.get("valor"), "valor", 0, MAX_VALOR),
@@ -178,10 +206,10 @@ def _add(data):
         fuel.append(item)
         harumi_store.set(K_FUEL, fuel)
     elif tipo == "maint":
-        maint = harumi_store.get(K_MAINT, []) or []
+        maint = _carregar(K_MAINT)
         if len(maint) >= MAX_MAINT:
             raise Erro("limite de lembretes atingido")
-        item = {"id": _id(), "nome": _texto(data.get("nome"), "nome", 40),
+        item = {"id": _id(maint), "nome": _texto(data.get("nome"), "nome", 40),
                 "cada_km": _num(data.get("cada_km"), "a cada km", 0, 200_000, inteiro=True, opcional=True),
                 "cada_meses": _num(data.get("cada_meses"), "a cada meses", 0, 120, inteiro=True, opcional=True),
                 "ultimo_km": _num(data.get("ultimo_km"), "último km", -1, MAX_KM, inteiro=True, opcional=True),
@@ -200,12 +228,12 @@ def _add(data):
 
 
 def _done(data):
-    maint = harumi_store.get(K_MAINT, []) or []
+    maint = _carregar(K_MAINT)
     alvo = next((m for m in maint if m.get("id") == data.get("id")), None)
     if alvo is None:
         raise Erro("lembrete não encontrado")
     odo = harumi_store.get(K_ODO, None)
-    fuel = harumi_store.get(K_FUEL, []) or []
+    fuel = _carregar(K_FUEL)
     kms = [f["km"] for f in fuel] + ([odo["km"]] if isinstance(odo, dict) and "km" in odo else [])
     km = _num(data.get("km"), "km", -1, MAX_KM, inteiro=True, opcional=True)
     if km is None and kms:
@@ -220,7 +248,7 @@ def _del(data):
     chave = {"fuel": K_FUEL, "maint": K_MAINT}.get(tipo)
     if not chave:
         raise Erro("tipo inválido")
-    lista = harumi_store.get(chave, []) or []
+    lista = _carregar(chave)
     nova = [x for x in lista if x.get("id") != data.get("id")]
     if len(nova) == len(lista):
         raise Erro("item não encontrado")

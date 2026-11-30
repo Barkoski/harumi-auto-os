@@ -202,6 +202,7 @@
       var parts = [];
       if (m.km_restante != null) parts.push(m.km_restante < 0 ? 'vencido há ' + fmt(-m.km_restante) + ' km' : 'vence em ' + fmt(m.km_restante) + ' km');
       if (m.dias_restantes != null) parts.push(m.dias_restantes < 0 ? 'vencido há ' + fmt(-m.dias_restantes) + ' dias' : 'vence em ' + fmt(m.dias_restantes) + ' dias');
+      if (m.falta) parts.push('falta informar a ' + m.falta);
       if (!parts.length) parts.push('sem dados para calcular (faltam km atual ou última data)');
       info.appendChild(el('span', 'hl-g-due', (m.status === 'vencido' ? 'VENCIDO · ' : '') + parts.join(' · ')));
       var cfg = [];

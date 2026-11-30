@@ -3,7 +3,8 @@
 - Thread unica: tenta o gpsd; sem gpsd, tenta de novo a cada 30 s e registra no log so a mudanca de estado.
 - Simulador: desligado por padrao; liga com o store `gps.sim` = true (acao `gps.sim` com modulo on|off|toggle).
   So publica quando NAO ha fix real do gpsd nos ultimos 5 s.
-- GET /linux/gps -> {ok, fonte: "gpsd"|"simulacao"|null, idade, fix, sim, gpsd}.
+- GET /linux/gps -> {ok, fonte: "gpsd"|"simulacao"|null, idade, fix, sim, gpsd, sessao}.
+- Cada fix leva "seq" (crescente) e "sessao" (id desta partida do servidor).
 - Cada fix vai para a pagina pelo EventHub do servidor (SSE) como chamada `harumiGpsFix(fix)`.
   O plugin nao recebe o hub no carregamento (so as acoes recebem `emit`); por isso procuramos HUB.emit no modulo
   principal do servidor (sys.modules['__main__'] ou 'harumi_server') e, se nao achar, a primeira acao `gps.sim`
@@ -16,6 +17,7 @@ import socket
 import sys
 import threading
 import time
+import uuid
 
 import harumi_store
 
@@ -27,6 +29,9 @@ STALE_S = 10
 _lock = threading.Lock()
 _last: dict | None = None      # ultimo fix publicado
 _seq = 0
+# Muda a cada partida do servidor. O _seq recomeca do 1 junto, entao a pagina deduplica por (sessao, seq): sem isso,
+# depois de reiniciar so o servidor, a pagina descartava os fixes novos (seq 1, 2... <= ultimo seq visto).
+SESSION = uuid.uuid4().hex[:12]
 _emit = None                    # fallback: emit entregue por uma acao
 _gpsd_connected = False
 _gpsd_fix_at = 0.0
@@ -53,6 +58,7 @@ def _publish(fix: dict) -> None:
     with _lock:
         _seq += 1
         fix["seq"] = _seq
+        fix["sessao"] = SESSION
         fix["t"] = time.time()
         _last = fix
     emit = _hub_emit()
@@ -202,7 +208,7 @@ def _route(query):
     age = round(time.time() - fix["t"], 1) if fix else None
     fresh = fix is not None and age is not None and age <= STALE_S
     body = {"ok": True, "fonte": fix["fonte"] if fresh else None, "idade": age,
-            "fix": fix, "sim": sim_on(), "gpsd": _gpsd_connected}
+            "fix": fix, "sim": sim_on(), "gpsd": _gpsd_connected, "sessao": SESSION}
     return 200, "application/json", json.dumps(body, ensure_ascii=False).encode()
 
 
@@ -219,4 +225,5 @@ def _action(module, emit):
 ROUTES = {"/linux/gps": _route}
 ACTIONS = {"gps.sim": _action}
 
-_start()
+if __import__("os").environ.get("HARUMI_TEST") != "1":
+    _start()

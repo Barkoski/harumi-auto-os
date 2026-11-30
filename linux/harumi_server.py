@@ -11,7 +11,6 @@ So biblioteca padrao do Python (sem pip). Escuta apenas em 127.0.0.1.
 """
 from __future__ import annotations
 
-import gzip
 import hashlib
 import json
 import math
@@ -22,7 +21,9 @@ import signal
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import threading
+import zlib
 import time
 import unicodedata
 import urllib.error
@@ -92,12 +93,23 @@ def download(url: str, limit: int, timeout: float = 12.0) -> bytes:
 
 
 def gunzip_if_needed(data: bytes, limit: int) -> bytes:
-    if len(data) >= 2 and data[0] == 0x1F and data[1] == 0x8B:
-        out = gzip.decompress(data)
+    """Descompacta gzip sem passar de `limit` bytes NA MEMORIA: le em pedacos e para em limit + 1. O gzip.decompress()
+    antigo montava a resposta inteira antes de conferir o tamanho (um gzip pequeno pode virar centenas de MB)."""
+    if not (len(data) >= 2 and data[0] == 0x1F and data[1] == 0x8B):
+        return data
+    d = zlib.decompressobj(16 + zlib.MAX_WBITS)  # 16+: cabecalho gzip
+    out = bytearray()
+    buf = data
+    while buf:
+        out += d.decompress(buf, limit + 1 - len(out))
         if len(out) > limit:
             raise OSError("response too large")
-        return out
-    return data
+        buf = d.unconsumed_tail
+        if d.eof:
+            break
+    if not d.eof:
+        raise OSError("gzip truncado")
+    return bytes(out)
 
 
 def cache_file(key: str) -> Path:
@@ -126,16 +138,34 @@ def cache_stale(key: str):
         return None, 0.0
 
 
+_cache_err_logged = False
+
+
 def cache_write(key: str, data: bytes):
+    """Grava com temporario EXCLUSIVO por escrita (mkstemp no mesmo diretorio) e troca atomica: duas threads
+    gravando a mesma chave ao mesmo tempo nao compartilham mais o mesmo .tmp. O cache e opcional, entao falha de disco
+    nao derruba a resposta, mas a primeira falha vai para o log."""
+    global _cache_err_logged
+    tmp = None
     try:
         CACHE.mkdir(parents=True, exist_ok=True)
         f = cache_file(key)
-        tmp = f.with_suffix(".tmp")
-        tmp.write_bytes(data)
+        fd, tmp = tempfile.mkstemp(dir=CACHE, prefix="." + f.name[:16] + ".", suffix=".tmp")
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
         os.replace(tmp, f)
+        tmp = None
         prune_async()
-    except OSError:
-        pass
+    except OSError as e:
+        if not _cache_err_logged:
+            _cache_err_logged = True
+            print("[cache] falha ao gravar o cache do mapa (avisa so a primeira vez):", repr(e), file=sys.stderr, flush=True)
+    finally:
+        if tmp:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
 
 
 _prune_lock = threading.Lock()
