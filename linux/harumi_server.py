@@ -710,7 +710,8 @@ class EventHub:
 class AppWindows:
     """Apps web (YouTube...) em janela propria do Chromium, por cima da Harumi, com botao para voltar."""
 
-    APPS = {"youtube": "https://www.youtube.com/"}
+    # Spotify Web precisa do Widevine ARM64 no Chromium (/usr/lib/chromium/WidevineCdm) para tocar; sem ele abre e loga, mas nao toca.
+    APPS = {"youtube": "https://www.youtube.com/", "spotify": "https://open.spotify.com/"}
 
     def __init__(self):
         self.proc = None
@@ -842,7 +843,7 @@ class Bridge:
         elif action == "catalog.list":
             calls.append({"fn": "harumiAppsUpdate", "args": [[
                 {"id": "youtube", "installed": True, "status": "Abrir no Orange Pi"},
-                {"id": "spotify", "installed": True, "status": "Dispositivo Harumi"}]]})
+                {"id": "spotify", "installed": True, "status": "Spotify Web"}]]})
         elif action == "launcher.list":
             calls.append({"fn": "harumiLauncherUpdate", "args": [{"apps": [
                 {"id": "youtube", "name": "YouTube", "icon": "/app-icon/youtube"},
@@ -856,9 +857,7 @@ class Bridge:
         elif action == "voice.greet":
             self.assistant.ask("oi")
         elif action == "linux.open":
-            if module == "spotify":
-                calls.append({"fn": "__notify", "args": ["Spotify: escolha o dispositivo “Harumi” no app. A tela de música da Harumi chega com o Client ID."]})
-            elif not self.apps.open(module):
+            if not self.apps.open(module):
                 calls.append({"fn": "__notify", "args": ["App não disponível no Orange Pi."]})
         elif action == "linux.close":
             self.apps.close()
