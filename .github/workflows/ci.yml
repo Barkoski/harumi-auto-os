@@ -27,6 +27,13 @@ jobs:
         env:
           HARUMI_TEST: "1"
         run: python linux/tests/test_robustez.py
+      - name: Checar a central e voz da Harumi
+        env:
+          HARUMI_TEST: "1"
+        run: |
+          python linux/tests/test_selftest.py
+          python linux/tests/test_voice.py
+          python linux/tests/test_voice_integration.py
       - name: Comandos locais da assistente
         working-directory: linux
         run: python tools/test_assistant_cmds.py

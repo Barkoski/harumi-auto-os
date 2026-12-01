@@ -15,6 +15,7 @@ from pathlib import Path
 
 import harumi_diag
 import harumi_guard
+import harumi_speech
 
 LLM_URL = "http://127.0.0.1:8090/v1/chat/completions"
 KNOWLEDGE_FILE = Path(__file__).resolve().parent / "car_knowledge.json"
@@ -302,8 +303,11 @@ def tidy(text: str, max_sentences: int = 3) -> str:
 class Assistant:
     """Liga o parser e o modelo a ponte de eventos (emit(fn, *args) chama window.fn na pagina)."""
 
-    def __init__(self, emit, route_info=None):
+    def __init__(self, emit, route_info=None, speak=None, stop_speech=None):
         self.emit = emit
+        # voz: opcional e nunca bloqueante; sem argumentos usa harumi_speech (que vira no-op sem o daemon)
+        self.speak = speak if speak is not None else harumi_speech.speak
+        self.stop_speech = stop_speech if stop_speech is not None else harumi_speech.stop
         self.route_info = route_info  # funcao sem argumentos -> {'distance': m, 'duration': s} da ultima rota, ou None
         self.lock = threading.Lock()
         self.session = 0
@@ -337,7 +341,15 @@ class Assistant:
         self.emit("harumiUpdate", {"assistantStatus": text, "assistantBusy": busy,
                                    "animation": "thinking" if busy else "idle"})
 
+    def _stop_voice(self):
+        try:
+            if self.stop_speech:
+                self.stop_speech()
+        except Exception:
+            pass
+
     def cancel(self, feedback=False):
+        self._stop_voice()
         with self.lock:
             self.session += 1
             was = self.busy
@@ -348,6 +360,7 @@ class Assistant:
         self.status("Pronta · Orange Pi", False)
 
     def ask(self, question: str):
+        self._stop_voice()
         try:
             action, data = self.route(question)
         except ValueError as e:
@@ -372,6 +385,7 @@ class Assistant:
 
     def _run(self, sid, question, action, data):
         reply, then = None, []
+        failed = False
         try:
             if action == "GREETING":
                 reply = GREETING
@@ -418,10 +432,16 @@ class Assistant:
             else:
                 reply = self._chat(sid, question)
         except Exception:  # modelo fora do ar etc.
+            failed = True
             reply = "A IA local ainda está carregando ou indisponível. Tente de novo em alguns segundos."
         if not self._valid(sid):
             return
         self.emit("harumiMessage", "Harumi", reply or "Não consegui montar uma resposta agora. Pode repetir?")
+        if reply and not failed:  # so a resposta final; nunca avisos nem erro
+            try:
+                self.speak(reply)
+            except Exception:
+                pass
         if reply and action != "CHAT":  # respostas prontas tambem entram no historico: o modelo perdia o assunto
             # ("qual o oleo?" -> "e quantos litros leva?" virou combustivel no teste de 20/11/2026)
             self.history = (self.history + [{"role": "user", "content": question},
@@ -481,4 +501,3 @@ class Assistant:
             self.history += [{"role": "user", "content": question}, {"role": "assistant", "content": text}]
             self.history = self.history[-12:]
         return text
-

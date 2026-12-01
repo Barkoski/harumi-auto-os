@@ -109,7 +109,28 @@ WantedBy=default.target
 EOF
 fi
 
+# Voz da Harumi (Supertonic 3 F3, a mesma do Android) nos nucleos grandes: so sintetiza depois que a IA terminou a
+# resposta. Venv com sherpa-onnx==2.0.1 e modelo em ~/.local/share/harumi/voz (ver docs/VOZ-LINUX.md).
+VOZ_DIR="$HOME/.local/share/harumi/voz"
+if [ -x "$VOZ_DIR/venv/bin/python" ] && [ -s "$VOZ_DIR/modelo/voice.bin" ]; then
+cat > "$U/harumi-voice.service" <<EOF
+[Unit]
+Description=Harumi Auto OS - voz local (Supertonic 3 F3)
+
+[Service]
+Environment=HARUMI_VOICE_DIR=$VOZ_DIR
+ExecStart=/usr/bin/taskset -c 4-7 $VOZ_DIR/venv/bin/python $H/harumi_voice.py
+Restart=on-failure
+RestartSec=5
+MemoryMax=900M
+
+[Install]
+WantedBy=default.target
+EOF
+fi
+
 systemctl --user daemon-reload
+[ -f "$U/harumi-voice.service" ] && systemctl --user enable --now harumi-voice.service
 [ -f "$U/harumi-llm.service" ] && systemctl --user enable --now harumi-llm.service
 [ -f "$U/harumi-routes.service" ] && systemctl --user enable --now harumi-routes.service
 systemctl --user enable harumi-server.service harumi-kiosk.service

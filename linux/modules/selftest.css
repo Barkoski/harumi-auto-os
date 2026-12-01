@@ -1,0 +1,28 @@
+/* Checar a central: secao em Ajustes. Sem estilo inline (CSP). Cores do estado vem das variaveis do tema, com
+   tons proprios de texto/fundo que mantem contraste >= 4,5:1 nos temas escuro e Dia. */
+.hl-st { display: flex; flex-direction: column; gap: 12px; --st-ok-bg: #1f3a2a; --st-ok-tx: #c9f0d6; --st-av-bg: #4a3d17; --st-av-tx: #ffecb3;
+  --st-bad-bg: #4d2424; --st-bad-tx: #ffd6d6; }
+body.hl-theme-dia .hl-st { --st-ok-bg: #d8eedf; --st-ok-tx: #14401f; --st-av-bg: #f6e3c8; --st-av-tx: #5a3d12; --st-bad-bg: #f6d9d9; --st-bad-tx: #6b1414; }
+.hl-st[hidden], .hl-st *[hidden] { display: none; }
+.hl-st-note, .hl-st-sum { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ck-muted, #b9a9bb); }
+.hl-st-sum { color: var(--ck-text, #f0eaf0); font-weight: 600; }
+.hl-st-btn { min-height: 64px; min-width: 64px; width: 100%; max-width: 420px; padding: 0 24px; border-radius: 16px; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer;
+  border: 2px solid var(--ck-accent, #d9b779); background: var(--ck-accent, #d9b779); color: var(--ck-accent-ink, #1d1a12); }
+.hl-st-btn:disabled { opacity: .6; cursor: default; }
+.hl-st-btn:focus-visible, .hl-st-item:focus-visible { outline: 3px solid var(--hl-focus, #f1dcb0); outline-offset: 3px; }
+.hl-st-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hl-st-item { display: grid; grid-template-columns: 40px 1fr; gap: 4px 12px; align-items: start; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--ck-stroke-hi, rgba(236, 236, 238, .12));
+  background: var(--hl-surface-2, #23262b); color: var(--ck-text, #f0eaf0); }
+.hl-st-icon { grid-row: 1 / span 3; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
+.hl-st-ok .hl-st-icon { background: var(--st-ok-bg); color: var(--st-ok-tx); }
+.hl-st-aviso .hl-st-icon { background: var(--st-av-bg); color: var(--st-av-tx); }
+.hl-st-falta .hl-st-icon, .hl-st-erro .hl-st-icon { background: var(--st-bad-bg); color: var(--st-bad-tx); }
+.hl-st-head { font-size: 16px; font-weight: 600; }
+.hl-st-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+.hl-st-ok .hl-st-tag { background: var(--st-ok-bg); color: var(--st-ok-tx); }
+.hl-st-aviso .hl-st-tag { background: var(--st-av-bg); color: var(--st-av-tx); }
+.hl-st-falta .hl-st-tag, .hl-st-erro .hl-st-tag { background: var(--st-bad-bg); color: var(--st-bad-tx); }
+.hl-st-txt, .hl-st-fix, .hl-st-cod { margin: 0; font-size: 15px; line-height: 1.4; }
+.hl-st-fix { color: var(--ck-muted, #b9a9bb); }
+.hl-st-cod { font-size: 13px; color: var(--ck-muted, #b9a9bb); }
+@media (prefers-reduced-motion: reduce) { .hl-st-btn { transition: none; } }

@@ -38,7 +38,11 @@
     row.appendChild(nav); row.appendChild(talk); row.appendChild(later); box.appendChild(row);
     box.hidden = false; nav.focus();
     clearTimeout(timer); timer = setTimeout(close, 25000);
-    play('/linux/greeting-jingle').then(function () { if (voz && !box.hidden) return play('/linux/greeting-voice'); });
+    play('/linux/greeting-jingle').then(function () {
+      // fala em portugues pela voz da Harumi; se falhar, segue silencioso
+      if (!box.hidden) post('/linux/voice-say', { text: t.pt + ' ' + t.pergunta }).catch(function () {});
+      if (voz && !box.hidden) return play('/linux/greeting-voice');
+    });
   }
   function check() {
     fetch('/linux/greeting').then(function (r) { return r.json(); }).then(function (j) {
