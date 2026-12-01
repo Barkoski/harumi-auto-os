@@ -11,3 +11,16 @@
 .hl-gps-switch.on{background:var(--ck-accent,#d2a0bd);color:var(--ck-accent-ink,#2a1e2b);border-color:transparent}
 .hl-gps-switch:focus-visible{outline:2px solid var(--ck-accent,#d2a0bd);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.hl-gps-badge,.hl-gps-switch{transition:none;animation:none}}
+/* Aviso "sem GPS" no mapa, abaixo da busca */
+.hl-nogps{position:relative;display:flex;flex-direction:column;gap:10px;margin-top:10px;padding:12px 44px 12px 14px;border-radius:16px;
+  background:var(--hl-surface,#1d1a22);border:1px solid rgb(from var(--ck-text,#f0eaf0) r g b / .14);color:var(--ck-text,#f0eaf0);
+  box-shadow:var(--ck-shadow,0 8px 24px rgba(0,0,0,.35));font:15px/1.35 system-ui,sans-serif;pointer-events:auto}
+.hl-nogps[hidden]{display:none}
+.hl-nogps.floating{position:fixed;left:16px;top:120px;z-index:60;max-width:360px}
+.hl-nogps-text{margin:0}
+.hl-nogps-actions{display:flex;flex-wrap:wrap;gap:8px}
+.hl-nogps-btn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgb(from var(--ck-text,#f0eaf0) r g b / .2);
+  background:transparent;color:var(--ck-text,#f0eaf0);font:600 15px system-ui,sans-serif;cursor:pointer}
+.hl-nogps-btn[hidden]{display:none}
+.hl-nogps-x{position:absolute;top:4px;right:4px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--ck-muted,#b9a9bb);font-size:22px;cursor:pointer}
+.hl-nogps-btn:focus-visible,.hl-nogps-x:focus-visible{outline:2px solid var(--ck-accent,#d2a0bd);outline-offset:2px}

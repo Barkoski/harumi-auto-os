@@ -4,11 +4,11 @@ Cobre: motor 3D escolhido, tiles vetoriais carregados, rota Rondonopolis -> Lond
 lugares proximos (POIs dos tiles vetoriais), botao 2D/3D com rota/navegacao preservadas e aviso de origem x posicao atual.
 A rota da navegacao e interceptada e buscada com steps=true (como em test_nav_hud.py)."""
 from pathlib import Path
+import test_env
 from urllib.parse import unquote
 import json,sys,re,requests
 from playwright.sync_api import sync_playwright
-root=Path(__file__).resolve().parents[1];out=root/'docs/evidencias'
-EDGE=next(p for p in [r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',r'C:\Program Files (x86)\Microsoft Edge\Application\msedge.exe'] if Path(p).exists())
+root=Path(__file__).resolve().parents[1];out=test_env.evidence(root/'docs/evidencias')
 URL='http://127.0.0.1:8871/index.html?mapa=1'
 ARGS=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-webgl']
 def trip():
@@ -265,7 +265,7 @@ def origem(b):
 if __name__=='__main__':
  results={}
  with sync_playwright() as p:
-  b=p.chromium.launch(executable_path=EDGE,headless=True,args=ARGS)
+  b=p.chromium.launch(**test_env.browser_kwargs(),headless=True,args=ARGS)
   results['planner']=planner(b,1024,600,'cockpit-plan3d-1024x600.png')
   results['nav1024']=nav(b,1024,600,'cockpit-nav-1024x600.png')
   results['nav800']=nav(b,800,480,'cockpit-nav-800x480.png')

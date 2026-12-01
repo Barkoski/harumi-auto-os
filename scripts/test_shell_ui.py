@@ -3,9 +3,10 @@ Verifica: sem pageerror, sem overflow horizontal, alvos >= 56 px (largura >= 800
 e Voltar (Escape) fechando tela por tela. Capturas em docs/evidencias/ui-nova/ e resultados.json.
 Requer scripts/serve_map_preview.py na porta 8871."""
 from pathlib import Path
+import test_env
 from playwright.sync_api import sync_playwright
 import json
-root=Path(__file__).resolve().parents[1];out=root/'docs/evidencias/ui-nova';out.mkdir(parents=True,exist_ok=True);results=[];failures=[]
+root=Path(__file__).resolve().parents[1];out=test_env.evidence(root/'docs/evidencias/ui-nova');out.mkdir(parents=True,exist_ok=True);results=[];failures=[]
 URL='http://127.0.0.1:8871/index.html'
 SIZES=[(1024,600),(1024,480),(800,480),(390,844)]
 SMALL_JS="""()=>{
@@ -24,7 +25,7 @@ def check(cond,msg):
  if not cond:failures.append(msg)
  return cond
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',headless=True)
+ b=p.chromium.launch(**test_env.browser_kwargs(),headless=True)
  for w,h in SIZES:
   page=b.new_page(viewport={'width':w,'height':h});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(URL);page.wait_for_timeout(400)

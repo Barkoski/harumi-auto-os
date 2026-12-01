@@ -75,6 +75,24 @@
   var spot = null, veh = null, speed = null, fixAt = 0;
   var SPLIT_MQ = window.matchMedia('(min-width:900px)');
 
+  /* Tela de musica sem nada tocando recolhe (a outra tela cresce). A troca espera o dedo sair da tela: nada muda de
+     lugar enquanto o motorista toca. */
+  var touching = false, pendingIdle = [];
+  document.addEventListener('pointerdown', function () { touching = true; }, true);
+  function release() {
+    touching = false;
+    var p = pendingIdle; pendingIdle = [];
+    p.forEach(function (x) { idle(x[0], x[1]); });
+  }
+  document.addEventListener('pointerup', release, true);
+  document.addEventListener('pointercancel', release, true);
+  function idle(body, on) {
+    var slot = body && body.closest && body.closest('.hl-slot'); if (!slot || slot.classList.contains('hl-ftile')) return;
+    if (slot.classList.contains('is-idle') === !!on) return;
+    if (touching) { pendingIdle.push([body, on]); return; }
+    slot.classList.toggle('is-idle', !!on);
+  }
+
   /* ---------------- Widgets ---------------- */
   var W = {
     musica: function (box) {
@@ -95,6 +113,8 @@
       box.appendChild(top); box.appendChild(bar); box.appendChild(btns);
       var lastCover = '';
       return function () {
+        var miniT = ((document.querySelector('#hl-mini strong') || {}).textContent || '').trim();
+        idle(box, !(spot && spot.name) && (!miniT || /^Nada tocando$/i.test(miniT)));
         var mt = document.querySelector('#hl-mini strong'), mk = document.querySelector('#hl-mini .hl-kicker');
         kick.textContent = mk ? mk.textContent : 'Música';
         var s = spot && spot.name ? spot : null;

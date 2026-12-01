@@ -45,8 +45,10 @@
 .hl-qtile-text{display:flex;flex-direction:column;gap:2px;min-width:0}
 .hl-qtile-text span{font-size:14px;color:var(--ck-muted,#b9a9bb)}
 .hl-qtile-text b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hl-qtile[data-state="wait"] .hl-qtile-ico{background:rgb(from var(--ck-text,#f0eaf0) r g b / .06);color:var(--ck-muted,#b9a9bb)}
-.hl-qtile[data-state="wait"] b{color:var(--ck-muted,#b9a9bb);font-weight:500}
+.hl-qtile-meta{font-size:12px;line-height:1.2;color:var(--ck-muted,#b9a9bb);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.2em}
+.hl-qtile[data-state="stale"] .hl-qtile-meta{color:#e8c27a}
+.hl-qtile[data-state="none"] .hl-qtile-ico,.hl-qtile[data-state="wait"] .hl-qtile-ico{background:rgb(from var(--ck-text,#f0eaf0) r g b / .06);color:var(--ck-muted,#b9a9bb)}
+.hl-qtile[data-state="none"] b,.hl-qtile[data-state="wait"] b{color:var(--ck-muted,#b9a9bb);font-weight:500}
 .hl-qtile[data-state="warn"]{border-color:#e8c27a}
 
 /* Fichas de estado */
@@ -63,7 +65,26 @@
 .hl-pane-open:focus-visible,.hl-vbtn:focus-visible,.hl-vsel select:focus-visible{outline:2px solid var(--ck-accent,#d2a0bd);outline-offset:2px}
 
 /* Aba do carro: grade de modulos */
-.hl-vgrid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;padding:14px 2px 4px;align-content:start}
+.hl-vgrid{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:14px 2px 4px}
+.hl-vdaily,.hl-vconfig-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;align-content:start}
+/* Leitura de uso diario: rotulo + origem | valor + frescor (duas linhas reservadas: a tela nao pula quando muda) */
+.hl-vread{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;min-height:44px}
+.hl-vread-l,.hl-vread-r{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hl-vread-r{align-items:flex-end;text-align:right}
+.hl-vread-l span{font-size:15px}
+.hl-vread small{font-size:13px;color:var(--ck-muted,#b9a9bb);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.hl-vread b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.hl-vread[data-state="none"] b,.hl-vread[data-state="wait"] b{color:var(--ck-muted,#b9a9bb);font-weight:500}
+.hl-vread[data-state="stale"] small,.hl-vread[data-state="warn"] small{color:#e8c27a}
+.hl-vconfig{border-radius:18px;border:1px solid rgb(from var(--ck-text,#f0eaf0) r g b / .10)}
+.hl-vconfig>summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 18px;cursor:pointer;font:600 16px system-ui,sans-serif;list-style:none;border-radius:18px}
+.hl-vconfig>summary::-webkit-details-marker{display:none}
+.hl-vconfig>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}
+.hl-vconfig[open]>summary::after{transform:rotate(-135deg)}
+.hl-vconfig>summary .ck-ico{width:20px;height:20px;color:var(--hl-accent,#d2a0bd)}
+.hl-vconfig>summary:focus-visible{outline:2px solid var(--ck-accent,#d2a0bd);outline-offset:2px}
+.hl-vconfig-grid{padding:4px 14px 14px}
+@media (prefers-reduced-motion:reduce){.hl-vconfig>summary::after{transition:none}}
 .hl-vcard{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:18px;background:var(--hl-surface-2,#24202a);border:1px solid rgb(from var(--ck-text,#f0eaf0) r g b / .08)}
 .hl-vcard h3{display:flex;align-items:center;gap:10px;margin:0;font-size:17px;font-weight:600}
 .hl-vcard h3 .ck-ico{width:22px;height:22px;color:var(--hl-accent,#d2a0bd)}
@@ -111,6 +132,8 @@
   /* aba do carro: duas colunas, rolagem */
   body.hl-tesla .hl-carview{left:calc(var(--pane) + 8px);right:8px;top:44px;bottom:calc(var(--ck-tab-h,84px) + 8px);padding:12px 14px}
   body.hl-tesla .hl-carview-head strong{font-size:17px}
-  .hl-vgrid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;padding-top:10px}
+  .hl-vgrid{gap:10px;padding-top:10px}
+  .hl-vdaily,.hl-vconfig-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+  .hl-vconfig-grid{padding:2px 10px 10px}
   .hl-vcard{padding:12px 14px;gap:8px}
 }

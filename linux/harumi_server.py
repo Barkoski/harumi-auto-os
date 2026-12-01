@@ -688,6 +688,8 @@ class EventHub:
             if q in self.clients:
                 self.clients.remove(q)
 
+    RESYNC = json.dumps({"fn": "__resync", "args": []})
+
     def emit(self, fn, *args):
         msg = json.dumps({"fn": fn, "args": list(args)}, ensure_ascii=False)
         with self.lock:
@@ -695,7 +697,14 @@ class EventHub:
                 try:
                     q.put_nowait(msg)
                 except queue.Full:
-                    pass
+                    # Cliente atrasado (aba parada, rede lenta): os eventos na fila ja estao velhos. Em vez de perder
+                    # alguns em silencio, esvazia a fila e manda um unico "__resync": a pagina busca o estado atual.
+                    try:
+                        while True:
+                            q.get_nowait()
+                    except queue.Empty:
+                        pass
+                    q.put_nowait(self.RESYNC)
 
 
 class AppWindows:
@@ -820,7 +829,8 @@ class Bridge:
     def state(self):
         return {"NAV": "Navegação da Harumi", "MUSIC": "Spotify · dispositivo Harumi", "CAMERA360": "Câmeras",
                 "device": "Orange Pi 5", "version": VERSION, "animation": "idle",
-                "connectivity": "Rede do Orange Pi", "assistantStatus": "Pronta · Orange Pi", "assistantBusy": False,
+                "connectivity": "Verificando conexão…", "assistantStatus": "Pronta · Orange Pi",
+                "assistantBusy": bool(getattr(self.assistant, "busy", False)),
                 "diagnostics": "Diagnóstico do carro ainda não conectado", "wake": "off"}
 
     def dispatch(self, action: str, module: str):

@@ -11,6 +11,7 @@
   function call(c) {
     if (!c || typeof c.fn !== 'string') return;
     if (c.fn === '__notify') { notify(c.args && c.args[0]); return; }
+    if (c.fn === '__resync') { resync(); return; }
     var target = window, fn;
     if (METHODS[c.fn]) {
       var parts = c.fn.split('.');
@@ -27,10 +28,22 @@
       .then(function (calls) { (calls || []).forEach(call); })
       .catch(function (e) { console.warn('harumi bridge', action, e); });
   }
+  /* Reconciliacao: depois de reconectar o SSE (servidor reiniciou, rede caiu) ou de o servidor avisar que descartou
+     eventos (__resync), a pagina pede o estado atual em vez de confiar no que perdeu. So LE estado: nenhum comando,
+     gravacao ou exclusao e repetido. Os modulos ouvem 'hl-resync' para reler o que e deles (GPS, carro, temperatura). */
+  var lastResync = 0;
+  function resync() {
+    if (Date.now() - lastResync < 1500) return;
+    lastResync = Date.now();
+    post('__ready', '');
+    try { window.dispatchEvent(new CustomEvent('hl-resync')); } catch (e) { /* navegador antigo */ }
+  }
+  var dropped = false;
   function listen() {
     var es = new EventSource('/events');
+    es.onopen = function () { if (dropped) { dropped = false; resync(); } };
     es.onmessage = function (ev) { try { call(JSON.parse(ev.data)); } catch (e) { console.warn('harumi evento', e); } };
-    es.onerror = function () { es.close(); setTimeout(listen, 2000); };
+    es.onerror = function () { dropped = true; es.close(); setTimeout(listen, 2000); };
   }
   window.HarumiNative = { dispatch: function (action, module) { post(String(action), String(module || '')); } };
   window.harumiLinux = true;

@@ -1,14 +1,15 @@
 from pathlib import Path
+import test_env
 import threading, http.server, functools, json
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
-out=root/'docs/evidencias'
+out=test_env.evidence(root/'docs/evidencias')
 handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(root/'app/src/main/assets'))
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 results=[]
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path=r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',headless=True)
+ browser=p.chromium.launch(**test_env.browser_kwargs(),headless=True)
  for width,height in [(1024,600),(1024,480),(800,480),(390,844)]:
   page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=1)
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))

@@ -1,10 +1,10 @@
 """Teste de navegacao (HUD + camera) com Playwright/Edge. Requer: python scripts/serve_map_preview.py (porta 8871).
 O servidor local pede OSRM com steps=false; aqui a rota e interceptada e buscada com steps=true (sem alterar o servidor)."""
 from pathlib import Path
+import test_env
 import re,json,sys,requests
 from playwright.sync_api import sync_playwright
-root=Path(__file__).resolve().parents[1];out=root/'docs/evidencias'
-EDGE=r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+root=Path(__file__).resolve().parents[1];out=test_env.evidence(root/'docs/evidencias')
 def trip():
  pts=[]
  for line in (root/'app/src/main/assets/debug/trip.nmea').read_text('utf-8').splitlines():
@@ -53,7 +53,7 @@ def run(b,w,h,shot):
 if __name__=='__main__':
  results=[]
  with sync_playwright() as p:
-  b=p.chromium.launch(executable_path=EDGE,headless=True)
+  b=p.chromium.launch(**test_env.browser_kwargs(),headless=True)
   for w,h in [(1024,600),(800,480),(390,844)]:results.append(run(b,w,h,f'cockpit-nav2d-{w}x{h}.png'))
   b.close()
  print(json.dumps(results,ensure_ascii=False,indent=1))

@@ -11,7 +11,7 @@ Nada aqui inventa leitura: sem o hardware, o valor e None e o estado diz o que f
     livre no disco), so local, so quando ligada.
   - microfone: fontes do PipeWire/PulseAudio que nao sao "monitor".
   - proximidade (radar/lidar): porta serial configurada; protocolo depende do sensor [VERIFICAR modelo].
-GET /linux/vehicle -> estado de todos.  POST /linux/vehicle-set {chave, valor} (papel de camera, porta) e
+GET /linux/vehicle -> inventario completo; GET /linux/vehicle?resumo=1 -> resumo leve do painel lateral.  POST /linux/vehicle-set {chave, valor} (papel de camera, porta) e
 /linux/vehicle-dashcam {on}.
 """
 from __future__ import annotations
@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import threading
 import time
+import zlib
 from pathlib import Path
 
 import harumi_store
@@ -129,7 +130,22 @@ def bluetooth() -> bool:
     return bool(glob.glob("/sys/class/bluetooth/hci*"))
 
 
-def microphones() -> list:
+MIC_TTL_S = 30
+_mic_cache = {"at": -1e9, "list": []}
+
+
+def microphones(force: bool = False) -> list:
+    """Fontes de audio (sem os "monitor"). O pactl custa um processo novo a cada chamada: guarda o resultado por
+    MIC_TTL_S segundos; o inventario completo (aba do carro aberta) pede force=True."""
+    now = time.monotonic()
+    if not force and now - _mic_cache["at"] < MIC_TTL_S:
+        return list(_mic_cache["list"])
+    out = _list_microphones()
+    _mic_cache.update(at=now, list=out)
+    return list(out)
+
+
+def _list_microphones() -> list:
     try:
         r = subprocess.run(["pactl", "list", "short", "sources"], capture_output=True, text=True, timeout=4)
     except (OSError, subprocess.SubprocessError):
@@ -222,13 +238,16 @@ def _dash_janitor(proc) -> None:
         pass
 
 
-def dash_state() -> dict:
+def dash_state(light: bool = False) -> dict:
+    """light=True (resumo do painel lateral): so o estado da gravacao, sem listar os segmentos nem consultar o disco."""
     with _lock:
         p = _dash["proc"]
         rec = bool(p and p.poll() is None)
         if p and not rec and not _dash["erro"]:
             _dash["erro"] = "a gravação parou (código %s)" % p.returncode
         erro, dev, inicio = _dash["erro"], _dash["dev"], _dash["inicio"]
+    if light:
+        return {"gravando": rec, "erro": erro, "desde": inicio if rec else None}
     segs = _segments()
     used = sum(b for _, b in segs)
     try:
@@ -278,12 +297,20 @@ def dash_stop():
         _dash["proc"] = None
 
 
-def state() -> dict:
+def device_signature() -> str:
+    """Assinatura barata do hardware ligado (so nomes de arquivos em /dev e /sys, sem abrir nada). Muda quando um
+    cabo serial, camera ou adaptador Bluetooth entra ou sai; a tela usa isso para saber quando pedir o inventario."""
+    nomes = (sorted(glob.glob("/dev/serial/by-id/*")) + sorted(glob.glob("/sys/class/video4linux/video*"))
+             + sorted(glob.glob("/sys/class/bluetooth/hci*")) + sorted(glob.glob("/sys/class/sound/pcmC*c")))
+    return "%x" % (zlib.crc32("|".join(nomes).encode()) & 0xFFFFFFFF)
+
+
+def summary() -> dict:
+    """Resumo do painel lateral (consultado a cada 5 s): leituras e estados, sem listar cameras, sem pactl e sem
+    somar os segmentos da dashcam."""
     ser = serial_adapters()
     ssm_port = harumi_store.get("vehicle.ssm1_port")
     radar_port = harumi_store.get("vehicle.radar_port")
-    cams = cameras()
-    mics = microphones()
     bt = bluetooth()
 
     def port_state(port):
@@ -293,18 +320,30 @@ def state() -> dict:
 
     return {
         "ok": True,
+        "agora": int(time.time()),
+        "dispositivos": device_signature(),
         "motor": {"estado": port_state(ssm_port), "porta": ssm_port, "rpm": None, "aguaC": None, "kmh": None,
                   "nota": "Leitura SSM1 ainda não validada no carro." if ser else "Instale o cabo SSM1 (USB-serial 5 V)."},
         "bateria": battery(),
         "pneus": {"estado": "aguardando_sensores" if bt else "sem_bluetooth", "pneus": None,
                   "nota": "Escolha o modelo dos sensores BLE para ativar." if bt else "Precisa de adaptador Bluetooth."},
-        "cameras": cams,
-        "dashcam": dash_state(),
-        "microfone": {"estado": "ok" if mics else "nao_instalado", "fontes": mics[:6]},
         "proximidade": {"estado": port_state(radar_port), "porta": radar_port, "setores": None,
                         "nota": "Instale o radar/sensor de ré e escolha a porta."},
-        "seriais": ser,
+        "dashcam": dash_state(light=True),
     }
+
+
+def state() -> dict:
+    """Inventario completo (aba do carro aberta ou dispositivo mudou): resumo + cameras, microfones, dashcam e portas."""
+    out = summary()
+    mics = microphones(force=True)
+    out.update({
+        "cameras": cameras(),
+        "dashcam": dash_state(),
+        "microfone": {"estado": "ok" if mics else "nao_instalado", "fontes": mics[:6]},
+        "seriais": serial_adapters(),
+    })
+    return out
 
 
 def _json(code, obj):
@@ -312,7 +351,7 @@ def _json(code, obj):
 
 
 def _get(query):
-    return _json(200, state())
+    return _json(200, summary() if (query or {}).get("resumo") == "1" else state())
 
 
 def _set(data):

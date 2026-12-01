@@ -192,6 +192,47 @@ class Dashcam(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in pasta.iterdir()), ["seg-1.mp4", "seg-2.mp4"])
 
 
+class PainelDoCarro(unittest.TestCase):
+    def test_resumo_nao_lista_cameras_nem_chama_pactl_nem_soma_segmentos(self):
+        chamado = []
+        with mock.patch.object(vehicle, "cameras", lambda: chamado.append("cameras") or []), \
+                mock.patch.object(vehicle, "_list_microphones", lambda: chamado.append("pactl") or []), \
+                mock.patch.object(vehicle, "_segments", lambda: chamado.append("segmentos") or []):
+            r = vehicle.summary()
+        self.assertEqual(chamado, [])
+        self.assertTrue(r["ok"])
+        self.assertNotIn("cameras", r)
+        self.assertIn("dispositivos", r)
+        self.assertEqual(set(r["dashcam"]), {"gravando", "erro", "desde"})
+        status, _, body = vehicle._get({"resumo": "1"})
+        self.assertEqual(status, 200)
+        self.assertNotIn("cameras", json.loads(body))
+
+    def test_inventario_completo_traz_tudo(self):
+        with mock.patch.object(vehicle, "cameras", lambda: []), mock.patch.object(vehicle, "_list_microphones", lambda: ["mic"]):
+            r = json.loads(vehicle._get({})[2])
+        for k in ("cameras", "microfone", "seriais", "dispositivos"):
+            self.assertIn(k, r)
+        self.assertIn("usadoMB", r["dashcam"])
+
+    def test_microfones_em_cache_e_forcado_no_inventario(self):
+        n = []
+        with mock.patch.object(vehicle, "_list_microphones", lambda: n.append(1) or ["a"]), \
+                mock.patch.dict(vehicle._mic_cache, {"at": -1e9, "list": []}):
+            vehicle.microphones(); vehicle.microphones()
+            self.assertEqual(len(n), 1)
+            vehicle.microphones(force=True)
+            self.assertEqual(len(n), 2)
+
+    def test_assinatura_muda_quando_um_dispositivo_entra(self):
+        listas = {"/dev/serial/by-id/*": []}
+        with mock.patch.object(vehicle.glob, "glob", lambda pat: list(listas.get(pat, []))):
+            a = vehicle.device_signature()
+            self.assertEqual(a, vehicle.device_signature())
+            listas["/dev/serial/by-id/*"] = ["/dev/serial/by-id/usb-FTDI"]
+            self.assertNotEqual(a, vehicle.device_signature())
+
+
 class Mapas(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -202,6 +243,26 @@ class Mapas(unittest.TestCase):
         except Exception as e:  # pragma: no cover
             raise unittest.SkipTest("harumi_server nao importa nesta maquina: %r" % e)
         cls.srv = harumi_server
+
+    def test_fila_cheia_do_sse_vira_um_unico_resync(self):
+        hub = self.srv.EventHub()
+        q = hub.subscribe()
+        for i in range(q.maxsize + 3):
+            hub.emit("harumiVolume", i)
+        itens = []
+        while not q.empty():
+            itens.append(json.loads(q.get_nowait()))
+        # os eventos velhos sao trocados por um __resync; os que chegaram depois dele continuam, em ordem
+        self.assertEqual(itens[0]["fn"], "__resync")
+        self.assertEqual([x["args"][0] for x in itens[1:]], [q.maxsize + 1, q.maxsize + 2])
+
+    def test_estado_inicial_nao_finge_rede(self):
+        estado = self.srv.Bridge.state(SimpleNamespace(assistant=SimpleNamespace(busy=True))) \
+            if hasattr(self.srv, "Bridge") else None
+        if estado is None:
+            self.skipTest("classe da ponte com outro nome")
+        self.assertTrue(estado["assistantBusy"])
+        self.assertNotIn("Orange Pi", estado["connectivity"])
 
     def test_gunzip_normal_acima_do_limite_e_truncado(self):
         g = self.srv.gunzip_if_needed

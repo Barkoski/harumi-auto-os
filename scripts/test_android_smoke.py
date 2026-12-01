@@ -1,11 +1,12 @@
 from pathlib import Path
+import test_env
 import subprocess,json,time,urllib.request,re,xml.etree.ElementTree as ET
 import websocket
 base=Path(__file__).resolve().parents[2]
-adb=base/'work/android-toolchain/android-sdk/platform-tools/adb.exe'
-out=base/'Harumi Auto OS/docs/evidencias'
+adb=test_env.adb(base)
+out=test_env.evidence(base/'Harumi Auto OS/docs/evidencias')
 results=[]
-def run(*args):return subprocess.check_output([str(adb),'-s','emulator-5554',*args],text=True,encoding='utf-8',errors='replace').strip()
+def run(*args):return subprocess.check_output([str(adb),'-s',test_env.SERIAL,*args],text=True,encoding='utf-8',errors='replace').strip()
 def connect():
  pid=run('shell','pidof','com.harumi.autoos')
  run('forward','tcp:9229','localabstract:webview_devtools_remote_'+pid)

@@ -38,6 +38,6 @@
       else badge(j.error ? 'Controle térmico: ' + j.error : '');
     }).catch(function () { /* servidor indisponivel: tenta de novo */ });
   }
-  function start() { poll(); setInterval(poll, 15000); }
+  function start() { poll(); setInterval(poll, 15000); window.addEventListener('hl-resync', poll); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

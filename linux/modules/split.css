@@ -187,3 +187,14 @@ body.hl-nav-waze #road-map .ck-left,body.hl-nav-waze #road-map .ck-fab,body.hl-n
 /* Botao unico de opcoes por tela */
 .hl-slot-more{min-width:56px;padding:0 10px;display:flex;align-items:center;justify-content:center}
 .hl-slot-more .hl-dots{font:700 16px system-ui,sans-serif;letter-spacing:2px;color:var(--ck-muted,#b9a9bb)}
+
+/* Uma busca so: na tela grande a busca de cima ("Para onde vamos?") ja esta sempre visivel; a de baixo some e
+   ficam os atalhos Casa/Trabalho. */
+@media (min-width:900px){
+  #hl-bottom-cards .hl-navcard-search{display:none}
+  #hl-bottom-cards .hl-navcard{flex:0 1 auto;padding:8px}
+}
+/* Musica sem nada tocando: a tela recolhe para cabecalho + botoes e a outra tela fica com o espaco */
+body.hl-split-on:not(.hl-split-one) .hl-slot-musica.is-idle{flex:0 0 auto}
+.hl-slot-musica.is-idle .hl-w-art{width:48px}
+.hl-slot-musica.is-idle .hl-slot-body{flex:none}

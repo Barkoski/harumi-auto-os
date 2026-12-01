@@ -1,11 +1,12 @@
 from pathlib import Path
+import test_env
 import json
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
-out=root/'docs/evidencias'
+out=test_env.evidence(root/'docs/evidencias')
 results=[]
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',headless=True)
+ b=p.chromium.launch(**test_env.browser_kwargs(),headless=True)
  for w,h in [(1024,600),(1024,480),(800,480),(390,844)]:
   page=b.new_page(viewport={'width':w,'height':h});errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))

@@ -157,6 +157,10 @@
       // Topo sem jargao: a temperatura da placa so aparece quando esta alta; a rede vira "Online" / "Sem internet"
       if (tempEl) { var hot = s.tempC != null && s.tempC >= 75; tempEl.textContent = hot ? 'Central quente · ' + s.tempC + ' °C' : ''; tempEl.classList.toggle('hot', s.tempC >= 80); }
       if (netEl) netEl.textContent = s.online === false ? 'Sem internet · mapa offline' : s.online ? 'Online' : '';
+      // relogio da tela inicial e topo do mapa: estado verificado pela placa (nao o nome fixo da rede)
+      var ns = $('network-short'), nl = $('network-status');
+      if (ns && s.online != null) { ns.textContent = s.online ? 'Online' : 'Sem conexão'; ns.title = s.online ? 'Internet disponível · Orange Pi' : 'Sem conexão com a Internet · mapa local'; }
+      if (nl && s.online != null) nl.textContent = s.online ? 'Internet disponível · Orange Pi' : 'Sem conexão com a Internet · mapa local';
       window.harumiVolume(s.volume);
       if (s.spotify) window.harumiSpotifyNow(s.spotify);
       window.dispatchEvent(new CustomEvent('hl-status', { detail: s }));

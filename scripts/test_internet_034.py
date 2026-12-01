@@ -1,10 +1,11 @@
 from pathlib import Path
+import test_env
 import subprocess,json,time,urllib.request,re
 import websocket
 base=Path(__file__).resolve().parents[2]
-adb=base/'work/android-toolchain/android-sdk/platform-tools/adb.exe'
-out=base/'Harumi Auto OS/docs/evidencias'
-def run(*args):return subprocess.check_output([str(adb),'-s','emulator-5554',*args],text=True,encoding='utf-8',errors='replace',timeout=120).strip()
+adb=test_env.adb(base)
+out=test_env.evidence(base/'Harumi Auto OS/docs/evidencias')
+def run(*args):return subprocess.check_output([str(adb),'-s',test_env.SERIAL,*args],text=True,encoding='utf-8',errors='replace',timeout=120).strip()
 for _ in range(90):
  if run('shell','getprop','dev.bootcomplete')=='1':break
  time.sleep(.5)
