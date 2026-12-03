@@ -36,7 +36,7 @@ th{color:var(--muted);font-weight:500} td.n{font-family:var(--mono);white-space:
 <body>
 <div class="top">
   <h1>Tela no painel e caixa da central</h1>
-  <p>Impreza 1993 · tela de 13,3" Full HD em cima do painel · central embaixo do painel do passageiro · mm</p>
+  <p>Impreza 1993 · tela de 13,3" Full HD em cima do painel · central sob o painel esquerdo do passageiro · mm</p>
 </div>
 <div class="wrap">
   <div class="view"><canvas id="cv" aria-label="Modelo 3D da tela no painel e da caixa da central"></canvas><div class="pick" id="pick">Toque numa peça para ver o nome e a medida</div></div>
@@ -140,11 +140,11 @@ function build(){
   vid.position.set(0,90,-210);vid.rotation.x=-0.55;world.add(vid);
   const sup=BUILD.suporte(alt);world.add(sup);
   const tela=BUILD.tela();tela.position.set(0,alt,0);tela.rotation.x=-tilt*Math.PI/180;world.add(tela);
-  // --- caixa da central (ao lado, so para ver; no carro fica embaixo do painel do passageiro) ---
+  // --- caixa da central (ao lado, so para ver; no carro fica sob o painel esquerdo do passageiro) ---
   const cx=new THREE.Group();cx.position.set(330,-60,-100);world.add(cx);
   cx.add(tag(HarumiParts.make('cxcentral',[CX.EL,CX.EP,CX.EA]),
     "Caixa da central (6_caixa_central.stl)",
-    "205×195×73 mm por fora; embaixo do painel do passageiro",false));
+    "205×195×73 mm por fora; sob o painel esquerdo do passageiro",false));
   const k=+ui.exp.value*50;
   const put=(key,name,info,est,p,dy=0)=>{const g=tag(BUILD[key](),name,info,est);g.position.set(p[0],2.5+dy+k*(parts.length%3),p[2]);cx.add(g);parts.push(g);return g;};
   put('orangepi','Orange Pi 5 + case com fan','placa 100×62; HDMI/USB-C virados para a parede da frente',true,POS.opi);
@@ -160,7 +160,9 @@ function build(){
   fs.position.set(CX.EL-2.5-55-40,CX.EA+3+k*1.5,CX.EP-2.5-55-40);cx.add(fs);
   const bo=tag(BUILD.bocal(),'Bocal do ar-condicionado (8_bocal_ar_condicionado.stl)','80 × 80 → mangueira de 50 mm até a saída de ar do passageiro',false);
   bo.position.set(fx-40,CX.EA+28+k*2.5,fz-40);cx.add(bo);
-  [[fx,fz,1],[CX.EL-57.5,CX.EP-57.5,-1]].forEach(([x,z,d])=>{const a=new THREE.ArrowHelper(new THREE.Vector3(0,-d,0),new THREE.Vector3(x,d>0?CX.EA+90:CX.EA+20,z),60,d>0?0x3f8fd0:0xd0503c,18,10);cx.add(a);});
+  cx.add(new THREE.ArrowHelper(new THREE.Vector3(0,-1,0),new THREE.Vector3(fx,CX.EA+90,fz),60,0x3f8fd0,18,10));
+  cx.add(new THREE.ArrowHelper(new THREE.Vector3(0,-.25,-1).normalize(),
+    fs.position.clone().add(new THREE.Vector3(40,42,40)),78,0xd0503c,18,10));
   const o=POS.opi;
   ghost(cx,"Plugues HDMI e USB-C do Orange Pi (frente)",o[0]+5,o[0]+60,7,25,o[2]-plug,o[2],o[2]-plug<2.5);
   ghost(cx,"Plugues USB do Orange Pi (esquerda)",o[0]-plug,o[0]-3,7,25,o[2]+20,o[2]+60,o[0]-plug<2.5);
@@ -181,7 +183,7 @@ function build(){
   W.push(["ok","Central: Orange Pi, conversor, hub, modem, PC817 e relé lado a lado, sem sobrepor."]);
   W.push(["ok","Ventilação empurra e puxa: entrada de 80 mm sobre o Orange Pi (seta azul) e saída de 80 mm no canto oposto (seta vermelha). O ar atravessa a caixa inteira."]);
   W.push(["warn","Bocal do ar-condicionado: ótimo com o ar ligado no frio. Com o ar no quente (inverno), tire a mangueira ou feche a saída do passageiro: senão a caixa recebe ar quente."]);
-  W.push(["warn","A central fica embaixo do painel do passageiro, não dentro do porta-luvas fechado (sem ar, o Orange Pi passa de 80 °C). Meça o espaço: 205 × 195 × 73 mm, 233 mm com as orelhas."]);
+  W.push(["warn","A central fica sob o painel esquerdo do passageiro, não dentro do porta-luvas fechado (sem ar, o Orange Pi passa de 80 °C). Meça o espaço: 205 × 195 × 73 mm, 233 mm com as orelhas."]);
   document.getElementById('warn').innerHTML=W.map(([c,t])=>`<li class="${c}">${t}</li>`).join("");
 }
 let home=[-560,360,760,80,30,-40];

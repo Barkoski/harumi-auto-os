@@ -74,7 +74,7 @@ ul.g{margin:0;padding-left:18px;font-size:13px;display:grid;gap:2px}
 // ===== primitivas =====
 function mat(color){return new THREE.MeshStandardMaterial({color});}
 
-// ===== pecas: [id, nome, grupo, [L,P,A], estimada, construtor, qtd, liga, posicoes no carro [x,y,z] (x+ = passageiro, z+ = frente)] =====
+// ===== pecas: [id, nome, grupo, [L,P,A], estimada, construtor, qtd, liga, posicoes no carro [x,y,z] (x+ da tabela = antigo lado do passageiro, z+ = frente)] =====
 const G={central:"1. Central e tela",serv:"2. Caixa da central",gps:"3. GPS, voz e câmera",som:"4. Som",dados:"5. Dados do carro",vig:"7. Modo vigia",s360:"8. 360 e sensores",cx:"Caixas impressas",ref:"Escala"};
 const P=[
  ["tela",'Tela 13,3" Full HD touch (em cima do painel)',G.central,[322.6,26,200.6],true,1,"HDMI + USB do Orange Pi",[[-161,962,1165]]],
@@ -117,7 +117,8 @@ const P=[
  ["suporte","Suporte da tela no tampo (impresso)",G.cx,[180,100,50],false,1,"tampo do painel; eixo M6",[[-90,950,1150]]],
  ["mao","Mão adulta",G.ref,[107,180,22],false,1,"escala",[]],
 ].map(([id,name,group,dimensions,estimated,count,connection,positions]) =>
-  [id,name,group,dimensions,estimated,()=>HarumiParts.make(id,dimensions),count,connection,positions]);
+  [id,name,group,dimensions,estimated,()=>HarumiParts.make(id,dimensions),count,connection,
+    positions.map(([x,y,z])=>[-x-dimensions[0],y,z])]);
 
 // ===== cena =====
 const cv=document.getElementById('cv');const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.outputEncoding=THREE.sRGBEncoding;R.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -151,12 +152,14 @@ function carShell(){const g=new THREE.Group();const lm=new THREE.LineBasicMateri
   box(1690,700,4350,0,520,0);box(1500,560,2700,0,1140,-250);
   const fl=new THREE.Mesh(new THREE.BoxGeometry(1690,4,4350),new THREE.MeshStandardMaterial({color:0x8a949c,transparent:true,opacity:.25,depthWrite:false}));fl.position.y=170;g.add(fl);
   [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([sx,sz])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(300,300,190,32),mat("#2b2f33"));w.rotation.z=Math.PI/2;w.position.set(sx*745,300,sz*1260);g.add(w);});
-  [[-560,'saída de ar do motorista'],[-120,'saídas centrais'],[120,''],[640,'saída de ar do passageiro']].forEach(([x,t])=>{const v=new THREE.Mesh(new THREE.BoxGeometry(110,55,10),new THREE.MeshStandardMaterial({color:0x1d2226}));v.position.set(x,820,1022);g.add(v);if(t){const l=label(t,32);l.position.set(x,880,1010);g.add(l);}});
-  const glove=new THREE.Mesh(new THREE.BoxGeometry(420,180,40),new THREE.MeshStandardMaterial({color:0x56606a,transparent:true,opacity:.35,depthWrite:false}));glove.position.set(380,640,1040);g.add(glove);
-  {const l=label('porta-luvas',32);l.position.set(380,740,1010);g.add(l);}
+  [[560,'saída de ar do motorista'],[120,'saídas centrais'],[-120,''],[-640,'saída de ar do passageiro']].forEach(([x,t])=>{const v=new THREE.Mesh(new THREE.BoxGeometry(110,55,10),new THREE.MeshStandardMaterial({color:0x1d2226}));v.position.set(x,820,1022);g.add(v);if(t){const l=label(t,32);l.position.set(x,880,1010);g.add(l);}});
+  const glove=new THREE.Mesh(new THREE.BoxGeometry(420,180,40),new THREE.MeshStandardMaterial({color:0x56606a,transparent:true,opacity:.35,depthWrite:false}));glove.position.set(-380,640,1040);g.add(glove);
+  {const l=label('porta-luvas',32);l.position.set(-380,740,1010);g.add(l);}
+  const steering=new THREE.Mesh(new THREE.TorusGeometry(190,22,12,40),mat("#4c5559"));
+  steering.position.set(380,880,860);steering.rotation.x=-1.1;g.add(steering);
   const dash=new THREE.Mesh(new THREE.BoxGeometry(1500,300,250),new THREE.MeshStandardMaterial({color:0x56606a,transparent:true,opacity:.3,depthWrite:false}));dash.position.set(0,800,1150);g.add(dash);
   [[-380,1],[380,1]].forEach(([x])=>{const s=new THREE.Mesh(new THREE.BoxGeometry(500,120,500),new THREE.MeshStandardMaterial({color:0x56606a,transparent:true,opacity:.18,depthWrite:false}));s.position.set(x,400,150);g.add(s);});
-  [["frente",0,700,2400],["trás",0,700,-2400],["motorista",-1000,900,300]].forEach(([t,x,y,z])=>{const l=label(t,60);l.position.set(x,y,z);g.add(l);});
+  [["frente",0,700,2400],["trás",0,700,-2400],["motorista",1000,900,300]].forEach(([t,x,y,z])=>{const l=label(t,60);l.position.set(x,y,z);g.add(l);});
   return g;}
 
 const POS={};
@@ -184,9 +187,9 @@ function buildCarro(){
    ["Mangueira de 50 mm: saída de ar do passageiro → bocal da central",0x8fb8d8,25,[[640,800,1040],[640,720,1000],[560,640,960],[420,600,920],[324,600,905],[324,580,905]]],
    ["Cabo HDMI 2 m (90°) + extensão USB do touch: central → por trás do porta-luvas → fresta do tampo → tela",0x2d63c8,5,[[300,470,845],[250,560,900],[150,720,1060],[40,900,1200],[0,950,1240],[0,975,1235]]],
    ["12 V e ACC: caixa de fusíveis (derivador) → por baixo do painel → central",0xc0392b,4,[[-600,500,1000],[-300,430,1040],[100,430,1060],[300,450,1045]]],
-   ["Ar quente sai pela ventoinha de saída (fica embaixo do painel, longe do pé do passageiro)",0xd0503c,6,[[397,525,987],[397,600,987]]],
+   ["Ar quente sai pela ventoinha de saída (fica embaixo do painel, longe do pé do passageiro)",0xd0503c,6,[[397,547,987],[397,544,935],[397,534,825],[397,480,740]]],
   ];
-  rotas.forEach(([nome,cor,r,pts])=>{const curva=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));
+  rotas.forEach(([nome,cor,r,pts])=>{const curva=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(-p[0],p[1],p[2])));
     const t=new THREE.Mesh(new THREE.TubeGeometry(curva,48,r,12,false),new THREE.MeshStandardMaterial({color:cor,roughness:.5,transparent:true,opacity:.85}));
     t.userData.part=[0,nome,"",[],false,null,1,"rota aproximada; medir no carro"];cables.add(t);});
   cables.visible=document.getElementById('cab').checked;

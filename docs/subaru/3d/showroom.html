@@ -211,7 +211,7 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
   <section class="head" aria-label="Carro">
     <nav aria-label="Projeto"><a class="back" href="../../">← Harumi Auto OS</a></nav>
     <h1>Subaru Impreza 1993</h1>
-    <p class="sub">Sport Wagon · EJ18 · Tração integral</p>
+    <p class="sub">Sport Wagon · EJ18 · Direção à direita</p>
     <div class="actions">
       <button class="btn pri" id="goCentral" type="button">Painel e central</button>
       <button class="btn" id="goBench" type="button">Peças na bancada</button>
@@ -291,9 +291,11 @@ function mat(c,o={}){const k=c+JSON.stringify(o);return MAT[k]||(MAT[k]=new THRE
 function B(g,w,h,d,x,y,z,c,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),c&&c.isMaterial?c:mat(c,o));m.position.set(x+w/2,y+h/2,z+d/2);g.add(m);return m;}
 function CY(g,r,len,axis,x,y,z,c,o,seg=24){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg),c&&c.isMaterial?c:mat(c,o));if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);return m;}
 
-// ===== pecas: [id, nome, grupo, [L,P,A], estimada, construtor, qtd, liga, posicoes no carro (canto minimo; x+ = passageiro, z+ = frente)] =====
+// ===== pecas: [id, nome, grupo, [L,P,A], estimada, construtor, qtd, liga, posicoes no carro (canto minimo; x+ da tabela = antigo lado do passageiro, z+ = frente)] =====
 const G={central:"Central e tela",serv:"Caixa da central",gps:"GPS, voz e câmera",som:"Som",dados:"Dados do carro",vig:"Modo vigia",s360:"360 e sensores",cx:"Caixas impressas",ref:"Escala"};
 const GC={[G.central]:"#4da3ff",[G.serv]:"#7cf0ff",[G.gps]:"#b18cff",[G.som]:"#3ddc97",[G.dados]:"#ff7ad9",[G.vig]:"#ffb547",[G.s360]:"#ff6b6b",[G.cx]:"#9aa8c0",[G.ref]:"#d8a98a"};
+// x positivo é o lado direito do carro. Aplica a orientação do Subaru aos pontos da referência anterior.
+const cockpit=([x,y,z])=>[-x,y,z];
 // ponto de destaque no carro e de onde a camera olha
 const HS={[G.central]:{a:[330,520,930],c:[1500,1700,2600]},[G.gps]:{a:[-20,1050,1000],c:[-1300,1900,2900]},[G.som]:{a:[380,300,210],c:[2600,1600,1500]},
   [G.dados]:{a:[-290,470,1110],c:[-2200,1500,2300]},[G.vig]:{a:[-480,400,-1660],c:[-2200,1800,-3800]},[G.s360]:{a:[0,560,2180],c:[-1800,1400,4600]}};
@@ -338,7 +340,8 @@ const P=[
  ["suporte","Suporte da tela no tampo (impresso)",G.cx,[180,100,50],false,1,"tampo do painel; eixo M6",[[-90,940,850]]],
  ["mao","Mão adulta",G.ref,[107,180,22],false,1,"escala",[]],
 ].map(([id,name,group,dimensions,estimated,count,connection,positions]) =>
-  [id,name,group,dimensions,estimated,()=>HarumiParts.make(id,dimensions),count,connection,positions]);
+  [id,name,group,dimensions,estimated,()=>HarumiParts.make(id,dimensions),count,connection,
+    positions.map(([x,y,z])=>[-x-dimensions[0],y,z])]);
 const CAR=["car","Subaru Impreza 1993 Sport Wagon (Harumi)","Carroceria",[4350,1690,1415],true,null,1,"ative o Raio-X para ver as peças por dentro"];
 
 // ===== cena =====
@@ -790,11 +793,11 @@ const intM=new THREE.MeshStandardMaterial({color:0x2b3a58,transparent:true,opaci
 const interior=new THREE.Group();scene.add(interior);
 {const add=(nome,w,h,d,x,y,z,rx=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),intM);m.position.set(x,y,z);m.rotation.x=rx;
    m.userData.part=["int",nome,"Interior",[],false,null,1,"referência de posição (aproximada)"];interior.add(m);};
- add("Painel",1500,300,250,0,800,1150);add("Porta-luvas",420,180,40,380,640,1010);
+ add("Painel",1500,300,250,0,800,1150);add("Porta-luvas",420,180,40,-380,640,1010);
  [-380,380].forEach(x=>{add("Banco dianteiro",500,120,500,x,400,150);add("Encosto",500,600,110,x,720,-130,-.18);});
  add("Banco traseiro",1300,120,480,0,400,-720);add("Encosto traseiro",1300,520,110,0,700,-1000,-.2);
- [-560,-120,120,640].forEach(x=>add("Saída de ar",110,55,10,x,820,1022));
- const v=new THREE.Mesh(new THREE.TorusGeometry(190,22,12,40),intM);v.position.set(-380,880,860);v.rotation.x=-1.1;v.userData.part=["int","Volante","Interior",[],false,null,1,"motorista à esquerda"];interior.add(v);}
+ [560,120,-120,-640].forEach(x=>add("Saída de ar",110,55,10,x,820,1022));
+ const v=new THREE.Mesh(new THREE.TorusGeometry(190,22,12,40),intM);v.position.set(380,880,860);v.rotation.x=-1.1;v.userData.part=["int","Volante","Interior",[],false,null,1,"motorista à direita"];interior.add(v);}
 
 const plat = new THREE.Group();
 scene.add(plat);
@@ -885,7 +888,7 @@ function scaleXrayParts(){
 }
 function point(x,y,z){return new THREE.Vector3(x,y,z);}
 function reference(name,xyz,link){
-  return {name,point:point(...xyz),wrapper:link?.wrapper};
+  return {name,point:point(...cockpit(xyz)),wrapper:link?.wrapper};
 }
 function routePath(from,to,type,offset){
   const a=from.point,b=to.point;
@@ -983,12 +986,12 @@ function buildParts(){
 
   const opi=xrayNodes.get('opi')[0], screen=xrayNodes.get('tela')[0];
   addRoute('usb',opi,screen,'HDMI 2 m (90°) + USB do touch, passando atrás do porta-luvas',
-    [opi.point,point(250,560,880),point(150,720,940),point(40,880,930),screen.point],6);
+    [opi.point,point(-250,560,880),point(-150,720,940),point(-40,880,930),screen.point],6);
 
   const conv=xrayNodes.get('conv')[0];
   const fuse=reference('Caixa de fusíveis',[-600,500,1000]);
   addRoute('pw',fuse,conv,'Derivador de 12 V e ACC sob o painel',
-    [fuse.point,point(-300,430,1040),point(100,430,1060),conv.point],5.5);
+    [fuse.point,point(300,430,1040),point(-100,430,1060),conv.point],5.5);
 
   const iso=xrayNodes.get('iso')[0], stereo=reference('Rádio Pioneer (AUX)',[0,650,1110]);
   addRoute('aud',iso,stereo,'Entrada AUX, se disponível no rádio');
@@ -999,8 +1002,11 @@ function buildParts(){
   const vent=reference('Saída de ar do passageiro',[640,800,1040]);
   const nozzle=reference('Bocal da central',[324,587,905],inlet);
   addRoute('air',vent,nozzle,'Mangueira de 50 mm',
-    [vent.point,point(640,790,1004),point(610,724,982),point(540,660,940),point(375,655,905),point(324,641,905),nozzle.point],25);
-  addRoute('air',outlet,reference('Saída do capuz para a cabine',[397,600,987]),'Exaustão da central',null,14);
+    [vent.point,point(-640,790,1004),point(-610,724,982),point(-540,660,940),point(-375,655,905),point(-324,641,905),nozzle.point],25);
+  const exhaust=reference('Capuz na ventoinha de saída',[397.5,547,987.5],outlet);
+  const cabinAir=reference('Cabine · lado do passageiro',[397.5,480,740]);
+  addRoute('air',exhaust,cabinAir,'O capuz desvia o ar para a cabine, em direção ao assoalho esquerdo.',
+    [exhaust.point,point(-397.5,544,935),point(-397.5,534,825),cabinAir.point],14);
   cables.add(endpoints);
   applyFilter();
 }
@@ -1192,10 +1198,10 @@ const grpUl=document.getElementById('grp');const hsl=document.getElementById('hs
   li.querySelector('input').onchange=e=>{e.target.checked?hidden.delete(g):hidden.add(g);applyFilter();};
   li.querySelector('.nm').onclick=()=>focusGroup(g);grpUl.appendChild(li);
   if(HS[g]){const b=document.createElement('button');b.className='hs';b.type='button';b.dataset.g=g;b.style.setProperty('--c',GC[g]);
-    b.innerHTML=`<span class="d"></span><span class="l">${g}</span>`;b.setAttribute('aria-label',`Ver ${g}`);b.onclick=()=>focusGroup(g);hsl.appendChild(b);hsEls.push([b,new THREE.Vector3(...HS[g].a)]);}});
+    b.innerHTML=`<span class="d"></span><span class="l">${g}</span>`;b.setAttribute('aria-label',`Ver ${g}`);b.onclick=()=>focusGroup(g);hsl.appendChild(b);hsEls.push([b,new THREE.Vector3(...cockpit(HS[g].a))]);}});
 function focusGroup(g){stopSpin();if(mode==='ban'){clearInspection();bench.visible=true;const first=bench.children.find(o=>o.userData.part&&o.userData.part[2]===g);
     if(first){const p=first.position;flyTo([p.x+500,900,p.z+1100],[p.x+300,0,p.z]);}showGroup(g);return;}
-  setMode('xray',true);focusedGroup=g;refreshWires();const h=HS[g];if(h)flyTo(h.c,h.a);showGroup(g);}
+  setMode('xray',true);focusedGroup=g;refreshWires();const h=HS[g];if(h)flyTo(cockpit(h.c),cockpit(h.a));showGroup(g);}
 const tmp=new THREE.Vector3();
 function updateHotspots(){const w=innerWidth,h=innerHeight;hsEls.forEach(([el,v])=>{tmp.copy(v).project(cam);
   if(tmp.z>1||Math.abs(tmp.x)>1.1||Math.abs(tmp.y)>1.1){el.style.opacity=0;el.style.pointerEvents='none';return;}
@@ -1254,7 +1260,7 @@ document.getElementById('vFront').onclick=()=>{stopSpin();if(inspection){frameIn
 document.getElementById('vSide').onclick=()=>{stopSpin();if(inspection){frameInspection([-1,.05,0]);return;}if(mode==='ban')setMode('car',true);flyTo(fit([-9200,1300,0],[0,600,0]),[0,600,0]);};
 document.getElementById('vTop').onclick=()=>{stopSpin();if(inspection){frameInspection([0,1,.01]);return;}const t=mode==='ban'?benchView.t:[0,500,0];flyTo([t[0],mode==='ban'?benchView.p[1]*1.6:12500,t[2]+10],t);};
 document.getElementById('vSpin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.currentTarget.setAttribute('aria-pressed',ctl.autoRotate);};
-document.getElementById('goCentral').onclick=()=>{stopSpin();setMode('xray',true);focusedGroup=G.central;refreshWires();flyTo([-350,1800,-250],[150,750,1000]);showGroup(G.central);};
+document.getElementById('goCentral').onclick=()=>{stopSpin();setMode('xray',true);focusedGroup=G.central;refreshWires();flyTo([350,1800,-250],[-150,750,1000]);showGroup(G.central);};
 document.getElementById('goBench').onclick=()=>setMode('ban');
 wireLayer.onchange=()=>{
   activeRoute=null;focusedPart=null;focusedGroup=null;clearSel();lastX=-1;
