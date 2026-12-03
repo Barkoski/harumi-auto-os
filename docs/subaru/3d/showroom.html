@@ -105,12 +105,14 @@ body { background:radial-gradient(ellipse at 50% 51%,#555d59 0%,#363e3c 42%,#202
 [hidden] { display:none !important; }
 .card { border-radius:11px; box-shadow:0 8px 24px #151a1a45; }
 .head { width:auto; left:clamp(18px,4.2vw,70px); top:clamp(19px,4.7vh,45px); padding:0; background:none; border:0; box-shadow:none; pointer-events:none; }
-.head nav, .head button { pointer-events:auto; }
+.head nav, .head button, .head a { pointer-events:auto; }
 .back { display:inline-flex; gap:.55em; align-items:center; color:var(--muted); text-decoration:none; font-size:14px; }
 .back:hover { color:var(--fg); }
 h1 { font:600 clamp(38px,5.4vw,83px)/.96 "Barlow Condensed",var(--sans); margin:13px 0 7px; letter-spacing:-.028em; }
 .sub { font-size:15px; }
 .actions { margin-top:13px; }
+.actions a.btn,.pick a.btn { text-decoration:none; }
+.pick a[data-print-case] { margin-top:8px; }
 .btn.pri { background:#dce6dd; border-color:#dce6dd; color:#202925; box-shadow:none; }
 .btn { padding:7px 12px; border-radius:6px; font-size:14px; }
 .tools { right:clamp(14px,2.6vw,44px); border-radius:9px; }
@@ -143,6 +145,7 @@ body:not([data-mode=car]) .paint { display:none; }
   h1 { margin-top:11px; }
   .sub { display:block; }
   .btn { font-size:13px; }
+  #goBench { display:none; }
   .tools { top:auto; bottom:181px; right:auto; left:50%; transform:translateX(-50%); padding:3px; flex-direction:row; }
   .tools .sep { width:1px; height:auto; margin:5px 2px; }
   .tools .tip { right:auto; bottom:41px; }
@@ -215,6 +218,7 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
     <div class="actions">
       <button class="btn pri" id="goCentral" type="button">Painel e central</button>
       <button class="btn" id="goBench" type="button">Peças na bancada</button>
+      <a class="btn" id="goPrintCase" href="caixa/">Caixa 3D e STLs</a>
     </div>
   </section>
 
@@ -282,6 +286,7 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
 <script src="modelos-pecas.js"></script>
 <script>
 if(!window.THREE){document.getElementById('load').textContent='Sem internet: o three.js não carregou.';throw new Error('three');}
@@ -335,7 +340,7 @@ const P=[
  ["lidar","Lidar TFmini Plus",G.s360,[35,18.5,21],true,1,"nó dianteiro",[[-17,560,2150]]],
  ["no","Nó de sensores (caixa + ESP32-S3)",G.s360,[110,75,40],false,2,"USB (dianteiro) / ESP-NOW (traseiro)",[[-300,560,1950],[-55,700,-2050]]],
  ["esp","ESP32-S3 DevKitC-1",G.s360,[63,25,10],true,2,"dentro do nó",[]],
- ["cxcentral","Caixa da central (impressa)",G.cx,[205,195,73],false,1,"embaixo do painel do passageiro",[[250,420,850]]],
+ ["cxcentral","Caixa da central (impressa)",G.cx,[205,195,73.2],false,1,"embaixo do painel esquerdo do passageiro",[[250,420,850]]],
  ["bocal","Bocal do ar-condicionado (impresso)",G.cx,[80,80,66],false,1,"sobre a ventoinha de entrada; recebe a mangueira de 50 mm",[[284.5,521,865.5]]],
  ["suporte","Suporte da tela no tampo (impresso)",G.cx,[180,100,50],false,1,"tampo do painel; eixo M6",[[-90,940,850]]],
  ["mao","Mão adulta",G.ref,[107,180,22],false,1,"escala",[]],
@@ -867,15 +872,48 @@ const partObjs=[];
 let parts=null,cables=null,activeRoute=null,focusedPart=null,focusedGroup=null;
 for(const [key,[name]] of Object.entries(ROUTE_TYPES)) wireType.add(new Option(name,key));
 
-function makePart(p,scale){
-  const model=p[5]();
-  model.traverse(mesh=>{if(mesh.isMesh)mesh.userData.part=p;});
-  const wrapper=new THREE.Group();
+let printedCase=null;
+function setPartModel(wrapper,model){
+  const part=wrapper.userData.part;
+  model.traverse(mesh=>{if(mesh.isMesh)mesh.userData.part=part;});
+  wrapper.clear();
   wrapper.add(model);
+}
+function makePart(p,scale){
+  const wrapper=new THREE.Group();
   wrapper.scale.setScalar(scale);
   wrapper.userData.part=p;
   wrapper.userData.wrap=true;
+  setPartModel(wrapper,p[0]==='cxcentral'&&printedCase?printedCase.clone():p[5]());
   return wrapper;
+}
+async function loadPrintedCase(){
+  if(!THREE.STLLoader)return;
+  const loader=new THREE.STLLoader();
+  const specs=[
+    ['02_caixa.stl',0,0x647d76,.31],
+    ['01_bandeja_orange_pi_5.stl',12,0x75998a,.52],
+    ['03_tampa_duas_ventoinhas_80mm.stl',70,0x708d9a,.20]
+  ];
+  try{
+    const meshes=await Promise.all(specs.map(async ([file,height,color,opacity])=>{
+      const response=await fetch(new URL('caixa/'+file,document.baseURI));
+      if(!response.ok)throw new Error(file);
+      const mesh=new THREE.Mesh(loader.parse(await response.arrayBuffer()),
+        new THREE.MeshStandardMaterial({color:new THREE.Color(color).convertSRGBToLinear(),
+          transparent:true,opacity,depthWrite:false,roughness:.72}));
+      // Converte o Z vertical do STL para o Y do showroom. Mantém a peça física sem espelhar.
+      mesh.rotation.set(-Math.PI/2,Math.PI,0,'YXZ');
+      mesh.position.set(205,height,0);
+      return mesh;
+    }));
+    printedCase=new THREE.Group();
+    printedCase.add(...meshes);
+    const existing=[...partObjs,...(bench?.children||[]),...(inspection?.children||[])];
+    for(const wrapper of existing){
+      if(wrapper.userData.part?.[0]==='cxcentral')setPartModel(wrapper,printedCase.clone());
+    }
+  }catch(e){console.warn('Caixa de impressão indisponível no showroom.',e.message);}
 }
 function scaleXrayParts(){
   const scale=partScale.checked?4:1;
@@ -1211,11 +1249,19 @@ function updateHotspots(){const w=innerWidth,h=innerHeight;hsEls.forEach(([el,v]
 const pick=document.getElementById('pick');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function pickHint(){pick.innerHTML=`<div class="hint">${mode==='ban'?'Selecione uma peça para girá-la de perto.':mode==='xray'?'Selecione uma peça ou ligação · Posições e trajetos aproximados':'Arraste para girar · Use a roda ou dois dedos para aproximar'}</div>`;}
-function showPart(p){const [,n,gr,d,est,,q,liga]=p;const col=GC[gr]||'#9aa8c0';
+function showPart(p){const [id,n,gr,d,est,,q,liga]=p;const col=GC[gr]||'#9aa8c0';
   const med=d.length?`${d.map(v=>String(v).replace('.',',')).join(' × ')} mm`:'';
   pick.innerHTML=`<div class="t">${esc(n)}${q>1?` <span style="color:var(--muted);font-weight:500">×${q}</span>`:''}</div>
    ${med?`<div class="m">${med}</div>`:''}
    <div class="r"><span class="tag"><i style="background:${col}"></i>${esc(gr)}</span><span class="tag">liga: ${esc(liga)}</span>${est?'<span class="tag est">medida estimada</span>':''}</div>${mode==='ban'&&!inspection?'<button type="button" class="btn" data-inspect>Inspecionar peça</button>':''}`;
+  if(id==='cxcentral'){
+    const link=document.createElement('a');
+    link.className='btn';
+    link.dataset.printCase='';
+    link.href='caixa/';
+    link.textContent='Abrir modelo de impressão e STLs';
+    pick.append(link);
+  }
   pick.querySelector('[data-inspect]')?.addEventListener('click',()=>inspectPart(p));}
 function showRoute(route){
   const connection=route.type==='rf'?'Comunicação sem fio':'Trajeto aproximado';
@@ -1238,9 +1284,10 @@ cv.addEventListener('pointerup',e=>{if(inspection||!down||Math.hypot(e.clientX-d
   mp.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(mp,cam);
   const tg=mode==='ban'?[bench]:xrT>.5?[parts,interior]:[car];
   const hits=ray.intersectObjects(tg.filter(Boolean),true).filter(h=>visDeep(h.object));
+  const pickable=h=>h.object.userData.part&&!h.object.isSprite;
   const hit=hits.find(h=>h.object.userData.route||
-    (h.object.userData.part&&!h.object.isSprite&&h.object.parent!==interior))
-    ||hits.find(h=>h.object.userData.part&&!h.object.isSprite);
+    (pickable(h)&&h.object.parent!==interior&&!(mode==='xray'&&h.object.userData.part[0]==='cxcentral')))
+    ||hits.find(h=>pickable(h));
   if(hit?.object.userData.route){selectRoute(hit.object.userData.route);return;}
   clearSel();
   if(!hit){focusedPart=null;focusedGroup=null;activeRoute=null;refreshWires();pickHint();return;}
@@ -1311,6 +1358,7 @@ function size(){
 }
 addEventListener('resize',size);size();
 buildParts();setMode('car',true);applyXray(0);
+loadPrintedCase();
 {
   const initial=new URLSearchParams(location.search).get('modo');
   if(initial==='bancada')setMode('ban',true);

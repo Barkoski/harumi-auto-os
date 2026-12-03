@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caixa 3D do Orange Pi 5 · Harumi Auto OS</title>
+<style>
+:root {
+  color-scheme:light;
+  --ink:#213832; --muted:#52665f; --shell:#edf1ec; --paper:#f7f8f4;
+  --line:#c6d1c9; --sage:#d9e5d9; --primary:#2e5448;
+  font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--shell); color:var(--ink); }
+button,a { font:inherit; }
+button { cursor:pointer; }
+:focus-visible { outline:2px solid #367351; outline-offset:4px; }
+[hidden] { display:none!important; }
+.page { max-width:1536px; margin:auto; padding:clamp(16px,3vw,48px); }
+header { display:flex; align-items:flex-end; gap:20px; justify-content:space-between; margin-bottom:clamp(18px,3vw,35px); }
+.back { color:var(--primary); display:inline-block; margin-bottom:10px; font-size:.91rem; }
+header p { margin:8px 0 0; color:var(--muted); font-size:1rem; }
+h1 { margin:0; font-size:clamp(2rem,5.3vw,4.55rem); line-height:.98; font-weight:670; letter-spacing:-.055em; text-wrap:balance; }
+.download { display:inline-flex; align-items:center; justify-content:center; gap:10px; border:1px solid var(--primary); border-radius:8px;
+  padding:10px 14px; min-height:44px; background:var(--primary); color:white; text-decoration:none; font-weight:620; white-space:nowrap; }
+.download:hover { background:#3e6458; }
+.workbench { display:grid; grid-template-columns:minmax(0,1fr) minmax(275px,325px); gap:clamp(14px,2vw,28px); align-items:stretch; }
+.stage { min-width:0; min-height:565px; height:clamp(565px,72dvh,790px); position:relative; overflow:hidden; isolation:isolate;
+  background:radial-gradient(ellipse at 53% 44%,#f4f7ef 0%,#e2ebe2 46%,#ccd9d1 100%); border:1px solid var(--line); border-radius:17px; }
+.stage canvas { position:absolute; width:100%; height:100%; inset:0; display:block; touch-action:none; cursor:grab; }
+.stage canvas:active { cursor:grabbing; }
+.stage-top { position:absolute; z-index:1; inset:16px 16px auto; display:flex; justify-content:space-between; gap:8px; pointer-events:none; }
+.stage-top button,.stage-top .switch { pointer-events:auto; }
+.switch { display:flex; padding:3px; border:1px solid var(--line); background:#f6f8f2ec; border-radius:8px; gap:2px; }
+.tool { color:var(--ink); background:none; border:0; border-radius:5px; padding:7px 11px; font-size:.88rem; font-weight:590; min-height:35px; }
+.tool:hover { background:#e2ebe2; }
+.tool[aria-pressed="true"] { background:#d3e1d5; color:#224237; font-weight:700; }
+.scene-footer { position:absolute; z-index:1; inset:auto 16px 14px; display:flex; align-items:end; gap:8px; justify-content:space-between; pointer-events:none; }
+.scene-footer p { margin:0; color:#344e43; font-size:.86rem; padding:5px 7px; background:#eaf1e8e0; border-radius:6px; }
+#stage-status { position:absolute; z-index:2; inset:0; display:grid; place-content:center; text-align:center; padding:1.5rem; background:#edf1eccf; }
+.fallback { position:absolute; inset:80px 0; width:100%; height:calc(100% - 160px); object-fit:contain; }
+aside { display:flex; flex-direction:column; min-width:0; padding:17px 2px 0; }
+aside h2 { font-size:1.15rem; margin:0 0 9px; letter-spacing:-.022em; }
+.parts { padding:0; margin:0; list-style:none; border-top:1px solid var(--line); }
+.parts li { border-bottom:1px solid var(--line); }
+.part { display:grid; grid-template-columns:10px 1fr; column-gap:10px; align-items:baseline; width:100%; text-align:left;
+  background:transparent; border:0; color:var(--ink); border-radius:4px; padding:9px 7px; min-height:51px; }
+.part:hover { background:#e4ece3; }
+.part[aria-pressed="true"] { background:var(--sage); }
+.swatch { border-radius:50%; width:9px; height:9px; background:var(--swatch); }
+.part span:first-child { align-self:center; grid-row:span 2; }
+.part span:nth-child(2) { font-weight:635; }
+.part small { grid-column:2; font-size:.78rem; color:var(--muted); font-variant-numeric:tabular-nums; }
+.info { display:grid; gap:9px; margin-top:15px; padding:13px 0 0; }
+.info p { color:var(--muted); margin:0; font-size:.92rem; line-height:1.43; }
+.info h2 { margin:0; }
+.info .download { justify-self:start; min-height:39px; padding:7px 11px; }
+.guide { margin-top:0.8rem; font-size:.84rem; color:var(--muted); }
+.guide summary { color:var(--ink); cursor:pointer; }
+.guide p { margin:.4rem 0 0; }
+@media(max-width:920px) {
+  .workbench { grid-template-columns:minmax(0,1fr) minmax(225px,265px); }
+  .stage-top { flex-wrap:wrap; }
+}
+@media(max-width:680px) {
+  header { align-items:flex-start; flex-direction:column; gap:13px; margin-bottom:15px; }
+  h1 { font-size:clamp(2.25rem,9vw,3.4rem); }
+  header p { margin-top:6px; }
+  .workbench { grid-template-columns:1fr; gap:12px; }
+  .stage { height:clamp(365px,61dvh,535px); min-height:0; border-radius:12px; }
+  .stage-top { inset:10px 10px auto; }
+  .tool { padding:6px 8px; font-size:.82rem; }
+  .scene-footer { inset:auto 10px 9px; }
+  .scene-footer p { font-size:.76rem; }
+  aside { padding:1px 0 5px; }
+  .info { order:-1; margin:0 0 13px; padding-top:2px; }
+  .info:not([data-selected]) { display:none; }
+}
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <div>
+      <a class="back" href="../showroom.html">Voltar ao showroom</a>
+      <h1>Caixa do Orange Pi 5</h1>
+      <p>Harumi Auto OS · Subaru Impreza SW</p>
+    </div>
+    <a class="download" id="all-files" href="caixa-harumi-orangepi5-STLs.zip" download="caixa-harumi-orangepi5-STLs.zip">Baixar todos os STLs</a>
+  </header>
+  <div class="workbench">
+    <section class="stage" id="stage" aria-label="Vista 3D da caixa">
+      <canvas id="view" aria-label="Modelo da caixa do Orange Pi 5. Arraste para girar."></canvas>
+      <img class="fallback" id="fallback" src="caixa-harumi.png" alt="Caixa em vista explodida e distribuição dos módulos na bandeja" hidden>
+      <div class="stage-top">
+        <div class="switch" role="group" aria-label="Montagem">
+          <button class="tool" id="assembled" type="button" aria-pressed="false">Montada</button>
+          <button class="tool" id="exploded" type="button" aria-pressed="true">Explodida</button>
+        </div>
+        <div class="switch" role="group" aria-label="Câmera">
+          <button class="tool" type="button" data-camera="iso">3/4</button>
+          <button class="tool" type="button" data-camera="top">De cima</button>
+          <button class="tool" type="button" data-camera="front">De frente</button>
+        </div>
+      </div>
+      <div class="scene-footer">
+        <p>Arraste para girar · Roda ou pinça para zoom</p>
+      </div>
+      <div id="stage-status" role="status">Carregando as peças…</div>
+    </section>
+    <aside>
+      <h2>Peças para imprimir</h2>
+      <ul class="parts" id="parts"></ul>
+      <div class="info" id="info" aria-live="polite"></div>
+      <details class="guide">
+        <summary>Antes de imprimir</summary>
+        <p>Teste os cabos e os módulos na bandeja primeiro. Use o gabarito para conferir o vão no carro antes de imprimir o conjunto inteiro.</p>
+      </details>
+    </aside>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script id="assets" type="application/json">{"parts":[{"id":"body","file":"02_caixa.stl","name":"Corpo da caixa","size":[205,195,70],"color":"#647d76","anchor":[0,0,0],"lift":0,"help":"Imprima com a base apoiada e a abertura para cima. As passagens de cabo ficam acessíveis ao levantar a tampa."},{"id":"tray","file":"01_bandeja_orange_pi_5.stl","name":"Bandeja do Orange Pi 5","size":[191,184.7,3],"color":"#75998a","anchor":[0,0,12],"lift":83,"help":"Comece por esta peça para parafusar a placa com espaçadores e prender os módulos."},{"id":"lid","file":"03_tampa_duas_ventoinhas_80mm.stl","name":"Tampa para duas ventoinhas","size":[205,195,3.2],"color":"#708d9a","anchor":[0,0,70],"lift":59,"help":"A entrada fica sobre a placa e a saída no canto oposto. A tampa recebe duas ventoinhas de 80 mm."},{"id":"inlet","file":"04_bocal_entrada_50mm.stl","name":"Bocal de entrada","size":[80,80,38],"color":"#52988a","anchor":[34,18,98.2],"lift":91,"help":"Recebe a mangueira nominal de 50 mm. Imprima com a flange encostada na mesa."},{"id":"hood","file":"05_capuz_saida_cabine.stl","name":"Capuz de saída","size":[80,80,36],"color":"#b68669","anchor":[186,105,134.2],"lift":91,"help":"O STL abre com o teto apoiado na mesa. Vire o capuz na montagem e aponte a abertura para o assoalho do passageiro."},{"id":"frame","file":"00_gabarito_base_205x195.stl","name":"Gabarito do vão","size":[205,195,2.4],"color":"#899378","anchor":[0,0,0],"lift":0,"help":"Use a moldura fina para testar a largura, a profundidade e a posição das fixações antes de imprimir a caixa."}]}</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const assets=JSON.parse($('assets').textContent);
+const stage=$('stage'), info=$('info'), parts=$('parts');
+const T=window.THREE;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const directions={iso:[.93,.78,1.32],top:[0,1,.001],front:[0,.07,1]};
+const dimensions=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
+function enableDownload(anchor,key){
+  const file=assets.parts.find(part=>part.id===key);
+  anchor.href=file.file;
+  anchor.download=file.file;
+}
+const buttons=new Map();
+for(const data of assets.parts){
+  const item=document.createElement('li');
+  const button=document.createElement('button');
+  button.className='part';
+  button.type='button';
+  button.setAttribute('aria-pressed','false');
+  const color=document.createElement('span');
+  color.className='swatch';
+  color.style.setProperty('--swatch',data.color);
+  color.setAttribute('aria-hidden','true');
+  const name=document.createElement('span');
+  name.textContent=data.name;
+  const size=document.createElement('small');
+  size.textContent=data.size.map(d=>dimensions.format(d)).join(' × ')+' mm';
+  button.append(color,name,size);
+  item.append(button);
+  parts.append(item);
+  buttons.set(data.id,button);
+}
+function showInfo(id){
+  info.replaceChildren();
+  info.toggleAttribute('data-selected',Boolean(id));
+  const title=document.createElement('h2');
+  const text=document.createElement('p');
+  if(!id){
+    title.textContent='Montagem completa';
+    text.textContent='A caixa fechada mede 205 × 195 × 73,2 mm. As ventoinhas aparecem só para mostrar como o conjunto monta.';
+    info.append(title,text);
+  }else{
+    const data=assets.parts.find(part=>part.id===id);
+    title.textContent=data.name;
+    text.textContent=data.help;
+    const download=document.createElement('a');
+    download.className='download';
+    download.textContent='Baixar STL desta peça';
+    enableDownload(download,id);
+    info.append(title,text,download);
+  }
+}
+
+async function start(){
+  if(!T||!T.STLLoader||!T.OrbitControls)throw new Error('Biblioteca 3D indisponível');
+  const renderer=new T.WebGLRenderer({canvas:$('view'),alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.outputEncoding=T.sRGBEncoding;
+  renderer.toneMapping=T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=.98;
+  const scene=new T.Scene();
+  const camera=new T.OrthographicCamera(-300,300,300,-300,.5,5000);
+  const orbit=new T.OrbitControls(camera,renderer.domElement);
+  orbit.enableDamping=!reduce;
+  orbit.dampingFactor=.12;
+  orbit.minZoom=.4;
+  orbit.maxZoom=9;
+  const assembly=new T.Group();
+  assembly.rotation.x=-Math.PI/2;
+  scene.add(assembly);
+  scene.add(new T.HemisphereLight(0xf5fcff,0x9fa29a,.82));
+  const key=new T.DirectionalLight(0xfff1df,1.66);
+  key.position.set(-145,380,240);
+  scene.add(key);
+  const fill=new T.DirectionalLight(0xe7f0fb,.80);
+  fill.position.set(200,140,-240);
+  scene.add(fill);
+
+  const loader=new T.STLLoader();
+  const meshes=new Map();
+  function material(color,roughness=.72){
+    return new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness});
+  }
+  const geometries=await Promise.all(assets.parts.map(async data=>{
+    const response=await fetch(data.file);
+    if(!response.ok)throw new Error(`Não foi possível carregar ${data.name}`);
+    return [data,loader.parse(await response.arrayBuffer())];
+  }));
+  for(const [data,geometry] of geometries){
+    const mesh=new T.Mesh(geometry,material(data.color));
+    if(data.id==='hood')mesh.rotation.y=Math.PI;
+    mesh.userData.partId=data.id;
+    meshes.set(data.id,mesh);
+    assembly.add(mesh);
+  }
+  function fan(x,y,inlet){
+    const fanRoot=new T.Group();
+    const frame=material('#3c4545'), blade=material(inlet?'#778a81':'#8b796e');
+    const square=new T.Shape();
+    square.moveTo(-40,-40);square.lineTo(40,-40);square.lineTo(40,40);square.lineTo(-40,40);square.closePath();
+    const circle=new T.Path();
+    circle.absarc(0,0,36.5,0,Math.PI*2,true);
+    square.holes.push(circle);
+    for(const u of [-35.75,35.75])for(const v of [-35.75,35.75]){
+      const hole=new T.Path();
+      hole.absarc(u,v,2.15,0,Math.PI*2,true);
+      square.holes.push(hole);
+    }
+    fanRoot.add(new T.Mesh(new T.ExtrudeGeometry(square,{depth:25,bevelEnabled:false,curveSegments:24}),frame));
+    const hub=new T.Mesh(new T.CylinderGeometry(13,13,9,28),blade);
+    hub.rotation.x=Math.PI/2;
+    hub.position.z=12;
+    fanRoot.add(hub);
+    const profile=new T.Shape();
+    profile.moveTo(9,-1);profile.quadraticCurveTo(21,-12,34,-4);
+    profile.quadraticCurveTo(37,3,30,5);profile.quadraticCurveTo(16,3,11,7);profile.closePath();
+    const geometry=new T.ExtrudeGeometry(profile,{depth:1.7,bevelEnabled:true,bevelThickness:.45,bevelSize:.37,bevelSegments:1});
+    for(let i=0;i<7;i++){
+      const paddle=new T.Mesh(geometry,blade);
+      paddle.rotation.z=i*Math.PI*2/7;
+      paddle.position.z=12;
+      fanRoot.add(paddle);
+    }
+    fanRoot.userData.anchor=[x,y,73.2];
+    assembly.add(fanRoot);
+    return fanRoot;
+  }
+  const fans=[fan(74,58,true),fan(146,145,false)];
+  const shadow=document.createElement('canvas');
+  shadow.width=shadow.height=128;
+  const ctx=shadow.getContext('2d');
+  const blur=ctx.createRadialGradient(64,64,2,64,64,64);
+  blur.addColorStop(0,'rgba(34,60,45,.30)');
+  blur.addColorStop(.47,'rgba(34,60,45,.16)');
+  blur.addColorStop(1,'rgba(34,60,45,0)');
+  ctx.fillStyle=blur;ctx.fillRect(0,0,128,128);
+  const ground=new T.Mesh(new T.PlaneGeometry(420,360),new T.MeshBasicMaterial({
+    map:new T.CanvasTexture(shadow),transparent:true,depthWrite:false,toneMapped:false
+  }));
+  ground.position.set(102.5,-.4,-97.5);
+  ground.rotation.x=-Math.PI/2;
+  scene.add(ground);
+
+  let active=null, exploded=true, aspect=1, half=200, dirty=true, gesture=null, animations=[];
+  const ray=new T.Raycaster();
+  const worldBounds=new T.Box3();
+  function listSelected(){
+    for(const [id,button] of buttons)button.setAttribute('aria-pressed',String(id===active));
+    $('assembled').setAttribute('aria-pressed',String(!active&&!exploded));
+    $('exploded').setAttribute('aria-pressed',String(!active&&exploded));
+    showInfo(active);
+  }
+  function movePieces(){
+    animations=[];
+    for(const data of assets.parts){
+      const mesh=meshes.get(data.id);
+      mesh.visible=active ? active===data.id : data.id!=='frame';
+      const target=new T.Vector3(...data.anchor);
+      if(!active&&exploded)target.z+=data.lift;
+      mesh.position.copy(target);
+    }
+    for(const obj of fans){
+      obj.visible=!active;
+      const target=new T.Vector3(...obj.userData.anchor);
+      if(exploded)target.z+=58;
+      obj.position.copy(target);
+    }
+    ground.visible=!active||['body','frame','tray'].includes(active);
+    dirty=true;
+  }
+  function updateCamera(){
+    camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
+    camera.updateProjectionMatrix();
+  }
+  function frame(direction){
+    const bounds=worldBounds.makeEmpty();
+    assembly.updateMatrixWorld(true);
+    for(const o of assembly.children)if(o.visible)bounds.union(new T.Box3().setFromObject(o));
+    const center=bounds.getCenter(new T.Vector3());
+    const size=bounds.getSize(new T.Vector3());
+    const dir=new T.Vector3(...direction).normalize();
+    const right=new T.Vector3(0,1,0).cross(dir).normalize(), up=dir.clone().cross(right);
+    const limit=(axis)=>Math.abs(axis.x)*size.x+Math.abs(axis.y)*size.y+Math.abs(axis.z)*size.z;
+    const heightLimit=aspect<1?.68:.77;
+    half=Math.max(limit(up)/(2*heightLimit),limit(right)/(2*aspect*.88),22);
+    orbit.target.copy(center);
+    camera.position.copy(center).addScaledVector(dir,650);
+    camera.zoom=1;
+    updateCamera();
+    orbit.update();
+    dirty=true;
+  }
+  function choose(id,state=exploded){
+    const before=active;
+    const oldExploded=exploded;
+    active=id;exploded=state;
+    movePieces();
+    frame(directions.iso);
+    if(!reduce&&!before&&!active&&oldExploded!==exploded){
+      const now=performance.now();
+      for(const data of assets.parts){
+        const mesh=meshes.get(data.id);
+        if(!mesh.visible)continue;
+        const target=mesh.position.clone();
+        mesh.position.z=data.anchor[2]+(oldExploded?data.lift:0);
+        animations.push({mesh,from:mesh.position.clone(),target,start:now});
+      }
+      for(const mesh of fans){
+        const target=mesh.position.clone();
+        mesh.position.z=mesh.userData.anchor[2]+(oldExploded?58:0);
+        animations.push({mesh,from:mesh.position.clone(),target,start:now});
+      }
+    }
+    listSelected();
+  }
+  function resize(){
+    const w=stage.clientWidth,h=stage.clientHeight;
+    if(!w||!h)return;
+    renderer.setSize(w,h,false);
+    aspect=w/h;
+    frame(directions.iso);
+  }
+  const canvas=$('view');
+  canvas.addEventListener('pointerdown',event=>{gesture={x:event.clientX,y:event.clientY};});
+  canvas.addEventListener('pointercancel',()=>{gesture=null;});
+  canvas.addEventListener('pointerup',event=>{
+    if(!gesture)return;
+    const distance=Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y);
+    gesture=null;
+    if(distance>6||active)return;
+    const bounds=canvas.getBoundingClientRect();
+    const cursor=new T.Vector2((event.clientX-bounds.left)/bounds.width*2-1,1-(event.clientY-bounds.top)/bounds.height*2);
+    ray.setFromCamera(cursor,camera);
+    const hit=ray.intersectObjects([...meshes.values()].filter(o=>o.visible))[0];
+    if(hit)choose(hit.object.userData.partId);
+  });
+  orbit.addEventListener('change',()=>{dirty=true;});
+  $('assembled').onclick=()=>choose(null,false);
+  $('exploded').onclick=()=>choose(null,true);
+  for(const [id,button] of buttons)button.onclick=()=>{
+    choose(id);
+    if(matchMedia('(max-width:680px)').matches){
+      stage.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});
+    }
+  };
+  document.querySelectorAll('[data-camera]').forEach(b=>{b.onclick=()=>frame(directions[b.dataset.camera]);});
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&active){choose(null,true);$('exploded').focus();}
+  });
+  movePieces();
+  resize();
+  listSelected();
+  new ResizeObserver(resize).observe(stage);
+  $('stage-status').hidden=true;
+  function draw(now){
+    const dx=animations.length;
+    animations=animations.filter(({mesh,from,target,start})=>{
+      const t=Math.min(1,(now-start)/490);
+      mesh.position.lerpVectors(from,target,1-(1-t)**3);
+      return t<1;
+    });
+    orbit.update();
+    if(dirty||dx){
+      renderer.render(scene,camera);
+      dirty=false;
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+start().catch(e=>{
+  $('stage-status').hidden=true;
+  $('fallback').hidden=false;
+  $('view').hidden=true;
+  document.querySelector('.stage-top').hidden=true;
+  document.querySelector('.scene-footer p').textContent='Prévia estática · Este navegador não abriu o 3D';
+  for(const [id,button] of buttons)button.onclick=()=>{
+    for(const [key,option] of buttons)option.setAttribute('aria-pressed',String(key===id));
+    showInfo(id);
+  };
+  showInfo(null);
+  console.warn(e.message);
+});
+</script>
+</body>
+</html>
