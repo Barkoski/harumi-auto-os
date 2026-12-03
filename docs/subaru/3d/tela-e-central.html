@@ -67,6 +67,7 @@ th{color:var(--muted);font-weight:500} td.n{font-family:var(--mono);white-space:
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="modelos-pecas.js"></script>
 <script>
 const MAT={},METAL={metalness:.75,roughness:.3};
 function mat(c,o={}){const k=c+JSON.stringify(o);return MAT[k]||(MAT[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.1},o)));}
@@ -97,22 +98,29 @@ const BUILD={
  suporte(alt){const g=new THREE.Group();B(g,180,5,100,-90,0,-50,"#5b656d");
   [-1,1].forEach(s=>{B(g,6,alt+10,30,s>0?20.6:-26.6,0,-15,"#5b656d");for(let i=0;i<8;i++){const h=Math.max(alt-i*5,2);B(g,3,h,10,s>0?26.6+i*3:-29.6-i*3,5,-5,"#66717a");}});
   return tag(g,"Suporte no tampo do painel","base 180×100; eixo M6 a "+alt+" mm do tampo",false);},
- orangepi(){const g=new THREE.Group();[[3.5,3.5],[96.5,3.5],[3.5,58.5],[96.5,58.5]].forEach(([x,z])=>CY(g,2.5,5,'y',x,2.5,z,"#d9d4c7"));
-  B(g,100,1.6,62,0,5,0,"#1d2b25");B(g,104,17,66,-2,7,-2,"#8f979e",{metalness:.8,roughness:.35,transparent:true,opacity:.4});CY(g,14,4,'y',50,24,31,"#2a2a2a");
-  B(g,9,3.3,7,10,6.6,-1,"#b8bcc0",METAL);B(g,9,3.3,7,24,6.6,-1,"#b8bcc0",METAL);B(g,15,5.6,11,40,6.6,-1,"#b8bcc0",METAL);
-  B(g,17,7.5,14,-3,6.6,24,"#2d63c8");B(g,17,15,14,-3,6.6,42,"#c8ccd0",METAL);return g;},
- conversor(){const g=new THREE.Group();B(g,66,8,60,0,0,0,"#bfc5ca",METAL);for(let i=0;i<7;i++)B(g,66,14,3,0,8,4+i*8.5,"#c9cfd4",METAL);return g;},
- hub(){const g=new THREE.Group();B(g,145,26,58,0,0,0,"#26292c");for(let i=0;i<7;i++){B(g,13,1,5,8+i*19,26,30,"#2d63c8");B(g,6,1.5,4,11+i*19,26,14,"#c94a3a");}return g;},
- modem(){const g=new THREE.Group();B(g,76,11.5,28,12,0,0,"#f2f2f0",{roughness:.35});B(g,12,4.5,12,0,3.5,8,"#c8ccd0",METAL);return g;},
- pc817(){const g=new THREE.Group();B(g,40,1.6,28,0,0,0,"#1f5fa8");for(let i=0;i<4;i++){B(g,7,4,4,4+i*9,1.6,4,"#f0f0f0");B(g,7,8,9,4+i*9,1.6,17,"#2f8f4a");}return g;},
- rele(){const g=new THREE.Group();B(g,50,1.6,26,0,0,0,"#1f5fa8");B(g,19,15,15.5,4,1.6,5,"#2d63c8");B(g,10,10,8,34,1.6,3,"#2f8f4a");return g;},
- fan(){const g=new THREE.Group();B(g,80,25,80,0,0,0,"#6b4a36");CY(g,38,25.4,'y',40,12.5,40,"#1d1d1d");CY(g,13,25.8,'y',40,12.5,40,"#d8c3a5");return g;},
- bocal(){const g=new THREE.Group();B(g,80,3,80,0,0,0,"#5b656d");const f=new THREE.Mesh(new THREE.CylinderGeometry(25,39.5,30,32,1,true),mat("#5b656d",{side:THREE.DoubleSide}));f.position.set(40,18,40);g.add(f);CY(g,25,33,'y',40,49.5,40,"#5b656d");return g;},
- mao(){const g=new THREE.Group();const c="#d8a98a";B(g,85,22,100,0,0,0,c);[0,22,44,64].forEach((x,i)=>B(g,18,18,[70,80,76,60][i],x+2,2,100,c));B(g,22,20,55,85,0,25,c);return g;},
+ orangepi(){
+  const g=HarumiParts.make('opi',[100,62,20]);
+  const cover=HarumiParts.make('case',[104,66,27]);
+  cover.position.set(-2,4,-2);
+  cover.traverse(m=>{
+    if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.46;m.material.depthWrite=false;}
+  });
+  g.add(cover);
+  return g;
+ },
+ conversor:()=>HarumiParts.make('conv',[66,60,22]),
+ hub:()=>HarumiParts.make('hub',[145,58,26]),
+ modem:()=>HarumiParts.make('modem',[88,28,11.5]),
+ pc817:()=>HarumiParts.make('pc817',[40,28,15]),
+ rele:()=>HarumiParts.make('rele',[50,26,18]),
+ fan:()=>HarumiParts.make('fan80',[80,80,25]),
+ bocal:()=>HarumiParts.make('bocal',[80,80,66]),
+ mao:()=>HarumiParts.make('mao',[107,180,22]),
+
 };
 
 // ===== cena =====
-const cv=document.getElementById('cv');const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const cv=document.getElementById('cv');const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.outputEncoding=THREE.sRGBEncoding;R.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(35,1,1,8000);const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 scene.add(new THREE.HemisphereLight(0xffffff,0x445566,.85));const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(300,600,500);scene.add(dl);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -134,9 +142,9 @@ function build(){
   const tela=BUILD.tela();tela.position.set(0,alt,0);tela.rotation.x=-tilt*Math.PI/180;world.add(tela);
   // --- caixa da central (ao lado, so para ver; no carro fica embaixo do painel do passageiro) ---
   const cx=new THREE.Group();cx.position.set(330,-60,-100);world.add(cx);
-  const sb=new THREE.Mesh(new THREE.BoxGeometry(CX.EL,CX.EA,CX.EP),new THREE.MeshStandardMaterial({color:0xb9c2c9,transparent:true,opacity:.15,depthWrite:false}));
-  sb.position.set(CX.EL/2,CX.EA/2,CX.EP/2);sb.userData={owner:sb,name:"Caixa da central (6_caixa_central.stl)",info:"205×195×73 mm por fora; embaixo do painel do passageiro"};cx.add(sb);
-  const se=new THREE.LineSegments(new THREE.EdgesGeometry(sb.geometry),new THREE.LineBasicMaterial({color:0x55606a}));se.position.copy(sb.position);cx.add(se);
+  cx.add(tag(HarumiParts.make('cxcentral',[CX.EL,CX.EP,CX.EA]),
+    "Caixa da central (6_caixa_central.stl)",
+    "205×195×73 mm por fora; embaixo do painel do passageiro",false));
   const k=+ui.exp.value*50;
   const put=(key,name,info,est,p,dy=0)=>{const g=tag(BUILD[key](),name,info,est);g.position.set(p[0],2.5+dy+k*(parts.length%3),p[2]);cx.add(g);parts.push(g);return g;};
   put('orangepi','Orange Pi 5 + case com fan','placa 100×62; HDMI/USB-C virados para a parede da frente',true,POS.opi);

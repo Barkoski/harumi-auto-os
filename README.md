@@ -45,7 +45,7 @@ Páginas 3D interativas que mostram onde cada peça fica no carro, por onde pass
 |:---:|:---:|
 | ![Raio-X do carro com peças e cabos](docs/amostras/site/3d-showroom-raio-x.jpg) | ![Ultrassom, radar, lidar e câmera no para-choque](docs/amostras/site/3d-sensores-360.jpg) |
 
-- [Showroom 3D](https://barkoski.github.io/harumi-auto-os/subaru/3d/showroom.html): carro na plataforma, pontos por sistema, modos Carro, Raio-X e Bancada. Aceita um modelo real em `.glb` arrastado para a página.
+- [Showroom 3D](https://barkoski.github.io/harumi-auto-os/subaru/3d/showroom.html): Subaru preto, peças em detalhe na bancada e fiação selecionável no Raio-X. Aceita um modelo real em `.glb` arrastado para a página.
 - [Peças no carro](https://barkoski.github.io/harumi-auto-os/subaru/3d/pecas-no-carro.html): todas as peças, na bancada em tamanho real ou posicionadas no carro.
 - [Tela e central](https://barkoski.github.io/harumi-auto-os/subaru/3d/tela-e-central.html): tela de 13,3" no painel e caixa da central, com conferência de folgas.
 

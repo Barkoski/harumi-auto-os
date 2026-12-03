@@ -69,91 +69,58 @@ ul.g{margin:0;padding-left:18px;font-size:13px;display:grid;gap:2px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="modelos-pecas.js"></script>
 <script>
 // ===== primitivas =====
-const MAT={}; const METAL={metalness:.75,roughness:.3};
-function mat(c,o={}){const k=c+JSON.stringify(o);return MAT[k]||(MAT[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.1},o)));}
-function B(g,w,h,d,x,y,z,c,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,o));m.position.set(x+w/2,y+h/2,z+d/2);g.add(m);return m;}
-function CY(g,r,len,axis,x,y,z,c,o,seg=24){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg),mat(c,o));if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);return m;}
-
-// Construtores detalhados (origem no canto minimo; w = L, h = A, d = P)
-const BUILD={
- orangepi(){const g=new THREE.Group();[[3.5,3.5],[96.5,3.5],[3.5,58.5],[96.5,58.5]].forEach(([x,z])=>CY(g,2.5,5,'y',x,2.5,z,"#d9d4c7"));
-  B(g,100,1.6,62,0,5,0,"#1d2b25");B(g,15,1.2,15,38,6.6,22,"#2b2b2b");[[56,20],[56,34]].forEach(([x,z])=>B(g,12,1,10,x,6.6,z,"#222"));
-  B(g,42,3,22,2,1.6,20,"#3a3d42");B(g,51,2.5,5,45,6.6,2,"#111");B(g,21,13.5,16,-3,6.6,3,"#c8ccd0",METAL);B(g,17,7.5,14,-3,6.6,24,"#2d63c8");B(g,17,15,14,-3,6.6,42,"#c8ccd0",METAL);
-  B(g,9,3.3,7,10,6.6,57,"#b8bcc0",METAL);B(g,9,3.3,7,24,6.6,57,"#b8bcc0",METAL);B(g,15,5.6,11,40,6.6,53,"#b8bcc0",METAL);CY(g,3,12,'z',70,9.6,56,"#111");return g;},
- caseopi(){const g=new THREE.Group();B(g,104,24,66,0,0,0,"#8f979e",METAL);for(let i=0;i<9;i++)B(g,104,3,2,0,24,4+i*7,"#a3abb2",METAL);CY(g,14,3,'y',52,25.5,33,"#2a2a2a");return g;},
- conversor(){const g=new THREE.Group();B(g,66,8,60,0,0,0,"#bfc5ca",METAL);for(let i=0;i<7;i++)B(g,66,14,3,0,8,4+i*8.5,"#c9cfd4",METAL);
-  [[10,"#c0392b"],[18,"#222"],[48,"#c0392b"],[56,"#222"]].forEach(([x,c])=>CY(g,1.6,30,'z',x,4,75,c));return g;},
- fan80(){const g=new THREE.Group();B(g,80,25,80,0,0,0,"#6b4a36");CY(g,38,25.4,'y',40,12.5,40,"#1d1d1d");CY(g,13,25.8,'y',40,12.5,40,"#d8c3a5");return g;},
- bocal(){const g=new THREE.Group();B(g,80,3,80,0,0,0,"#5b656d");const f=new THREE.Mesh(new THREE.CylinderGeometry(25,39.5,30,32,1,true),mat("#5b656d",{side:THREE.DoubleSide}));f.position.set(40,18,40);g.add(f);CY(g,25,33,'y',40,49.5,40,"#5b656d");return g;},
- fan(){const g=new THREE.Group();B(g,40,10,40,0,0,0,"#6b4a36");CY(g,19,10.2,'y',20,5,20,"#1d1d1d");
-  for(let i=0;i<9;i++){const b=B(g,15,1.2,6,0,0,0,"#d8c3a5");b.position.set(20+9*Math.cos(i*.7),5,20+9*Math.sin(i*.7));b.rotation.y=-i*.7;b.rotation.x=.4;}CY(g,6,10.4,'y',20,5,20,"#d8c3a5");return g;},
- hub(){const g=new THREE.Group();B(g,145,26,58,0,0,0,"#26292c");for(let i=0;i<7;i++){B(g,13,1,5,8+i*19,26,30,"#2d63c8");B(g,6,1.5,4,11+i*19,26,14,"#c94a3a");}CY(g,3.5,6,'x',-2,13,29,"#888",METAL);return g;},
- modem(){const g=new THREE.Group();B(g,76,11.5,28,12,0,0,"#f2f2f0",{roughness:.35});B(g,12,4.5,12,0,3.5,8,"#c8ccd0",METAL);B(g,14,.4,10,60,11.6,9,"#c8312c");return g;},
- pcb(w,d,c,extra){return ()=>{const g=new THREE.Group();B(g,w,1.6,d,0,0,0,c);if(extra)extra(g);return g;};},
- tela(){const g=new THREE.Group();B(g,322.6,200.6,11,0,0,0,"#3e474e");B(g,294,166,.3,14.3,17.3,-.25,"#16314a",{roughness:.1});B(g,140,90,15,91.3,55.3,11,"#1d5c2f");return g;},
- gps(){const g=new THREE.Group();const m=B(g,49,16,38,0,0,0,"#202326",{roughness:.4});CY(g,1.5,60,'z',24.5,4,-30,"#111");return g;},
- bateria(){const g=new THREE.Group();B(g,151,94,65,0,0,0,"#2b2f33");B(g,151,6,65,0,94,0,"#3b4147");CY(g,4,8,'y',15,102,15,"#c0392b",METAL);CY(g,4,8,'y',136,102,15,"#333",METAL);B(g,90,0.5,30,30,60,-0.3,"#d9a400");return g;},
- amp(){const g=new THREE.Group();B(g,160,45,130,0,0,0,"#1f2225",METAL);for(let i=0;i<10;i++)B(g,3,10,130,8+i*15.5,45,0,"#2a2e32",METAL);B(g,40,12,4,10,15,130,"#c8ccd0",METAL);return g;},
- dvr(){const g=new THREE.Group();B(g,120,25,90,0,0,0,"#26292c");for(let i=0;i<5;i++)B(g,9,9,4,10+i*14,8,90,"#d9a400");return g;},
- camera(){const g=new THREE.Group();B(g,30,25,30,0,0,0,"#1a1c1e");CY(g,8,6,'z',15,12.5,33,"#0d0d0d",{metalness:.5,roughness:.1});return g;},
- ultrassom(){const g=new THREE.Group();CY(g,11,20,'z',11,11,10,"#1a1a1a");B(g,41,12,28.5,-60,0,0,"#1f5fa8");CY(g,1,40,'x',-20,6,10,"#111");return g;},
- radar(){const g=new THREE.Group();B(g,70,1.6,35,0,0,0,"#1d5c2f");for(let i=0;i<4;i++)B(g,8,.6,8,8+i*14,1.6,6,"#d4af37",METAL);for(let i=0;i<4;i++)B(g,8,.6,8,8+i*14,1.6,21,"#d4af37",METAL);return g;},
- lidar(){const g=new THREE.Group();B(g,35,21,18.5,0,0,0,"#111");CY(g,5,2,'z',10,10.5,19.5,"#2a4a6a",{metalness:.5,roughness:.1});CY(g,5,2,'z',25,10.5,19.5,"#2a4a6a",{metalness:.5,roughness:.1});return g;},
- mao(){const g=new THREE.Group();const c="#d8a98a";B(g,85,22,100,0,0,0,c);[0,22,44,64].forEach((x,i)=>B(g,18,18,[70,80,76,60][i],x+2,2,100,c));B(g,22,20,55,85,0,25,c);return g;},
- caixa(w,d,h,c){return ()=>{const g=new THREE.Group();const m=B(g,w,h,d,0,0,0,c,{transparent:true,opacity:.35,depthWrite:false});const e=new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0x55606a}));e.position.copy(m.position);g.add(e);return g;};},
-};
-const chips=(n,c,w=7,h=4,d=5,dx=9)=>g=>{for(let i=0;i<n;i++)B(g,w,h,d,4+i*dx,1.6,4,c);};
-const term=(n,dx=9)=>g=>{for(let i=0;i<n;i++)B(g,7,8,8,4+i*dx,1.6,18,"#2f8f4a");};
-function simple(c){return (w,d,h)=>()=>{const g=new THREE.Group();B(g,w,h,d,0,0,0,c);B(g,w,Math.min(2,h*.1),d,0,h,0,new THREE.Color(c).offsetHSL(0,0,.08).getStyle());return g;};}
+function mat(color){return new THREE.MeshStandardMaterial({color});}
 
 // ===== pecas: [id, nome, grupo, [L,P,A], estimada, construtor, qtd, liga, posicoes no carro [x,y,z] (x+ = passageiro, z+ = frente)] =====
 const G={central:"1. Central e tela",serv:"2. Caixa da central",gps:"3. GPS, voz e câmera",som:"4. Som",dados:"5. Dados do carro",vig:"7. Modo vigia",s360:"8. 360 e sensores",cx:"Caixas impressas",ref:"Escala"};
 const P=[
- ["tela",'Tela 13,3" Full HD touch (em cima do painel)',G.central,[322.6,26,200.6],true,BUILD.tela,1,"HDMI + USB do Orange Pi",[[-161,962,1165]]],
- ["opi","Orange Pi 5 + NVMe",G.central,[100,62,20],false,BUILD.orangepi,1,"tudo passa por ele",[[270,425,880]]],
- ["case","Case de alumínio com fan",G.central,[104,66,27],true,BUILD.caseopi,1,"sobre o Orange Pi",[[268,440,878]]],
- ["fan80","Ventoinha 80 mm Noctua NF-A8 5V (tampa da central)",G.serv,[80,80,25],false,BUILD.fan80,2,"ENTRADA sobre o Orange Pi e SAÍDA no canto oposto",[[284.5,496,865.5],[357.5,496,947.5]]],
- ["bocal","Bocal do ar-condicionado (impresso)",G.cx,[80,80,66],false,BUILD.bocal,1,"sobre a ventoinha de entrada; recebe a mangueira de 50 mm",[[284.5,521,865.5]]],
- ["conv","Conversor 12→5 V 10 A IP67",G.central,[66,60,22],false,BUILD.conversor,1,"dentro da caixa da central; USB-C 90° até o Orange Pi",[[380,425,880]]],
- ["ina","Medidor INA226",G.central,[25,17,3],true,BUILD.pcb(25,17,"#7a2f8f",chips(1,"#222",6,1.5,6)),1,"I2C do Orange Pi + fio de 12 V",[[300,470,990]]],
- ["mpu","MPU6050 (opcional)",G.central,[21,16,3],true,BUILD.pcb(21,16,"#1f5fa8",chips(1,"#222",5,1,5)),1,"I2C do Orange Pi",[[330,470,990]]],
- ["hub","Hub USB 7 portas",G.serv,[145,58,26],false,BUILD.hub,1,"cabo USB 3.0 curto até o Orange Pi",[[280,425,945]]],
- ["hubpwr","Alimentação 12 V estável do hub",G.serv,[60,40,20],true,simple("#3b4a57")(60,40,20),1,"fusível → ACC",[[420,425,1000]]],
- ["modem","Modem 4G Huawei E3372h",G.serv,[88,28,11.5],false,BUILD.modem,1,"hub (extensor curto) + chip",[[260,425,1005]]],
- ["bt","Bluetooth USB UB500",G.serv,[15,19,7],true,simple("#111")(15,19,7),1,"hub; recebe o TPMS",[[300,452,950]]],
- ["ftdi","Adaptador FT232RL (SSM1)",G.serv,[36,18,10],true,BUILD.pcb(36,18,"#c0392b",chips(1,"#222",8,1.5,8)),1,"hub ↔ conector do SSM1",[[330,452,950]]],
- ["cap","Placa de captura USB (vídeo 360)",G.serv,[60,25,12],true,simple("#2b2f33")(60,25,12),1,"hub ← RCA do DVR",[[360,452,950]]],
- ["pc817","Optoacoplador PC817 4 canais",G.serv,[40,30,15],true,BUILD.pcb(40,30,"#1f5fa8",g=>{chips(4,"#f0f0f0")(g);term(4)(g);}),1,"ACC, ré, painel → GPIO",[[350,425,1005]]],
- ["rele","Relé temporizador ACC",G.serv,[50,26,18],true,BUILD.pcb(50,26,"#1f5fa8",g=>{B(g,19,15,15.5,4,1.6,5,"#2d63c8");B(g,10,10,8,34,1.6,3,"#2f8f4a");}),1,"ACC + 12 V permanente",[[395,425,1005]]],
- ["gps","GPS USB VK-162",G.gps,[49,38,16],false,BUILD.gps,1,"hub (cabo ~2 m)",[[-25,950,1290]]],
- ["mic","Microfone USB de lapela",G.gps,[20,10,10],true,simple("#111")(20,10,10),1,"hub (cabo 2 m)",[[-640,1150,1020]]],
- ["dash","Câmera USB da frente (opcional)",G.gps,[40,30,40],true,BUILD.camera,1,"hub",[[0,1220,980]]],
- ["iso","Isolador de ruído P2",G.som,[45,20,15],true,simple("#2b2f33")(45,20,15),1,"P2 do Orange Pi → RCA",[[340,470,880]]],
- ["amp","Amplificador 12 V 4 canais",G.som,[160,130,45],true,BUILD.amp,1,"Só se o rádio Pioneer não tiver AUX. RCA; 4 mm² da bateria; remoto no ACC",[[300,260,150]]],
- ["falante","Alto-falantes originais",G.som,[130,60,130],true,simple("#333")(130,60,130),4,"amplificador",[[-800,450,750],[800,450,750],[-800,450,-550],[800,450,-550]]],
- ["ssm","Conector SSM1 do carro",G.dados,[30,20,15],true,simple("#e0e0e0")(30,20,15),1,"FT232RL",[[-300,460,1100]]],
- ["tpms","Sensor TPMS (na válvula)",G.dados,[20,20,22],true,simple("#7f8a93")(20,20,22),4,"sem fio → Bluetooth",[[-700,300,1270],[700,300,1270],[-700,300,-1250],[700,300,-1250]]],
- ["bat","Bateria extra 12 V 7 Ah",G.vig,[151,65,94],false,BUILD.bateria,1,"carregador; XH-M609 → central",[[-560,330,-1700]]],
- ["sk35","Carregador buck-boost SK35L",G.vig,[70,40,25],true,BUILD.pcb(70,40,"#1d5c2f",g=>B(g,30,14,18,30,1.6,10,"#111")),1,"relé 40 A → bateria extra",[[-380,330,-1720]]],
- ["xh","Protetor de tensão XH-M609",G.vig,[70,40,25],true,BUILD.pcb(70,40,"#1f5fa8",g=>{B(g,25,10,12,8,1.6,8,"#111");B(g,15,15,19,45,1.6,10,"#2d63c8");}),1,"bateria extra → central",[[-380,330,-1660]]],
- ["r40","Relé automotivo 40 A",G.vig,[28,28,25],false,simple("#111")(28,28,25),1,"liga a carga só com o motor ligado",[[-300,330,-1700]]],
- ["dvr","DVR do kit 360",G.s360,[120,90,25],true,BUILD.dvr,1,"4 câmeras → RCA → captura",[[-300,260,150]]],
- ["cam","Câmera do kit 360",G.s360,[30,30,25],true,BUILD.camera,4,"DVR",[[0,600,2160],[-900,950,1000],[900,950,1000],[0,950,-2140]]],
- ["us","Ultrassom JSN-SR04T (sonda + placa)",G.s360,[101,28.5,22],false,BUILD.ultrassom,12,"nó do para-choque",
+ ["tela",'Tela 13,3" Full HD touch (em cima do painel)',G.central,[322.6,26,200.6],true,1,"HDMI + USB do Orange Pi",[[-161,962,1165]]],
+ ["opi","Orange Pi 5 + NVMe",G.central,[100,62,20],false,1,"tudo passa por ele",[[270,425,880]]],
+ ["case","Case de alumínio com fan",G.central,[104,66,27],true,1,"sobre o Orange Pi",[[268,440,878]]],
+ ["fan80","Ventoinha 80 mm Noctua NF-A8 5V (tampa da central)",G.serv,[80,80,25],false,2,"ENTRADA sobre o Orange Pi e SAÍDA no canto oposto",[[284.5,496,865.5],[357.5,496,947.5]]],
+ ["bocal","Bocal do ar-condicionado (impresso)",G.cx,[80,80,66],false,1,"sobre a ventoinha de entrada; recebe a mangueira de 50 mm",[[284.5,521,865.5]]],
+ ["conv","Conversor 12→5 V 10 A IP67",G.central,[66,60,22],false,1,"dentro da caixa da central; USB-C 90° até o Orange Pi",[[380,425,880]]],
+ ["ina","Medidor INA226",G.central,[25,17,3],true,1,"I2C do Orange Pi + fio de 12 V",[[300,470,990]]],
+ ["mpu","MPU6050 (opcional)",G.central,[21,16,3],true,1,"I2C do Orange Pi",[[330,470,990]]],
+ ["hub","Hub USB 7 portas",G.serv,[145,58,26],false,1,"cabo USB 3.0 curto até o Orange Pi",[[280,425,945]]],
+ ["hubpwr","Alimentação 12 V estável do hub",G.serv,[60,40,20],true,1,"fusível → ACC",[[420,425,1000]]],
+ ["modem","Modem 4G Huawei E3372h",G.serv,[88,28,11.5],false,1,"hub (extensor curto) + chip",[[260,425,1005]]],
+ ["bt","Bluetooth USB UB500",G.serv,[15,19,7],true,1,"hub; recebe o TPMS",[[300,452,950]]],
+ ["ftdi","Adaptador FT232RL (SSM1)",G.serv,[36,18,10],true,1,"hub ↔ conector do SSM1",[[330,452,950]]],
+ ["cap","Placa de captura USB (vídeo 360)",G.serv,[60,25,12],true,1,"hub ← RCA do DVR",[[360,452,950]]],
+ ["pc817","Optoacoplador PC817 4 canais",G.serv,[40,30,15],true,1,"ACC, ré, painel → GPIO",[[350,425,1005]]],
+ ["rele","Relé temporizador ACC",G.serv,[50,26,18],true,1,"ACC + 12 V permanente",[[395,425,1005]]],
+ ["gps","GPS USB VK-162",G.gps,[49,38,16],false,1,"hub (cabo ~2 m)",[[-25,950,1290]]],
+ ["mic","Microfone USB de lapela",G.gps,[20,10,10],true,1,"hub (cabo 2 m)",[[-640,1150,1020]]],
+ ["dash","Câmera USB da frente (opcional)",G.gps,[40,30,40],true,1,"hub",[[0,1220,980]]],
+ ["iso","Isolador de ruído P2",G.som,[45,20,15],true,1,"P2 do Orange Pi → RCA",[[340,470,880]]],
+ ["amp","Amplificador 12 V 4 canais",G.som,[160,130,45],true,1,"Só se o rádio Pioneer não tiver AUX. RCA; 4 mm² da bateria; remoto no ACC",[[300,260,150]]],
+ ["falante","Alto-falantes originais",G.som,[130,60,130],true,4,"amplificador",[[-800,450,750],[800,450,750],[-800,450,-550],[800,450,-550]]],
+ ["ssm","Conector SSM1 do carro",G.dados,[30,20,15],true,1,"FT232RL",[[-300,460,1100]]],
+ ["tpms","Sensor TPMS (na válvula)",G.dados,[20,20,22],true,4,"sem fio → Bluetooth",[[-700,300,1270],[700,300,1270],[-700,300,-1250],[700,300,-1250]]],
+ ["bat","Bateria extra 12 V 7 Ah",G.vig,[151,65,94],false,1,"carregador; XH-M609 → central",[[-560,330,-1700]]],
+ ["sk35","Carregador buck-boost SK35L",G.vig,[70,40,25],true,1,"relé 40 A → bateria extra",[[-380,330,-1720]]],
+ ["xh","Protetor de tensão XH-M609",G.vig,[70,40,25],true,1,"bateria extra → central",[[-380,330,-1660]]],
+ ["r40","Relé automotivo 40 A",G.vig,[28,28,25],false,1,"liga a carga só com o motor ligado",[[-300,330,-1700]]],
+ ["dvr","DVR do kit 360",G.s360,[120,90,25],true,1,"4 câmeras → RCA → captura",[[-300,260,150]]],
+ ["cam","Câmera do kit 360",G.s360,[30,30,25],true,4,"DVR",[[0,600,2160],[-900,950,1000],[900,950,1000],[0,950,-2140]]],
+ ["us","Ultrassom JSN-SR04T (sonda + placa)",G.s360,[101,28.5,22],false,12,"nó do para-choque",
   [[-560,500,2170],[-200,500,2170],[200,500,2170],[560,500,2170],[-560,500,-2170],[-200,500,-2170],[200,500,-2170],[560,500,-2170],[-845,500,1550],[845,500,1550],[-845,500,-1550],[845,500,-1550]]],
- ["radar","Radar HLK-LD2451",G.s360,[70,35,4],false,BUILD.radar,4,"nó do para-choque",[[-760,450,2100],[760,450,2100],[-760,450,-2100],[760,450,-2100]]],
- ["lidar","Lidar TFmini Plus",G.s360,[35,18.5,21],true,BUILD.lidar,1,"nó dianteiro",[[0,560,2150]]],
- ["no","Nó de sensores (caixa + ESP32-S3)",G.s360,[110,75,40],false,BUILD.caixa(110,75,40,"#b9c2c9"),2,"USB (dianteiro) / ESP-NOW (traseiro)",[[-300,560,1950],[0,700,-2050]]],
- ["esp","ESP32-S3 DevKitC-1",G.s360,[63,25,10],true,BUILD.pcb(63,25,"#111",chips(1,"#c8ccd0",18,3,18)),2,"dentro do nó",[]],
- ["cxcentral","Caixa da central (impressa)",G.cx,[205,195,73],false,BUILD.caixa(205,195,73,"#b9c2c9"),1,"embaixo do painel do passageiro",[[250,420,850]]],
- ["suporte","Suporte da tela no tampo (impresso)",G.cx,[180,100,50],false,simple("#5b656d")(180,100,50),1,"tampo do painel; eixo M6",[[-90,950,1150]]],
- ["mao","Mão adulta",G.ref,[107,180,22],false,BUILD.mao,1,"escala",[]],
-];
+ ["radar","Radar HLK-LD2451",G.s360,[70,35,4],false,4,"nó do para-choque",[[-760,450,2100],[760,450,2100],[-760,450,-2100],[760,450,-2100]]],
+ ["lidar","Lidar TFmini Plus",G.s360,[35,18.5,21],true,1,"nó dianteiro",[[0,560,2150]]],
+ ["no","Nó de sensores (caixa + ESP32-S3)",G.s360,[110,75,40],false,2,"USB (dianteiro) / ESP-NOW (traseiro)",[[-300,560,1950],[0,700,-2050]]],
+ ["esp","ESP32-S3 DevKitC-1",G.s360,[63,25,10],true,2,"dentro do nó",[]],
+ ["cxcentral","Caixa da central (impressa)",G.cx,[205,195,73],false,1,"embaixo do painel do passageiro",[[250,420,850]]],
+ ["suporte","Suporte da tela no tampo (impresso)",G.cx,[180,100,50],false,1,"tampo do painel; eixo M6",[[-90,950,1150]]],
+ ["mao","Mão adulta",G.ref,[107,180,22],false,1,"escala",[]],
+].map(([id,name,group,dimensions,estimated,count,connection,positions]) =>
+  [id,name,group,dimensions,estimated,()=>HarumiParts.make(id,dimensions),count,connection,positions]);
 
 // ===== cena =====
-const cv=document.getElementById('cv');const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const cv=document.getElementById('cv');const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.outputEncoding=THREE.sRGBEncoding;R.setPixelRatio(Math.min(devicePixelRatio,2));
 const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(35,1,1,40000);const ctl=new THREE.OrbitControls(cam,cv);ctl.enableDamping=true;
 scene.add(new THREE.HemisphereLight(0xffffff,0x445566,.85));const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(3000,5000,4000);scene.add(dl);
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
