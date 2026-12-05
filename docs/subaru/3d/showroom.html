@@ -205,16 +205,19 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
   .xray-tools { gap:5px 9px; padding:7px 10px; }
   .xray-tools select { padding:5px; }
 }
-.wire-footer { flex-wrap:wrap; }
 .tech-spec { margin:.35rem 0; line-height:1.4; }
 .pick-actions { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.45rem; }
 @media (max-width:760px), (max-height:630px) {
   body[data-mode=xray] .pick { max-height:29dvh; overflow:auto; overscroll-behavior:contain; }
 }
+.wire-views { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.wire-views .btn { justify-content:center; min-height:44px; padding:5px 6px; font-size:12px; line-height:1.2; text-wrap:balance; }
+.wire-views .btn[aria-pressed="true"] { color:#23342e; background:#dce6dd; border-color:#dce6dd; }
 .circuit-panel { display:grid; grid-column:1/-1; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:7px; }
 .circuit-panel select { font-size:14px; font-weight:650; background:#32413c; }
 .circuit-panel .btn { min-height:30px; padding:4px 7px; font-size:12px; }
-.wire-footer { display:flex; grid-column:1/-1; align-items:center; justify-content:space-between; gap:8px; }
+.wire-footer { display:flex; grid-column:1/-1; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+.wire-footer .btn { padding:5px 7px; font-size:12px; }
 .wire-footer a { color:var(--accent2); font-size:12px; text-underline-offset:3px; }
 .wire-footer .part-scale { font-size:12px; }
 </style>
@@ -266,11 +269,15 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
           <select id="whichPart"><option value="">Todas na bancada</option></select>
         </div>
         <div id="xrayTools" class="card xray-tools" hidden>
+          <div class="wire-views" id="wireViews" role="group" aria-label="Vistas da fiação">
+            <button class="btn" type="button" data-view="eletrica" aria-pressed="false">Ver fiação elétrica</button>
+            <button class="btn" type="button" data-view="projeto" aria-pressed="false">Ver fiação do projeto</button>
+            <button class="btn" type="button" data-view="todas" aria-pressed="true">Ver todas as fiações</button>
+          </div>
           <div class="circuit-panel">
             <label for="wireCircuit">Circuito
               <select id="wireCircuit">
-                <option value="overview">Visão geral</option>
-                <option value="all">Todas as ligações</option>
+                <option value="all">Todos os circuitos da vista</option>
               </select>
             </label>
             <button class="btn" id="frameCircuit" type="button">Enquadrar</button>
@@ -293,7 +300,7 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
           <div class="wire-footer">
             <label class="part-scale"><input type="checkbox" id="big"> Ampliar peças 4×</label>
             <a href="fiacao.html">Esquema elétrico</a>
-            <button class="btn" id="wireExport" type="button">Baixar ligações (CSV)</button>
+            <button class="btn" id="wireExport" type="button" aria-label="Baixar ligações (CSV)">Baixar CSV</button>
           </div>
         </div>
         <div class="card pick" id="pick" aria-live="polite"></div>
@@ -892,7 +899,10 @@ const ROUTE_NAMES = {
 const wireType=document.getElementById('wireType');
 const wireCircuit=document.getElementById('wireCircuit');
 const circuitFrame=document.getElementById('frameCircuit');
-for(const [key,{name}] of Object.entries(HarumiWiring.circuits))wireCircuit.add(new Option(name,key));
+const wireViews=document.getElementById('wireViews');
+const projectCircuits=new Set(['data','audio','air']);
+const electricalTypes=new Set(['pw','ret','sig']);
+let wireView='todas';
 const wirePick=document.getElementById('wirePick');
 const wireLayer=document.getElementById('wireLayer');
 const wireSwatch=document.getElementById('wireSwatch');
@@ -984,7 +994,6 @@ function addRoute(type,from,to,details='',waypoints=null,radius=4.7,circuit,main
   circuit=circuit||({aud:'audio',air:'air'})[type]||'data';
   main=main??(['opi','tela','dvr','lidar','bocal'].some(id=>from.wrapper?.userData.part[0]===id||to.wrapper?.userData.part[0]===id));
   if(from.point.distanceToSquared(to.point)<1)return;
-  if(type!=='air')radius=Math.min(radius,main?4.8:3.1);
   const [category,baseColor]=ROUTE_TYPES[type];
   const color=type==='pw'?HarumiWiring.circuits[circuit].color:baseColor;
   const points=waypoints||routePath(from,to,type,routes.length%4);
@@ -1289,11 +1298,40 @@ function buildParts(){
   applyFilter();
 }
 
+function routeInView(route,view){
+  if(view==='todas')return true;
+  if(view==='eletrica')return !projectCircuits.has(route.circuit)&&electricalTypes.has(route.type);
+  // A vista dos equipamentos também acompanha a alimentação depois do quadro.
+  const keys=[route.from.key,route.to.key];
+  const accessoryReturn=route.circuit==='returns'&&!keys.some(key=>
+    ['starter','alternator','bat','minus','shunt','shuntSystem','charger','mass'].includes(key));
+  const accessoryPower=route.circuit==='loads'&&!keys.some(key=>['plus','f20','s20','k20'].includes(key));
+  return projectCircuits.has(route.circuit)||route.type==='air'||accessoryPower||accessoryReturn;
+}
+function syncWireViews(circuit='all'){
+  for(const button of wireViews.querySelectorAll('[data-view]')){
+    button.setAttribute('aria-pressed',button.dataset.view===wireView);
+  }
+  const allowed=new Set(routes.filter(route=>routeInView(route,wireView)).map(route=>route.circuit));
+  const choices=Object.entries(HarumiWiring.circuits)
+    .filter(([id])=>allowed.has(id)).map(([id,{name}])=>new Option(name,id));
+  wireCircuit.replaceChildren(new Option('Todos os circuitos da vista','all'),...choices);
+  wireCircuit.value=allowed.has(circuit)?circuit:'all';
+}
+function selectWireView(view,shouldFrame){
+  if(!['eletrica','projeto','todas'].includes(view))return;
+  wireView=view;
+  syncWireViews();
+  // Cada vista abre completa, inclusive depois de selecionar uma peça ou esconder um grupo.
+  hidden.clear();
+  grpUl.querySelectorAll('input[type="checkbox"]').forEach(input=>{input.checked=true;});
+  selectCircuit('all',shouldFrame);
+}
 function routeMatches(route){
   const visible=({wrapper})=>!wrapper||!hidden.has(wrapper.userData.part[2]);
   const circuit=wireCircuit.value;
-  const inCircuit=circuit==='all'||(circuit==='overview'?route.main:route.circuit===circuit);
-  return inCircuit&&visible(route.from)&&visible(route.to)&&(wireType.value==='all'||route.type===wireType.value);
+  const inCircuit=circuit==='all'||route.circuit===circuit;
+  return routeInView(route,wireView)&&inCircuit&&visible(route.from)&&visible(route.to)&&(wireType.value==='all'||route.type===wireType.value);
 }
 function connectedRoute(route){
   const contains=({wrapper})=>{
@@ -1324,11 +1362,11 @@ function refreshWires(){
       local.add(route.to.wrapper);
     }
     const dimmed=activeRoute?route!==activeRoute:!connectedRoute(route);
-    route.mesh.material.opacity=dimmed?.10:(route===activeRoute?1:route.type==='air'?.62:.86);
+    route.mesh.material.opacity=dimmed?.10:(route===activeRoute?1:route.type==='air'?.67:.94);
     route.mesh.renderOrder=route===activeRoute?8:5;
     if(route.sheath)route.sheath.material.opacity=dimmed?.08:.45;
   }
-  const narrowed=wireCircuit.value!=='all'&&wireCircuit.value!=='overview';
+  const narrowed=wireView!=='todas'||wireCircuit.value!=='all';
   const partsOn=wireLayer.value!=='wires';
   const showOnlyCircuit=narrowed&&wireLayer.value==='both';
   for(const wrapper of partObjs){
@@ -1336,9 +1374,10 @@ function refreshWires(){
     const batteryContext=wireCircuit.value==='thermal'&&wrapper.userData.part[0]==='bat';
     wrapper.visible=partsOn&&!hidden.has(group)&&(!showOnlyCircuit||local.has(wrapper)||batteryContext);
   }
-  for(const tag of batteryTags){
-    tag.visible=partsOn&&!hidden.has(G.vig)&&['bank','thermal','returns'].includes(wireCircuit.value);
-  }
+  batteryTags.forEach((tag,i)=>{
+    const battery=xrayNodes.get('bat')[i];
+    tag.visible=battery.wrapper.visible&&(wireView!=='projeto'||wireCircuit.value==='thermal');
+  });
   endpoints.visible=Boolean(activeRoute);
   if(activeRoute){
     terminalMaterial.color.set(activeRoute.color).convertSRGBToLinear();
@@ -1385,7 +1424,12 @@ function frameWires(selection){
   flyTo(fit(position.toArray(),center.toArray()),center.toArray(),1050);
 }
 function selectCircuit(id,shouldFrame){
-  if(!Array.from(wireCircuit.options).some(option=>option.value===id))return;
+  if(id==='overview')id='all';
+  if(!Array.from(wireCircuit.options).some(option=>option.value===id)){
+    if(!HarumiWiring.circuits[id])return;
+    wireView=projectCircuits.has(id)?'projeto':'eletrica';
+    syncWireViews(id);
+  }
   wireCircuit.value=id;
   wireType.value='all';
   if(wireLayer.value==='parts'){wireLayer.value='both';lastX=-1;}
@@ -1526,7 +1570,7 @@ function focusGroup(g){stopSpin();if(mode==='ban'){clearInspection();bench.visib
     if(first){const p=first.position;flyTo([p.x+500,900,p.z+1100],[p.x+300,0,p.z]);}showGroup(g);return;}
   setMode('xray',true);
   if(g===G.vig){selectCircuit('bank',true);return;}
-  selectCircuit('all',false);
+  selectWireView('todas',false);
   focusedGroup=g;refreshWires();const h=HS[g];if(h)flyTo(cockpit(h.c),cockpit(h.a));showGroup(g);}
 const tmp=new THREE.Vector3();
 function updateHotspots(){const w=innerWidth,h=innerHeight;hsEls.forEach(([el,v])=>{tmp.copy(v).project(cam);
@@ -1671,16 +1715,18 @@ document.getElementById('vFront').onclick=()=>{stopSpin();if(inspection){frameIn
 document.getElementById('vSide').onclick=()=>{stopSpin();if(inspection){frameInspection([-1,.05,0]);return;}if(mode==='ban')setMode('car',true);flyTo(fit([-9200,1300,0],[0,600,0]),[0,600,0]);};
 document.getElementById('vTop').onclick=()=>{stopSpin();if(inspection){frameInspection([0,1,.01]);return;}const t=mode==='ban'?benchView.t:[0,500,0];flyTo([t[0],mode==='ban'?benchView.p[1]*1.6:12500,t[2]+10],t);};
 document.getElementById('vSpin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.currentTarget.setAttribute('aria-pressed',ctl.autoRotate);};
-document.getElementById('goCentral').onclick=()=>{stopSpin();setMode('xray',true);selectCircuit('all',false);focusedGroup=G.central;refreshWires();flyTo([350,1800,-250],[-150,750,1000]);showGroup(G.central);};
+document.getElementById('goCentral').onclick=()=>{stopSpin();setMode('xray',true);selectWireView('todas',false);focusedGroup=G.central;refreshWires();flyTo([350,1800,-250],[-150,750,1000]);showGroup(G.central);};
 document.getElementById('goBench').onclick=()=>setMode('ban');
 wireLayer.onchange=()=>{
   activeRoute=null;focusedPart=null;focusedGroup=null;clearSel();lastX=-1;
   applyFilter();pickHint();
 };
-wireCircuit.onchange=()=>selectCircuit(wireCircuit.value,wireCircuit.value!=='overview'&&wireCircuit.value!=='all');
+for(const button of wireViews.querySelectorAll('[data-view]')){
+  button.onclick=()=>selectWireView(button.dataset.view,true);
+}
+wireCircuit.onchange=()=>selectCircuit(wireCircuit.value,wireCircuit.value!=='all');
 circuitFrame.onclick=()=>frameWires(routes.filter(r=>routeMatches(r)&&connectedRoute(r)));
 wireType.onchange=()=>{
-  if(wireCircuit.value==='overview'&&wireType.value!=='all')wireCircuit.value='all';
   activeRoute=null;focusedPart=null;focusedGroup=null;clearSel();refreshWires();pickHint();
 };
 wirePick.onchange=()=>selectRoute(routes.find(route=>route.id===wirePick.value)||null);
@@ -1724,7 +1770,7 @@ function size(){
   if(inspection)frameInspection([-.62,.63,whichPart.value==='tela'?-1:1]);
 }
 addEventListener('resize',size);size();
-buildParts();setMode('car',true);applyXray(0);
+buildParts();syncWireViews();setMode('car',true);applyXray(0);
 loadPrintedCase();
 {
   const params=new URLSearchParams(location.search);
@@ -1735,7 +1781,10 @@ loadPrintedCase();
   cam.position.set(...fit(start.p,start.t));
   ctl.target.set(...start.t);
   ctl.update();
-  if(mode==='xray'&&params.has('circuito'))selectCircuit(params.get('circuito'),true);
+  if(mode==='xray'){
+    if(params.has('fiacao'))selectWireView(params.get('fiacao'),!params.has('circuito'));
+    if(params.has('circuito'))selectCircuit(params.get('circuito'),true);
+  }
 }
 let first=true;
 (function loop(){requestAnimationFrame(loop);
