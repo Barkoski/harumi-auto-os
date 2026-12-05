@@ -49,6 +49,7 @@ Páginas 3D interativas que mostram onde cada peça fica no carro, por onde pass
 - [Peças no carro](https://barkoski.github.io/harumi-auto-os/subaru/3d/pecas-no-carro.html): todas as peças, na bancada em tamanho real ou posicionadas no carro.
 - [Tela e central](https://barkoski.github.io/harumi-auto-os/subaru/3d/tela-e-central.html): tela de 13,3" no painel e caixa da central, com conferência de folgas.
 - [Caixa 3D e STLs](https://barkoski.github.io/harumi-auto-os/subaru/3d/caixa/): montagem da caixa com bandeja removível, vista explodida e seis arquivos de impressão.
+- [Fiação no Raio-X](https://barkoski.github.io/harumi-auto-os/subaru/3d/showroom.html?modo=raio-x): recarga, quatro baterias de 12 V em paralelo, ramais, retornos e ventilação. [Esquema elétrico](https://barkoski.github.io/harumi-auto-os/subaru/3d/fiacao.html).
 
 Posições e medidas são aproximadas; as marcadas como estimadas ainda precisam ser medidas no carro.
 

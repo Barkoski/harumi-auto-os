@@ -1,5 +1,8 @@
 # Sensores 360 da Harumi: visão de cima + distâncias reais (versão 0)
 
+> A alimentação da Harumi foi revisada em [Alimentação auxiliar](../ALIMENTACAO-AUXILIAR.md). Use o novo desenho para dimensionar bateria, recarga, distribuição e proteções. Os itens de energia abaixo registram o plano anterior.
+
+
 > Projeto de **auxílio** ao motorista, não sistema de segurança. Medidas e pinos marcados **[VERIFICAR]** são de memória
 > ou estimativa: confira com as peças em mãos antes de furar, soldar ou imprimir.
 

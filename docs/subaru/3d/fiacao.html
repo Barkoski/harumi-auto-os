@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fiação da Harumi · Banco auxiliar de 12 V</title>
+<style>
+:root{font-family:"Segoe UI",system-ui,sans-serif;color:#23342f;background:#eef1ec;
+--ink:#23342f;--muted:#4c635a;--line:#c7d3cc;--paper:#fafbf7;--sage:#dfe9df;--accent:#305447}
+*{box-sizing:border-box} body{margin:0} main{max-width:1140px;margin:auto;padding:clamp(16px,4vw,54px)}
+header{border-bottom:1px solid var(--line);padding-bottom:21px} h1{margin:0;font-size:clamp(2.15rem,6vw,4rem);letter-spacing:-.052em;line-height:1.02}
+header p{margin:.7rem 0;color:var(--muted);font-size:1.04rem}
+h2{margin:2.25rem 0 .7rem;font-size:clamp(1.35rem,3vw,1.95rem);letter-spacing:-.025em}
+p,li{line-height:1.57} a{color:#225649;text-underline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:.55rem 1rem;margin-top:1rem}
+button{padding:8px 12px;background:var(--accent);border:0;color:white;border-radius:5px;font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid #357159;outline-offset:3px}
+article{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,3.4vw,38px);margin-top:22px}
+article>p:first-child{color:var(--muted);margin-top:0}
+pre{overflow:auto;margin:1rem 0;padding:1rem;background:#e6ede5;border:1px solid var(--line);border-radius:8px;font-size:.87rem;line-height:1.55}
+.table-scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.94rem} th,td{border:1px solid var(--line);padding:.68rem;text-align:left;vertical-align:top} th{background:var(--sage)}
+li+li{margin-top:.48rem}
+.bank{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin:1.1rem 0 0}
+.bank>div{background:#e5eee4;border-radius:7px;padding:12px 9px;text-align:center}
+.bank strong,.bank span{display:block}.bank span{font-size:.84rem;color:var(--muted)}
+.flow{border-left:4px solid #739080;background:#e7eee7;padding:.7rem .9rem;margin:1rem 0}
+.flow p{margin:.2rem 0}
+@media(max-width:630px){.bank{grid-template-columns:1fr 1fr}th,td{padding:.55rem}table{min-width:610px}}
+@media print{body{background:white} main{max-width:none;padding:0} nav,button{display:none}article{border:0;padding:0}
+  h2{break-after:avoid} tr,.flow{break-inside:avoid}pre{font-size:8.6pt;white-space:pre-wrap} a{color:inherit}}
+</style></head>
+<body><main><header><h1>Fiação da Harumi</h1><p>Quatro Bikelete · 12 V / 60 Ah · recarga em movimento</p>
+<button type="button" onclick="window.print()">Imprimir esquema</button>
+<nav aria-label="Seções"><a href="showroom.html?modo=raio-x">Voltar ao Raio-X</a><a href="#carregador">Carregador</a><a href="#positivo">Esquema</a><a href="#retorno">Retorno</a><a href="#comando">Comando</a><a href="#ramais">Ramais</a><a href="#ventilacao">Ventilação</a><a href="#testes">Testes</a></nav></header>
+<div class="bank" aria-label="Banco de baterias em paralelo">
+  <div><strong>B01</strong><span>12 V / 15 Ah · F11</span></div>
+  <div><strong>B02</strong><span>12 V / 15 Ah · F12</span></div>
+  <div><strong>B03</strong><span>12 V / 15 Ah · F13</span></div>
+  <div><strong>B04</strong><span>12 V / 15 Ah · F14</span></div>
+</div>
+<div class="flow"><p><strong>Com o motor ligado</strong> · alternador → Orion XS → banco auxiliar</p>
+<p><strong>Com o motor ligado ou parado</strong> · banco auxiliar → quadro protegido → Harumi</p></div>
+<article><p>Subaru Impreza SW com volante à direita · banco Bikelete 12 V / 60 Ah · revisão de 5 de dezembro de 2026</p>
+<p><strong>Projeto elétrico para conferência em bancada e no Subaru.</strong> O esquema define a topologia, os ramais e as proteções. Antes de montar, confirmar a ficha de carga da Bikelete, a capacidade disponível do alternador, o sinal de motor ligado e a rota do chicote.</p>
+<h2 id="carregador">Carregador DC-DC</h2>
+<p><strong>Escolha proposta:</strong> Victron Orion XS <strong>12/12-50A</strong>, não isolado. Aceita configuração para chumbo-ácido e permite limitar entrada e saída, cada uma entre <strong>1 e 50 A</strong>. Os 50 A são o máximo do aparelho. A corrente de trabalho do banco fica pendente até a Bikelete confirmar o limite por unidade, o fabricante confirmar o paralelo e o instalador medir a folga do alternador em marcha lenta com as cargas do Subaru ligadas. Medir a corrente em cada bateria durante o primeiro ensaio independe de configurar um limite total. <a href="https://www.victronenergy.nl/media/pg/Orion_XS_12-12-50A_DC-DC_battery_charger/en/technical-data.html">Especificações oficiais</a></p>
+<ul>
+<li><a href="https://www.mercadolivre.com.br/carregador-victron-orion-xs-1212-50a-non-isolated-dc-dc/p/MLB66544835">Anúncio de compra no Mercado Livre</a></li>
+<li>Pedir à Bikelete, para o modelo do lote, tensão de absorção, tensão de flutuação, corrente máxima por unidade, faixa de temperatura de carga, compensação térmica, autorização de quatro em paralelo e modo de instalação/ventilação. A descrição pública confirma chumbo-ácido, 12 V, 15 Ah e ciclo profundo. <a href="https://www.bikelete.com/produto/bateria-12v-15ah-ciclo-profundo-bikelete-bicicleta-eletrica">Ficha comercial Bikelete</a></li>
+</ul>
+<h2 id="positivo">Esquema do positivo</h2>
+<pre><code class="language-text">COFRE DO MOTOR                              PORTA-MALAS · PAINEL ELÉTRICO SEPARADO
+
+Alternador → bateria original (+) → F01 → K01 → Orion IN+
+                                                    Orion OUT+ → F02 ─┐
+                                                                     │
+B01 12 V / 15 Ah (+) → F11 ─┐                                       │
+B02 12 V / 15 Ah (+) → F12 ─┼────────── barramento B+ ─────────────────┘
+B03 12 V / 15 Ah (+) → F13 ─┤                  │
+B04 12 V / 15 Ah (+) → F14 ─┘                  ├─ F20 → S20 → K20 → quadro de distribuição
+                                               │
+                                               └─ F30 → supervisão térmica e ventilação
+</code></pre>
+<ul>
+<li><strong>F01</strong> protege o alimentador perto do positivo da bateria original. <strong>F02</strong> protege o cabo do lado que pode receber corrente do banco auxiliar, junto de B+. <strong>F11–F14</strong> ficam próximos dos quatro positivos individuais. Cubra bornes e barramentos. Use links curtos protegidos mecanicamente entre baterias e barramento. Se um trecho puder receber corrente perigosa pelas duas pontas, revise a proteção nas duas fontes.</li>
+<li><strong>K01</strong> é o contator normalmente aberto no alimentador de recarga. Deve suportar manobra em corrente contínua com margem para a aplicação. Mantém a entrada do Orion fisicamente desconectada do Subaru quando estacionado, inclusive diante do recurso de recarga reversa do equipamento. <strong>S20</strong> é o seccionamento manual das cargas e <strong>K20</strong> é o corte dos ramais por descarga excessiva. <strong>F20</strong> fica junto de B+. Para manutenção, isole a entrada do carregador e as quatro fontes do banco além de cortar as cargas.</li>
+<li><strong>F30</strong> alimenta a supervisão térmica e a ventilação em ramal próprio, com proteção de subtensão independente. A ventilação passiva continua disponível sem energia.</li>
+</ul>
+<h2 id="retorno">Banco auxiliar e retorno</h2>
+<p>As quatro unidades ficam <strong>em paralelo</strong>, somando <strong>12 V, 60 Ah e 720 Wh nominais</strong>. Cada positivo tem um caminho próprio até B+. Cada negativo tem um caminho próprio até B−. Use cabos equivalentes por bateria, com mesma seção, comprimentos semelhantes, terminais e porta-fusíveis equivalentes. Antes de conectar em paralelo, confira individualmente polaridade, tensão em repouso e estado de carga conforme a fabricante. A montagem usa unidades iguais, preferencialmente novas e do mesmo lote. <a href="https://www.victronenergy.com/media/pg/The_Wiring_Unlimited_book/en/battery-bank-wiring.html">Orientação técnica sobre barramentos e bancos em paralelo</a></p>
+<pre><code class="language-text">B01− ─┐
+B02− ─┼─ B− → lado bateria do shunt → lado sistema → barramento de retornos
+B03− ─┤                                                  ├─ GND do Orion
+B04− ─┘                                                  ├─ retorno de todos os ramais
+                                                          └─ ponto de massa do Subaru
+</code></pre>
+<p>O Orion escolhido tem negativo comum. Use um retorno de baixa impedância, com ligação controlada ao chassi ou retorno dedicado em conformidade com o manual. O shunt mede a carga líquida do banco. As cargas e o carregador ficam no lado sistema do shunt. Verifique caminhos involuntários pelos cabos USB, áudio e interfaces do carro.</p>
+<h2 id="comando">Comando de recarga e proteção</h2>
+<ol>
+<li><strong>Motor parado ou só chave ligada.</strong> O sinal validado de motor em funcionamento está inativo. K01 fica aberto e o contato seco de habilitação entre H e L do Orion permanece aberto. O ACC é apenas informação de estado.</li>
+<li><strong>Motor funcionando e banco em temperatura permitida.</strong> O circuito de comando confirma a condição do motor, fecha K01 e então habilita o remoto do Orion com contato seco entre H e L, no lugar da ponte de fábrica. A detecção de motor e o bloqueio de subtensão de entrada permanecem configurados. A pinagem/sinal real do Subaru deve ser verificada com diagrama e multímetro, inclusive durante a partida. Não alimentar o pino L com um sinal positivo de sobreposição.</li>
+<li><strong>Motor desligado, sensor aberto/defeituoso ou temperatura fora da faixa.</strong> Abra a habilitação remota antes de abrir K01 conforme a sequência que o instalador validar. Os dois dispositivos tendem ao estado aberto na falta de comando. A proteção térmica não depende do Orange Pi. A ventilação continua disponível para resfriamento quando houver energia e condição segura.</li>
+<li><strong>Bateria baixa.</strong> O supervisor avisa o Orange Pi para encerrar gravação e desligar o Ubuntu. Depois da confirmação de desligamento ou do tempo de segurança validado, abre K20. Uma proteção independente de subtensão evita manter a carga indefinidamente se o software travar. Valores de corte, religamento e atraso dependem da bateria e do teste sob carga.</li>
+</ol>
+<p>A função de recarga reversa do Orion pode permanecer disponível mesmo com o remoto desligado, razão para o seccionamento físico K01. Confira as ligações H/L no manual e teste o comportamento real do circuito com a chave ligada e o motor parado. <a href="https://www.victronenergy.com/media/pg/Orion_XS_12-12-50A_DC-DC_battery_charger/en/installation.html">Manual de instalação, §3.8–3.11</a> · <a href="https://www.victronenergy.com/media/pg/Orion_XS_12-12-50A_DC-DC_battery_charger/en/operation,-configuration-and-monitoring.html">Operação e recarga reversa, §4.2</a></p>
+<h2 id="ramais">Ramais do quadro de distribuição</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+  <th>Ramal</th>
+  <th>Ligação de energia</th>
+  <th>Sinal, interface ou decisão</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>F21 · Central</td>
+  <td>Quadro → regulador 5 V automotivo → Orange Pi 5 / NVMe</td>
+  <td>USB-C de alimentação em cabo curto. O Pi comanda serviços e pede desligamento ao supervisor.</td>
+</tr>
+<tr>
+  <td>F22 · Tela</td>
+  <td>Quadro → ramal regulado conforme a etiqueta → tela</td>
+  <td>HDMI do Orange Pi. Toque por USB conforme a tela confirmada. Para a Hamtysan candidata, confirmar tensão/corrente e se o USB de toque também leva alimentação. Evitar dois 5 V em paralelo pela porta USB.</td>
+</tr>
+<tr>
+  <td>F23 · Hub</td>
+  <td>Quadro → regulador conforme a fonte do hub → hub ativo</td>
+  <td>Modem, Bluetooth, FTDI, GPS, microfone, captura e câmera USB. Confirmar que o hub não realimenta o Pi pela porta do host.</td>
+</tr>
+<tr>
+  <td>F24 · DVR e 360</td>
+  <td>Quadro → DVR/kit 360 via ramal protegido</td>
+  <td>Quatro câmeras ligadas ao DVR conforme o kit. Vídeo composto via captura USB. Confirmar alimentação de cada câmera no manual do kit.</td>
+</tr>
+<tr>
+  <td>F25 · Sensores dianteiros</td>
+  <td>Quadro → regulador local → nó ESP32 / sensores</td>
+  <td>USB ou dados para a central. Evitar alimentação simultânea pela porta USB e pelo regulador sem circuito próprio.</td>
+</tr>
+<tr>
+  <td>F26 · Sensores traseiros</td>
+  <td>Quadro → regulador local → nó ESP32 / sensores</td>
+  <td>Retorno próprio. Comunicação ESP-NOW com o nó dianteiro.</td>
+</tr>
+<tr>
+  <td>F27 · Ventoinhas da central</td>
+  <td>Quadro → ramal de 5 V → duas ventoinhas da caixa da central</td>
+  <td>Ventilação do Orange Pi, separada da ventilação das baterias. Verificar carga e sentido de fluxo.</td>
+</tr>
+<tr>
+  <td>F28 · Áudio opcional</td>
+  <td>Quadro → amplificador próprio, se adotado</td>
+  <td>Habilitação por comando. Alto-falantes devem ter uma única saída ativa. Se usar AUX do Pioneer, o rádio original continua alimentado pelo Subaru e depende de estar ligado.</td>
+</tr>
+<tr>
+  <td>F29 · Interfaces e controle</td>
+  <td>Quadro → regulador → interface de sinais / supervisor, conforme pinagem</td>
+  <td>ACC, ré e iluminação por interfaces protegidas; SSM1 por interface compatível; monitoramento do banco pelo shunt. Raios-X e cabeamento mostram trajetos aproximados.</td>
+</tr>
+<tr>
+  <td>F30 · Banco térmico</td>
+  <td>B+ → fusível próprio → supervisor e exaustão, fora do compartimento de gases</td>
+  <td>Mede as quatro baterias, monitora ventilação e abre a permissão de carga em condição de falha.</td>
+</tr>
+</tbody>
+</table></div>
+<p>O vigia pode apagar a tela e desabilitar o amplificador para aumentar a autonomia, mantendo os ramais necessários à gravação. Cada equipamento novo da Harumi recebe energia do banco auxiliar. A bateria de partida permanece no circuito original do veículo.</p>
+<h2 id="ventilacao">Ventilação e refrigeração do banco</h2>
+<ul>
+<li><strong>Compartimento próprio, separado da eletrônica, no porta-malas</strong>, com entrada baixa e saída alta para o exterior. Prever dutos protegidos de água, salpico, poeira e gases do escapamento. O caminho alto deve evitar bolsões de gás, inclusive com o carro inclinado. A caixa da central tem seu próprio fluxo de ar. O ar das baterias não é recirculado pela cabine nem compartilhado com o ar-condicionado.</li>
+<li>Quatro baterias em arranjo <strong>2 × 2</strong> ocupam <strong>302 × 198 × 103 mm</strong> no limite dos invólucros, antes de folgas, terminais, travessas e dutos. O anúncio do kit informa cerca de <strong>4,3 kg por unidade</strong>, ou <strong>17,2 kg</strong> de baterias. Pese o lote e dimensione estrutura e ancoragens no veículo. Use bandeja resistente ao eletrólito, contenção em todas as direções e proteção contra impacto de carga.</li>
+<li><strong>Ventilação forçada suplementar.</strong> Use exaustão projetada para o compartimento, com equipamento apropriado ao risco de hidrogênio e seu motor, conexões, relés, fusíveis e carregador fora do fluxo que pode conter gás, salvo equipamento especificamente adequado a essa atmosfera. Ventoinha comum de PC fica reservada ao circuito da eletrônica. A abertura passiva deve permanecer funcional com a exaustão desligada.</li>
+<li><strong>Supervisão.</strong> Meça a temperatura na carcaça de cada unidade e use a leitura mais alta para proteção. Sensor do ar ajuda a diagnosticar saturação. A ventilação inicia antes do limite da bateria e pode continuar após parar de carregar. Calor excessivo, falha de sensor ou perda do fluxo exigido bloqueiam a recarga. Confirme a faixa e a compensação com a Bikelete; verifique se a solução de medição escolhida fornece a temperatura real ao carregador quando exigida pelo perfil.</li>
+<li>A vazão e a seção dos dutos dependem da emissão de gás informada pelo fabricante e da resistência do trajeto. Dimensione a ventilação antes de montar dentro do veículo. Use a exaustão para retirar calor, e a proteção elétrica para impedir que a bateria continue carregando fora da faixa. <a href="https://www.enersys.com/496bb2/globalassets/documents/product-documentation/hawker/zema-rail/apac/emea-en-om-zr-cl-1024.pdf#page=12">Exemplo de orientação do fabricante de baterias sobre ventilação e fontes de ignição</a></li>
+</ul>
+<h2 id="testes">Cabos, fusíveis e aceitação</h2>
+<p>A tabela Victron recomenda proteção de <strong>60–70 A</strong> para a alimentação externa do Orion XS 50 A, com mínimo indicado de <strong>16 mm² ou 6 AWG para trecho inferior a 5 m</strong>, e <strong>4 AWG para 5–10 m</strong>. Essa é a referência do <strong>chicote do carregador</strong>. Ela não dimensiona os fusíveis das Bikelete nem autoriza carga de 50 A. Confirme com o instalador a proteção no lado auxiliar, a seção real pela rota, a capacidade de interrupção e o aterramento. <a href="https://www.victronenergy.com/media/pg/Orion_XS_12-12-50A_DC-DC_battery_charger/en/installation.html">Tabela oficial de cabos e fusíveis, §3.3</a></p>
+<p>Para F11–F14 e F20–F30, meça corrente de partida do periférico e corrente sustentada, selecione cabo automotivo pela capacidade térmica e queda de tensão no percurso completo e escolha fusível que proteja o menor condutor e o equipamento. Fiação de 5 V precisa de especial atenção à queda de tensão. Use proteção mecânica onde o chicote passa por chapa e verifique passagem longe de calor, abrasão, partes móveis e trajetos de airbag. Passe pelo lado esquerdo do passageiro quando o trajeto real permitir.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+  <th>Verificação antes de liberar</th>
+  <th>Critério</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Ficha do lote e paralelo</td>
+  <td>Valores de carga, temperatura e ventilação confirmados por escrito.</td>
+</tr>
+<tr>
+  <td>Alternador</td>
+  <td>Corrente disponível medida em marcha lenta quente, com faróis e ventilação do carro ligados.</td>
+</tr>
+<tr>
+  <td>Carro parado e só chave ligada</td>
+  <td>K01 e remoto abertos. Nenhuma corrente de recarga pelo alimentador. Harumi funciona pela auxiliar.</td>
+</tr>
+<tr>
+  <td>Partida, marcha lenta e deslocamento</td>
+  <td>Sem reinício do Pi. Recarga só após motor confirmado e estável. Corrente individual e temperatura dentro da ficha.</td>
+</tr>
+<tr>
+  <td>Temperatura, fan e sensores</td>
+  <td>Simular falha elétrica do sensor/ventilação no controle. O comando bloqueia a carga e registra a falha.</td>
+</tr>
+<tr>
+  <td>Subtensão</td>
+  <td>Testar com fonte limitável, verificar shutdown limpo e abertura do circuito das cargas.</td>
+</tr>
+<tr>
+  <td>Autonomia e recarga</td>
+  <td>Medir consumo médio, pico e corrente líquida no shunt nos modos completo e vigia.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Ordem prática:</strong> conferir ficha e espaço, medir o consumo, validar o carregador e os controles em bancada e, então, fechar bitolas, valores dos fusíveis e posição de fixação no carro. A referência preliminar de 50% do banco corresponde a 360 Wh, o que daria 14,4 h a 25 W ou 9 h a 40 W. Esses valores são cenários, pois a energia efetivamente disponível depende da temperatura, da corrente e do corte.</p>
+</article></main></body></html>

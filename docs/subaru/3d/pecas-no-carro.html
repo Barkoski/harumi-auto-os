@@ -75,7 +75,7 @@ ul.g{margin:0;padding-left:18px;font-size:13px;display:grid;gap:2px}
 function mat(color){return new THREE.MeshStandardMaterial({color});}
 
 // ===== pecas: [id, nome, grupo, [L,P,A], estimada, construtor, qtd, liga, posicoes no carro [x,y,z] (x+ da tabela = antigo lado do passageiro, z+ = frente)] =====
-const G={central:"1. Central e tela",serv:"2. Caixa da central",gps:"3. GPS, voz e câmera",som:"4. Som",dados:"5. Dados do carro",vig:"7. Modo vigia",s360:"8. 360 e sensores",cx:"Caixas impressas",ref:"Escala"};
+const G={central:"1. Central e tela",serv:"2. Caixa da central",gps:"3. GPS, voz e câmera",som:"4. Som",dados:"5. Dados do carro",vig:"7. Alimentação auxiliar",s360:"8. 360 e sensores",cx:"Caixas impressas",ref:"Escala"};
 const P=[
  ["tela",'Tela 13,3" Full HD touch (em cima do painel)',G.central,[322.6,26,200.6],true,1,"HDMI + USB do Orange Pi",[[-161,962,1165]]],
  ["opi","Orange Pi 5 + NVMe",G.central,[100,62,20],false,1,"tudo passa por ele",[[270,425,880]]],
@@ -86,25 +86,26 @@ const P=[
  ["ina","Medidor INA226",G.central,[25,17,3],true,1,"I2C do Orange Pi + fio de 12 V",[[300,470,990]]],
  ["mpu","MPU6050 (opcional)",G.central,[21,16,3],true,1,"I2C do Orange Pi",[[330,470,990]]],
  ["hub","Hub USB 7 portas",G.serv,[145,58,26],false,1,"cabo USB 3.0 curto até o Orange Pi",[[280,425,945]]],
- ["hubpwr","Alimentação 12 V estável do hub",G.serv,[60,40,20],true,1,"fusível → ACC",[[420,425,1000]]],
+ ["hubpwr","Alimentação 12 V estável do hub",G.serv,[60,40,20],true,1,"distribuição da bateria auxiliar",[[420,425,1000]]],
  ["modem","Modem 4G Huawei E3372h",G.serv,[88,28,11.5],false,1,"hub (extensor curto) + chip",[[260,425,1005]]],
  ["bt","Bluetooth USB UB500",G.serv,[15,19,7],true,1,"hub; recebe o TPMS",[[300,452,950]]],
  ["ftdi","Adaptador FT232RL (SSM1)",G.serv,[36,18,10],true,1,"hub ↔ conector do SSM1",[[330,452,950]]],
  ["cap","Placa de captura USB (vídeo 360)",G.serv,[60,25,12],true,1,"hub ← RCA do DVR",[[360,452,950]]],
  ["pc817","Optoacoplador PC817 4 canais",G.serv,[40,30,15],true,1,"ACC, ré, painel → GPIO",[[350,425,1005]]],
- ["rele","Relé temporizador ACC",G.serv,[50,26,18],true,1,"ACC + 12 V permanente",[[395,425,1005]]],
+ ["rele","Relé temporizador ACC",G.serv,[50,26,18],true,1,"ACC como sinal de estado; alimentação auxiliar",[[395,425,1005]]],
  ["gps","GPS USB VK-162",G.gps,[49,38,16],false,1,"hub (cabo ~2 m)",[[-25,950,1290]]],
  ["mic","Microfone USB de lapela",G.gps,[20,10,10],true,1,"hub (cabo 2 m)",[[-640,1150,1020]]],
  ["dash","Câmera USB da frente (opcional)",G.gps,[40,30,40],true,1,"hub",[[0,1220,980]]],
  ["iso","Isolador de ruído P2",G.som,[45,20,15],true,1,"P2 do Orange Pi → RCA",[[340,470,880]]],
- ["amp","Amplificador 12 V 4 canais",G.som,[160,130,45],true,1,"Só se o rádio Pioneer não tiver AUX. RCA; 4 mm² da bateria; remoto no ACC",[[300,260,150]]],
+ ["amp","Amplificador 12 V 4 canais",G.som,[160,130,45],true,1,"Só se o rádio Pioneer não tiver AUX. RCA; alimentação da auxiliar; habilitação por comando",[[300,260,150]]],
  ["falante","Alto-falantes originais",G.som,[130,60,130],true,4,"amplificador",[[-800,450,750],[800,450,750],[-800,450,-550],[800,450,-550]]],
  ["ssm","Conector SSM1 do carro",G.dados,[30,20,15],true,1,"FT232RL",[[-300,460,1100]]],
  ["tpms","Sensor TPMS (na válvula)",G.dados,[20,20,22],true,4,"sem fio → Bluetooth",[[-700,300,1270],[700,300,1270],[-700,300,-1250],[700,300,-1250]]],
- ["bat","Bateria extra 12 V 7 Ah",G.vig,[151,65,94],false,1,"carregador; XH-M609 → central",[[-560,330,-1700]]],
- ["sk35","Carregador buck-boost SK35L",G.vig,[70,40,25],true,1,"relé 40 A → bateria extra",[[-380,330,-1720]]],
- ["xh","Protetor de tensão XH-M609",G.vig,[70,40,25],true,1,"bateria extra → central",[[-380,330,-1660]]],
- ["r40","Relé automotivo 40 A",G.vig,[28,28,25],false,1,"liga a carga só com o motor ligado",[[-300,330,-1700]]],
+ ["bat","Bikelete de ciclo profundo · 12 V 15 Ah",G.vig,[151,99,103],false,4,"quatro em paralelo, 12 V / 60 Ah; cada positivo tem fusível",
+  [[-555,330,-1890],[-380,330,-1890],[-555,330,-1766],[-380,330,-1766]]],
+ ["charger","Victron Orion XS 12/12-50 A",G.vig,[123.1,40,137.3],false,1,"somente com motor ligado; limite de corrente conforme a Bikelete e o alternador",[[-139,390,-1725]]],
+ ["cutoff","Proteção contra descarga",G.vig,[70,40,25],true,1,"bateria auxiliar → distribuição; corte após desligamento da central",[[-184,355,-1610]]],
+ ["auxbus","Distribuição protegida da Harumi",G.vig,[52,35,20],true,1,"ramais da Harumi com proteção; dimensionar conforme cada carga",[[-100,355,-1580]]],
  ["dvr","DVR do kit 360",G.s360,[120,90,25],true,1,"4 câmeras → RCA → captura",[[-300,260,150]]],
  ["cam","Câmera do kit 360",G.s360,[30,30,25],true,4,"DVR",[[0,600,2160],[-900,950,1000],[900,950,1000],[0,950,-2140]]],
  ["us","Ultrassom JSN-SR04T (sonda + placa)",G.s360,[101,28.5,22],false,12,"nó do para-choque",
@@ -175,7 +176,7 @@ function buildCarro(){
     const cur=new THREE.QuadraticBezierCurve3(pa,mid,pb);const geo=new THREE.BufferGeometry().setFromPoints(cur.getPoints(24));
     const m=dash?new THREE.LineDashedMaterial({color:c,dashSize:40,gapSize:30}):new THREE.LineBasicMaterial({color:c});const l=new THREE.Line(geo,m);if(dash)l.computeLineDistances();cables.add(l);});});};
   [["hub","opi","usb"],["modem","hub","usb"],["bt","hub","usb"],["ftdi","hub","usb"],["cap","hub","usb"],["gps","hub","usb"],["mic","hub","usb"],["dash","hub","usb"],
-   ["conv","opi","pw"],["rele","conv","pw"],["rele","hubpwr","pw"],["hubpwr","hub","pw"],["amp","rele","sig"],["bat","xh","pw"],["xh","conv","pw"],["r40","sk35","pw"],["sk35","bat","pw"],
+   ["cutoff","auxbus","pw"],["auxbus","conv","pw"],["auxbus","hubpwr","pw"],["auxbus","tela","pw"],["auxbus","dvr","pw"],["auxbus","amp","pw"],["conv","opi","pw"],["conv","fan80","pw"],["hubpwr","hub","pw"],["rele","amp","sig"],
    ["iso","amp","aud"],["opi","iso","aud"],["amp","falante","aud"],["cam","dvr","vid"],["dvr","cap","vid"],["ftdi","ssm","sig"],["pc817","opi","sig"],["pc817","rele","sig"],
    ["ina","opi","sig"],["us","no","sig"],["radar","no","sig"],["lidar","no","sig"]].forEach(([a,b,t])=>line(a,b,C[t]));
   line("tpms","bt",C.rf,true);
@@ -186,7 +187,15 @@ function buildCarro(){
   const rotas=[
    ["Mangueira de 50 mm: saída de ar do passageiro → bocal da central",0x8fb8d8,25,[[640,800,1040],[640,720,1000],[560,640,960],[420,600,920],[324,600,905],[324,580,905]]],
    ["Cabo HDMI 2 m (90°) + extensão USB do touch: central → por trás do porta-luvas → fresta do tampo → tela",0x2d63c8,5,[[300,470,845],[250,560,900],[150,720,1060],[40,900,1200],[0,950,1240],[0,975,1235]]],
-   ["12 V e ACC: caixa de fusíveis (derivador) → por baixo do painel → central",0xc0392b,4,[[-600,500,1000],[-300,430,1040],[100,430,1060],[300,450,1045]]],
+   ["Alternador → K01 → Orion. Recarga só com motor funcionando.",0xc0392b,4,[[-560,530,1530],[-500,305,520],[-500,305,-800],[-150,440,-1590],[-77,459,-1705]]],
+   ["Orion → F02 → barramento positivo auxiliar",0xc0392b,4,[[-77,459,-1705],[-150,452,-1730],[-207,442,-1750]]],
+   ["Barramento auxiliar → F20 → proteção de descarga",0xc0392b,4,[[-207,442,-1750],[-190,415,-1675],[-149,367.5,-1590]]],
+   ...POS.bat.flatMap((battery,i)=>[
+     [`Bateria Bikelete ${i+1} → F${11+i} → barramento positivo`,0xc0392b,4,[[-battery.x,battery.y,battery.z],[-battery.x,427,battery.z],[-207,442,-1750]]],
+     [`Bateria Bikelete ${i+1} → barramento negativo`,0x675a55,3,[[-battery.x,battery.y,battery.z],[-battery.x,365,battery.z],[-199,365,-1850]]],
+   ]),
+   ["Barramento positivo → F30 → ventilação e controle de temperatura",0xc0392b,4,[[-207,442,-1750],[-170,460,-1830],[-126,490,-1890]]],
+   ["Distribuição da bateria auxiliar → nó traseiro",0xc0392b,4,[[-74,365,-1562.5],[-220,330,-1850],[55,720,-2012.5]]],
    ["Ar quente sai pela ventoinha de saída (fica embaixo do painel, longe do pé do passageiro)",0xd0503c,6,[[397,547,987],[397,544,935],[397,534,825],[397,480,740]]],
   ];
   rotas.forEach(([nome,cor,r,pts])=>{const curva=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(-p[0],p[1],p[2])));

@@ -1,5 +1,8 @@
 # Lista de compras econômica da Harumi (AliExpress + o que sai mais barato na Amazon)
 
+> A alimentação da Harumi foi revisada em [Alimentação auxiliar](ALIMENTACAO-AUXILIAR.md). Use o novo desenho para dimensionar bateria, recarga, distribuição e proteções. Os itens de energia abaixo registram o plano anterior.
+
+
 Pesquisa de **20/11/2026** pela busca do próprio AliExpress e da Amazon Brasil. Para cada item escolhi o mais barato
 **com boas avaliações e muitas vendas** (não o mais barato de todos, que costuma ser cilada).
 

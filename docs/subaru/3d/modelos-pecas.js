@@ -341,14 +341,16 @@ window.HarumiParts = (() => {
       box(g,w*.68,5,.6,w*.16,h*.61,d,'gold');
       for(let i=0;i<3;i++) box(g,w*.27,1.3,.6,w*.22,h*.33+i*5,d,'steel');
     },
-    sk35(g,w,d){
-      board(g,w,d,'green');
-      fins(g,7,27,20,3,10,'steel',29,10);
-      for(const x of [13,24]) cylinder(g,4.2,12,x,7.4,16,'steel');
-      ring(g,6.5,2.1,50,1.5,29,'gold');
-      terminal(g,3,d-7,3);
+    charger(g,w,d,h){
+      panel(g,w,h,d,0,0,0,3,'polymer');
+      panel(g,w-8,h-16,4,4,8,d-4,1.5,'blue');
+      for(let i=0;i<3;i++){
+        box(g,13,8,2,13+i*25,11,d-1,'void');
+        box(g,8,4,1,15.5+i*25,13,d,'aluminum');
+      }
+      panel(g,w*.42,1,3,w*.29,h*.74,d-1,1,'white');
     },
-    xh(g,w,d){
+    cutoff(g,w,d){
       board(g,w,d,'blue');
       box(g,30,6,16,8,1.4,7,'black');
       for(let i=0;i<3;i++){
@@ -359,10 +361,14 @@ window.HarumiParts = (() => {
       panel(g,16,14,19,45,1.4,7,1,'blue');
       terminal(g,w-22,d-7,3);
     },
-    r40(g,w,d,h){
-      enclosure(g,w,d,h-4);
-      for(const x of [7,13,20]) box(g,2.8,4,1,x,0,10,'aluminum');
-      box(g,w*.7,.32,d*.51,w*.15,h-4,d*.245,'white');
+    auxbus(g,w,d,h){
+      enclosure(g,w,d,h,'black','polymer');
+      for(let i=0;i<4;i++){
+        const x=6+i*11;
+        box(g,6,1,10,x,h-.8,6,i%2?'gold':'red');
+        screw(g,x+3,h-.15,d-7,1.1);
+      }
+      terminal(g,5,d-6,6,2,7);
     },
     dvr(g,w,d,h){
       enclosure(g,w,d,h,'black','polymer');

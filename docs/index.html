@@ -132,12 +132,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
 <section id="instalacao"><div class="wrap">
   <div class="eyebrow">Instalação em 3D</div>
   <h2>Onde cada peça fica no carro</h2>
-  <p class="sub">Modelo interativo da instalação: volante à direita, central sob o painel esquerdo do passageiro, tela de 13,3" no tampo, sensores nos para-choques e bateria do modo vigia no porta-malas. Gire, aproxime e toque numa peça para ver sua medida. No Raio-X, filtre a fiação por tipo e selecione uma ligação para destacar as duas pontas.</p>
+  <p class="sub">Modelo interativo da instalação: volante à direita, central sob o painel esquerdo do passageiro, tela de 13,3" no tampo, sensores nos para-choques e bateria auxiliar da Harumi no porta-malas. Gire, aproxime e toque numa peça para ver sua medida. No Raio-X, abra um circuito para seguir os cabos entre fusíveis, barramentos e equipamentos.</p>
   <figure><div class="shot"><img src="amostras/site/3d-central-e-cabos.jpg" alt="Raio-X do painel com a caixa da central e a mangueira de ar selecionada" loading="lazy"></div>
     <figcaption><b>Painel e central em Raio-X.</b> A caixa da central recebe ar frio por uma mangueira de 50 mm vinda da saída de ar do passageiro; o ar quente sai por um capuz na ventoinha de saída, voltado para a cabine, em direção ao assoalho esquerdo; o cabo HDMI sobe por trás do porta-luvas até a tela.</figcaption></figure>
   <div class="grid2" style="margin-top:20px">
-    <figure><div class="shot"><img src="amostras/site/3d-showroom-raio-x.jpg" alt="Carro inteiro em Raio-X com peças e cabos" loading="lazy"></div><figcaption><b>Carro inteiro.</b> Veja peças, cabos ou ambos e filtre as ligações por tipo.</figcaption></figure>
+    <figure><div class="shot"><img src="amostras/site/3d-showroom-raio-x.jpg" alt="Carro inteiro em Raio-X com peças e cabos" loading="lazy"></div><figcaption><b>Carro inteiro.</b> Veja a recarga, o banco, os ramais, os retornos e a ventilação das baterias.</figcaption></figure>
     <figure><div class="shot"><img src="amostras/site/3d-sensores-360.jpg" alt="Para-choque dianteiro com ultrassom, radar, lidar e câmera" loading="lazy"></div><figcaption><b>Sensores 360.</b> Ultrassom, radar, lidar e câmera ligados a um nó com ESP32-S3.</figcaption></figure>
+    <figure><div class="shot"><img src="amostras/site/3d-banco-auxiliar.jpg" alt="Quatro baterias em paralelo com fusíveis individuais no Raio-X" loading="lazy"></div><figcaption><b>Banco auxiliar.</b> Quatro baterias em paralelo, cada uma com seu fusível. <a href="subaru/3d/showroom.html?modo=raio-x&amp;circuito=bank">Abrir o circuito do banco</a>.</figcaption></figure>
     <figure><div class="shot"><img src="amostras/site/3d-bancada.jpg" alt="Todas as peças lado a lado em tamanho real" loading="lazy"></div><figcaption><b>Bancada.</b> Todas as peças em tamanho real, agrupadas por sistema.</figcaption></figure>
     <figure><div class="shot"><img src="amostras/site/3d-tela-e-central.jpg" alt="Tela no suporte do painel e caixa da central explodida" loading="lazy"></div><figcaption><b>Tela e central.</b> Inclinação, altura do eixo e folga dos plugues conferidas antes de imprimir.</figcaption></figure>
   </div>
@@ -145,6 +146,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
     <a class="btn pri" href="subaru/3d/showroom.html">Abrir o showroom 3D</a>
     <a class="btn" href="subaru/3d/showroom.html?modo=raio-x">Abrir o Raio-X</a>
     <a class="btn" href="subaru/3d/caixa/">Caixa 3D e STLs</a>
+    <a class="btn" href="subaru/3d/fiacao.html">Esquema elétrico</a>
     <a class="btn" href="subaru/3d/pecas-no-carro.html">Peças no carro</a>
     <a class="btn" href="subaru/3d/tela-e-central.html">Tela e central</a>
   </div>
@@ -156,10 +158,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
   <p class="sub">Tudo passa pelo Orange Pi 5. As cores são as mesmas dos cabos no modelo 3D.</p>
   <div class="wires">
     <div class="w" style="--c:#ff5a4a"><h3><i></i>Energia 12 V / 5 V</h3><ul>
-      <li><b>Caixa de fusíveis</b> (derivador) → 12 V e ACC por baixo do painel → central</li>
-      <li><b>Conversor 12→5 V 10 A</b> → Orange Pi (USB-C 90°)</li>
-      <li><b>Relé temporizador ACC</b> → conversor e alimentação estável do hub</li>
-      <li><b>Modo vigia:</b> relé 40 A → carregador SK35L → bateria extra 7 Ah → protetor XH-M609 → central</li></ul></div>
+      <li><b>Motor ligado</b> → alternador → carregador DC-DC → bateria auxiliar</li>
+      <li><b>Carro ligado ou parado</b> → bateria auxiliar → proteção de descarga e distribuição → equipamentos da Harumi</li>
+      <li><b>ACC</b> informa o estado da chave. A bateria de partida fica dedicada ao Subaru.</li>
+      <li>Quatro baterias Bikelete de 12 V e 15 Ah em paralelo formam o banco de 12 V e 60 Ah. Corrente de recarga e proteção térmica dependem da ficha do lote e dos testes.</li></ul></div>
     <div class="w" style="--c:#4d8dff"><h3><i></i>USB e vídeo da tela</h3><ul>
       <li><b>Hub USB 7 portas</b> ↔ Orange Pi (cabo USB 3.0 curto)</li>
       <li>No hub: <b>modem 4G</b>, <b>Bluetooth</b>, <b>FT232RL</b>, <b>placa de captura</b>, <b>GPS</b>, <b>microfone</b> e <b>câmera frontal</b></li>
@@ -170,7 +172,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
       <li>DVR → RCA → <b>placa de captura USB</b> → hub</li></ul></div>
     <div class="w" style="--c:#3ddc97"><h3><i></i>Áudio</h3><ul>
       <li><b>Orange Pi (P2)</b> → isolador de ruído → <b>AUX do rádio Pioneer</b> (o rádio continua no console)</li>
-      <li>Se o Pioneer não tiver AUX: <b>amplificador 4 canais</b> → 4 alto-falantes originais; 4 mm² da bateria; remoto no ACC</li></ul></div>
+      <li>Se o Pioneer não tiver AUX: <b>amplificador 4 canais</b> → 4 alto-falantes originais; ramal protegido da auxiliar e comando de habilitação</li></ul></div>
     <div class="w" style="--c:#c77dff"><h3><i></i>Sinais do carro e sensores</h3><ul>
       <li><b>Conector SSM1</b> ↔ FT232RL: dados do motor sem OBD-II</li>
       <li><b>PC817 4 canais:</b> ACC, ré e luz do painel → GPIO</li>
@@ -194,7 +196,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
       <tr><td>GPS, voz e câmera</td><td>GPS VK-162, microfone USB, câmera frontal</td><td>Tampo do painel e coluna</td></tr>
       <tr><td>Som</td><td>Isolador de ruído e cabo P2 para o AUX do rádio Pioneer; amplificador 4 canais só se o rádio não tiver AUX</td><td>Atrás do console; amplificador, se precisar, embaixo do banco</td></tr>
       <tr><td>Dados do carro</td><td>Cabo SSM1, 4 sensores TPMS</td><td>Embaixo do painel e nas rodas</td></tr>
-      <tr><td>Modo vigia</td><td>Bateria 12 V 7 Ah, SK35L, XH-M609, relé 40 A</td><td>Porta-malas</td></tr>
+      <tr><td>Alimentação da Harumi</td><td>Quatro Bikelete de ciclo profundo em paralelo, carregador DC-DC, distribuição protegida e ventilação para o exterior.</td><td>Porta-malas (previsto)</td></tr>
       <tr><td>360 e sensores</td><td>Kit 360 (DVR + 4 câmeras), 12 ultrassons JSN-SR04T, 4 radares HLK-LD2451, lidar TFmini Plus, 2 nós com ESP32-S3</td><td>Para-choques, retrovisores e traseira</td></tr>
     </tbody>
   </table></div>

@@ -1,5 +1,8 @@
 # Lista de peças completa da Harumi (revisão de 20/11/2026)
 
+> A alimentação da Harumi foi revisada em [Alimentação auxiliar](ALIMENTACAO-AUXILIAR.md). Use o novo desenho para dimensionar bateria, recarga, distribuição e proteções. Os itens de energia abaixo registram o plano anterior.
+
+
 Junta numa lista só: `LISTA-DE-COMPRAS.md` (Amazon), `LISTA-DE-COMPRAS-ECONOMICA.md` (AliExpress),
 `sensores-360/LEIA-ME.md`, `COMPATIBILIDADE-2026-11-20.md` e a separação em duas caixas (`caixa-harumi/LEIA-ME.md`).
 Cada peça diz **onde fica no carro** e **em que liga**, para nada ficar sem conector ou sem cabo.

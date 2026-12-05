@@ -111,7 +111,7 @@ body { background:radial-gradient(ellipse at 50% 51%,#555d59 0%,#363e3c 42%,#202
 h1 { font:600 clamp(38px,5.4vw,83px)/.96 "Barlow Condensed",var(--sans); margin:13px 0 7px; letter-spacing:-.028em; }
 .sub { font-size:15px; }
 .actions { margin-top:13px; }
-.actions a.btn,.pick a.btn { text-decoration:none; }
+.actions a.btn,.pick a.btn { text-decoration:none; color:var(--fg); }
 .pick a[data-print-case] { margin-top:8px; }
 .btn.pri { background:#dce6dd; border-color:#dce6dd; color:#202925; box-shadow:none; }
 .btn { padding:7px 12px; border-radius:6px; font-size:14px; }
@@ -205,6 +205,12 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
   .xray-tools { gap:5px 9px; padding:7px 10px; }
   .xray-tools select { padding:5px; }
 }
+.circuit-panel { display:grid; grid-column:1/-1; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:7px; }
+.circuit-panel select { font-size:14px; font-weight:650; background:#32413c; }
+.circuit-panel .btn { min-height:30px; padding:4px 7px; font-size:12px; }
+.wire-footer { display:flex; grid-column:1/-1; align-items:center; justify-content:space-between; gap:8px; }
+.wire-footer a { color:var(--accent2); font-size:12px; text-underline-offset:3px; }
+.wire-footer .part-scale { font-size:12px; }
 </style>
 </head>
 <body data-mode="car">
@@ -254,6 +260,15 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
           <select id="whichPart"><option value="">Todas na bancada</option></select>
         </div>
         <div id="xrayTools" class="card xray-tools" hidden>
+          <div class="circuit-panel">
+            <label for="wireCircuit">Circuito
+              <select id="wireCircuit">
+                <option value="overview">Visão geral</option>
+                <option value="all">Todas as ligações</option>
+              </select>
+            </label>
+            <button class="btn" id="frameCircuit" type="button">Enquadrar</button>
+          </div>
           <label for="wireLayer">Mostrar
             <select id="wireLayer">
               <option value="both">Peças e ligações</option>
@@ -269,7 +284,10 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
           <label class="wire-pick" for="wirePick">Ligação
             <select id="wirePick"><option value="">Todas as ligações visíveis</option></select>
           </label>
-          <label class="part-scale"><input type="checkbox" id="big"> Ampliar peças 4×</label>
+          <div class="wire-footer">
+            <label class="part-scale"><input type="checkbox" id="big"> Ampliar peças 4×</label>
+            <a href="fiacao.html">Esquema elétrico</a>
+          </div>
         </div>
         <div class="card pick" id="pick" aria-live="polite"></div>
     </div>
@@ -288,6 +306,7 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
 <script src="modelos-pecas.js"></script>
+<script src="fiacao-eletrica.js"></script>
 <script>
 if(!window.THREE){document.getElementById('load').textContent='Sem internet: o three.js não carregou.';throw new Error('three');}
 // ===== primitivas da carroceria =====
@@ -297,7 +316,7 @@ function B(g,w,h,d,x,y,z,c,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d
 function CY(g,r,len,axis,x,y,z,c,o,seg=24){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg),c&&c.isMaterial?c:mat(c,o));if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;m.position.set(x,y,z);g.add(m);return m;}
 
 // ===== pecas: [id, nome, grupo, [L,P,A], estimada, construtor, qtd, liga, posicoes no carro (canto minimo; x+ da tabela = antigo lado do passageiro, z+ = frente)] =====
-const G={central:"Central e tela",serv:"Caixa da central",gps:"GPS, voz e câmera",som:"Som",dados:"Dados do carro",vig:"Modo vigia",s360:"360 e sensores",cx:"Caixas impressas",ref:"Escala"};
+const G={central:"Central e tela",serv:"Caixa da central",gps:"GPS, voz e câmera",som:"Som",dados:"Dados do carro",vig:"Alimentação auxiliar",s360:"360 e sensores",cx:"Caixas impressas",ref:"Escala"};
 const GC={[G.central]:"#4da3ff",[G.serv]:"#7cf0ff",[G.gps]:"#b18cff",[G.som]:"#3ddc97",[G.dados]:"#ff7ad9",[G.vig]:"#ffb547",[G.s360]:"#ff6b6b",[G.cx]:"#9aa8c0",[G.ref]:"#d8a98a"};
 // x positivo é o lado direito do carro. Aplica a orientação do Subaru aos pontos da referência anterior.
 const cockpit=([x,y,z])=>[-x,y,z];
@@ -313,25 +332,26 @@ const P=[
  ["mpu","MPU6050 (opcional)",G.central,[21,16,3],true,1,"I2C do Orange Pi",[[330,470,990]]],
  ["fan80","Ventoinha 80 mm Noctua NF-A8 5V (tampa da central)",G.serv,[80,80,25],false,2,"ENTRADA sobre o Orange Pi e SAÍDA no canto oposto",[[284.5,496,865.5],[357.5,496,947.5]]],
  ["hub","Hub USB 7 portas",G.serv,[145,58,26],false,1,"cabo USB 3.0 curto até o Orange Pi",[[280,425,945]]],
- ["hubpwr","Alimentação 12 V estável do hub",G.serv,[60,40,20],true,1,"fusível → ACC",[[420,425,1000]]],
+ ["hubpwr","Alimentação 12 V estável do hub",G.serv,[60,40,20],true,1,"distribuição da bateria auxiliar",[[420,425,1000]]],
  ["modem","Modem 4G Huawei E3372h",G.serv,[88,28,11.5],false,1,"hub (extensor curto) + chip",[[260,425,1005]]],
  ["bt","Bluetooth USB UB500",G.serv,[15,19,7],true,1,"hub; recebe o TPMS",[[300,452,950]]],
  ["ftdi","Adaptador FT232RL (SSM1)",G.serv,[36,18,10],true,1,"hub ↔ conector do SSM1",[[330,452,950]]],
  ["cap","Placa de captura USB (vídeo 360)",G.serv,[60,25,12],true,1,"hub ← RCA do DVR",[[360,452,950]]],
  ["pc817","Optoacoplador PC817 4 canais",G.serv,[40,30,15],true,1,"ACC, ré, painel → GPIO",[[350,425,1005]]],
- ["rele","Relé temporizador ACC",G.serv,[50,26,18],true,1,"ACC + 12 V permanente",[[395,425,1005]]],
+ ["rele","Relé temporizador ACC",G.serv,[50,26,18],true,1,"ACC como sinal de estado; alimentação auxiliar",[[395,425,1005]]],
  ["gps","GPS USB VK-162",G.gps,[49,38,16],false,1,"hub (cabo ~2 m)",[[-25,950,1150]]],
  ["mic","Microfone USB de lapela",G.gps,[20,10,10],true,1,"hub (cabo 2 m)",[[-640,1150,900]]],
  ["dash","Câmera USB da frente (opcional)",G.gps,[40,30,40],true,1,"hub",[[0,1230,760]]],
  ["iso","Isolador de ruído P2",G.som,[45,20,15],true,1,"P2 do Orange Pi → RCA",[[340,470,880]]],
- ["amp","Amplificador 12 V 4 canais",G.som,[160,130,45],true,1,"Só se o rádio Pioneer não tiver AUX. RCA; 4 mm² da bateria; remoto no ACC",[[300,260,150]]],
+ ["amp","Amplificador 12 V 4 canais",G.som,[160,130,45],true,1,"Só se o rádio Pioneer não tiver AUX. RCA; alimentação da auxiliar; habilitação por comando",[[300,260,150]]],
  ["falante","Alto-falantes originais",G.som,[130,60,130],true,4,"amplificador",[[-800,450,750],[670,450,750],[-800,450,-550],[670,450,-550]]],
  ["ssm","Conector SSM1 do carro",G.dados,[30,20,15],true,1,"FT232RL",[[-300,460,1100]]],
  ["tpms","Sensor TPMS (na válvula)",G.dados,[20,20,22],true,4,"sem fio → Bluetooth",[[-700,300,1270],[700,300,1270],[-700,300,-1250],[700,300,-1250]]],
- ["bat","Bateria extra 12 V 7 Ah",G.vig,[151,65,94],false,1,"carregador; XH-M609 → central",[[-560,330,-1700]]],
- ["sk35","Carregador buck-boost SK35L",G.vig,[70,40,25],true,1,"relé 40 A → bateria extra",[[-380,330,-1720]]],
- ["xh","Protetor de tensão XH-M609",G.vig,[70,40,25],true,1,"bateria extra → central",[[-380,330,-1660]]],
- ["r40","Relé automotivo 40 A",G.vig,[28,28,25],false,1,"liga a carga só com o motor ligado",[[-300,330,-1700]]],
+ ["bat","Bikelete de ciclo profundo · 12 V 15 Ah",G.vig,[151,99,103],false,4,"quatro em paralelo, 12 V / 60 Ah; cada positivo tem fusível",
+  [[-555,330,-1890],[-380,330,-1890],[-555,330,-1766],[-380,330,-1766]]],
+ ["charger","Victron Orion XS 12/12-50 A",G.vig,[123.1,40,137.3],false,1,"somente com motor ligado; limite de corrente conforme a Bikelete e o alternador",[[-139,390,-1725]]],
+ ["cutoff","Proteção contra descarga",G.vig,[70,40,25],true,1,"bateria auxiliar → distribuição; corte após desligamento da central",[[-184,355,-1610]]],
+ ["auxbus","Distribuição protegida da Harumi",G.vig,[52,35,20],true,1,"ramais da Harumi com proteção; dimensionar conforme cada carga",[[-100,355,-1580]]],
  ["dvr","DVR do kit 360",G.s360,[120,90,25],true,1,"4 câmeras → RCA → captura",[[-300,260,150]]],
  ["cam","Câmera do kit 360",G.s360,[30,30,25],true,4,"DVR",[[-15,600,2160],[-895,890,1150],[865,890,1150],[-15,640,-2215]]],
  ["us","Ultrassom JSN-SR04T (sonda + placa)",G.s360,[101,28.5,22],false,12,"nó do para-choque",
@@ -835,32 +855,36 @@ const ROUTE_TYPES = {
   aud:['Áudio','#3ddc97'],
   sig:['Sinais e sensores','#c77dff'],
   rf: ['Sem fio','#9fb3c8'],
-  air:['Ventilação','#8bdad1']
+  air:['Ventilação','#8bdad1'],
+  ret:['Retorno das baterias','#b4a49d']
 };
 const CONNECTIONS = [
   ['hub','opi','usb','USB 3.0 curto'], ['modem','hub','usb'], ['bt','hub','usb'],
   ['ftdi','hub','usb'], ['cap','hub','usb'], ['gps','hub','usb'], ['mic','hub','usb'],
   ['dash','hub','usb','Câmera frontal opcional'],
-  ['conv','opi','pw','Saída de 5 V pelo USB-C de 90°'], ['rele','conv','pw'],
-  ['rele','hubpwr','pw'], ['hubpwr','hub','pw'], ['bat','xh','pw'], ['xh','conv','pw'],
-  ['r40','sk35','pw'], ['sk35','bat','pw'],
+  ['cutoff','auxbus','pw','Protege a bateria auxiliar contra descarga excessiva.'],
   ['opi','iso','aud','Saída P2'], ['iso','amp','aud','Opção se o Pioneer não tiver AUX'],
   ['amp','falante','aud','Opção com amplificador de quatro canais'],
   ['cam','dvr','vid'], ['dvr','cap','vid','Vídeo composto por RCA'],
   ['ssm','ftdi','sig','Dados do Subaru por SSM1'], ['pc817','opi','sig','ACC, ré e luz do painel para GPIO'],
-  ['pc817','rele','sig'], ['ina','opi','sig','Medição de tensão por I2C'],
-  ['mpu','opi','sig','Acelerômetro opcional por I2C'], ['rele','amp','sig','Remoto do amplificador no ACC'],
-  ['us','no','sig'], ['radar','no','sig'], ['lidar','no','sig'],
+  ['ina','opi','sig','Medição de tensão por I2C'],
+  ['mpu','opi','sig','Acelerômetro opcional por I2C'],
+  ['us','no','sig','Chicote do ultrassom: sinal, alimentação e retorno no nó.'],
+  ['radar','no','sig','Chicote do radar: dados, alimentação e retorno no nó.'],
+  ['lidar','no','sig','Chicote do lidar: dados, alimentação e retorno no nó.'],
   ['tpms','bt','rf','TPMS por Bluetooth']
 ];
 const ROUTE_NAMES = {
   opi:'Orange Pi 5', hub:'Hub USB', conv:'Conversor 12→5 V', no:'Nó de sensores',
   hubpwr:'Fonte do hub', tela:'Tela de 13,3″', cam:'Câmera 360', us:'Ultrassom',
-  amp:'Amplificador', ssm:'Conector SSM1', xh:'Protetor de tensão', dash:'Câmera frontal USB',
+  amp:'Amplificador', ssm:'Conector SSM1', cutoff:'Proteção contra descarga', dash:'Câmera frontal USB',
   bt:'Bluetooth USB', falante:'Alto-falante', dvr:'DVR 360', ina:'INA226', mpu:'MPU6050',
-  cap:'Captura USB', rele:'Relé ACC', sk35:'Carregador SK35L', tpms:'TPMS'
+  cap:'Captura USB', rele:'Relé ACC', charger:'Carregador DC-DC', auxbus:'Distribuição da Harumi', bat:'Bateria Bikelete', tpms:'TPMS'
 };
 const wireType=document.getElementById('wireType');
+const wireCircuit=document.getElementById('wireCircuit');
+const circuitFrame=document.getElementById('frameCircuit');
+for(const [key,{name}] of Object.entries(HarumiWiring.circuits))wireCircuit.add(new Option(name,key));
 const wirePick=document.getElementById('wirePick');
 const wireLayer=document.getElementById('wireLayer');
 const wireSwatch=document.getElementById('wireSwatch');
@@ -870,6 +894,7 @@ const xrayNodes=new Map();
 const routes=[];
 const partObjs=[];
 let parts=null,cables=null,activeRoute=null,focusedPart=null,focusedGroup=null;
+const batteryTags=[];
 for(const [key,[name]] of Object.entries(ROUTE_TYPES)) wireType.add(new Option(name,key));
 
 let printedCase=null;
@@ -947,12 +972,15 @@ function routePath(from,to,type,offset){
   return [a,point(a.x,level+30,a.z),point(main,level,a.z+forward*86),
     point(main,level,b.z-forward*86),point(b.x,level+34,b.z),b];
 }
-function addRoute(type,from,to,details='',waypoints=null,radius=4.7){
+function addRoute(type,from,to,details='',waypoints=null,radius=4.7,circuit,main){
+  circuit=circuit||({aud:'audio',air:'air'})[type]||'data';
+  main=main??(['opi','tela','dvr','lidar','bocal'].some(id=>from.wrapper?.userData.part[0]===id||to.wrapper?.userData.part[0]===id));
   if(from.point.distanceToSquared(to.point)<1)return;
-  const [category,color]=ROUTE_TYPES[type];
+  const [category,baseColor]=ROUTE_TYPES[type];
+  const color=type==='pw'?HarumiWiring.circuits[circuit].color:baseColor;
   const points=waypoints||routePath(from,to,type,routes.length%4);
   const curve=new THREE.CatmullRomCurve3(points);
-  const route={id:String(routes.length),type,category,color,from,to,details,points};
+  const route={id:String(routes.length),type,circuit,main,category,color,from,to,details,points};
   const appearance={color:new THREE.Color(color).convertSRGBToLinear(),transparent:true,depthWrite:false,toneMapped:false};
   if(type==='rf'){
     const length=curve.getLength();
@@ -966,8 +994,14 @@ function addRoute(type,from,to,details='',waypoints=null,radius=4.7){
     const duct=type==='air';
     const material=duct?new THREE.MeshStandardMaterial({...appearance,roughness:.58,toneMapped:true}):
       new THREE.MeshBasicMaterial(appearance);
-    route.mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.min(96,Math.max(28,Math.ceil(curve.getLength()/40))),
-      radius,duct?16:7,false),material);
+    const segments=Math.min(100,Math.max(24,Math.ceil(curve.getLength()/33)));
+    route.mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,segments,radius,duct?16:7,false),material);
+    if(route.main&&type==='pw'){
+      route.sheath=new THREE.Mesh(new THREE.TubeGeometry(curve,segments,radius+2.4,7,false),
+        new THREE.MeshBasicMaterial({color:0x23201c,transparent:true,opacity:.45,depthWrite:false}));
+      route.sheath.renderOrder=4;
+      route.mesh.add(route.sheath);
+    }
   }
   if(type!=='rf'){
     // Área de toque própria, que também funciona para cabos finos vistos de longe.
@@ -988,6 +1022,201 @@ for(let i=0;i<2;i++){
   const marker=new THREE.Mesh(terminalGeometry,terminalMaterial);
   marker.renderOrder=11;
   endpoints.add(marker);
+}
+
+function buildElectrical(){
+  const {nodes:specs,branches}=HarumiWiring;
+  const hardware=new Map();
+  const sizeByKind={fuse:[62,30,32],relay:[63,41,47],bus:[100,19,40],terminal:[27,17,24],
+    source:[151,84,134],battery:[154,142,111],module:[76,32,50],fan:[70,35,56],duct:[56,32,32]};
+
+  function shape(kind){
+    const group=new THREE.Group();
+    const [w,h,d]=sizeByKind[kind];
+    const metals={metalness:.52,roughness:.42};
+    const shell={roughness:.66};
+    const x=-w/2,y=-h/2,z=-d/2;
+    if(kind==='duct'){
+      B(group,w,h,d,x,y,z,0x596c67,shell);
+      for(let i=0;i<4;i++)B(group,w-12,2,2,x+6,y+5+i*6,z+d,0xb4d8c9,metals);
+    }else if(kind==='source'){
+      CY(group,Math.min(h,d)*.45,w*.74,'x',0,0,0,0x778688,metals,18);
+      CY(group,h*.26,15,'x',x+12,0,0,0x333b3a,metals,18);
+      for(let i=0;i<3;i++)CY(group,h*.29+i*3,5,'x',x+11+i*4,0,0,0xadbaba,metals,18);
+    }else if(kind==='fan'){
+      B(group,w,h,d,x,y,z,0x435d5e,shell);
+      CY(group,d*.39,2,'y',0,h/2+.6,0,0x263432,shell,22);
+      for(let i=0;i<6;i++){
+        const blade=B(group,7,2,d*.27,-3.5,h/2+2,-4,0xb6cac6,metals);
+        blade.rotation.y=i*Math.PI/3;
+        blade.position.x=Math.sin(i*Math.PI/3)*8;
+        blade.position.z=Math.cos(i*Math.PI/3)*8;
+      }
+      CY(group,d*.12,4,'y',0,h/2+3,0,0x697b75,metals,16);
+    }else{
+      B(group,w,h*.82,d,x,y,z,kind==='fuse'?0x3f4745:0x435253,shell);
+      B(group,w-5,h*.12,d-4,x+2.5,y+h*.83,z+2,kind==='fuse'?0xde7458:0x839c9c,metals);
+      const terminals=kind==='bus'?5:2;
+      for(let i=0;i<terminals;i++){
+        const t=x+(i+1)*w/(terminals+1);
+        CY(group,kind==='bus'?4.5:4,h*.22,'y',t,y+h*.98,0,0xb5aea2,metals,12);
+      }
+      if(kind==='battery'){
+        B(group,w*.7,h*.30,2,x+w*.15,y+h*.2,z-1,0xd0c8b1,shell);
+        B(group,9,6,11,x+w*.25-4,y+h*.96,z+d*.63,0xcd654f,shell);
+      }
+    }
+    return group;
+  }
+
+  function addNode(key,name,kind,xyz,description){
+    const [w,h,d]=sizeByKind[kind];
+    const anchor=point(...cockpit(xyz));
+    const part=[key,name,G.vig,[w,d,h],true,null,1,description];
+    const wrapper=new THREE.Group();
+    Object.assign(wrapper.userData,{part,wrap:true,anchor,localCenter:point(0,0,0),wiringNode:true});
+    setPartModel(wrapper,shape(kind));
+    parts.add(wrapper);
+    partObjs.push(wrapper);
+    const terminal={point:anchor,name,wrapper};
+    hardware.set(key,terminal);
+    return terminal;
+  }
+
+  for(const [key,spec] of Object.entries(specs))addNode(key,...spec);
+  for(const [number,name] of branches){
+    const column=(number-21)%3,row=Math.floor((number-21)/3);
+    addNode('f'+number,`F${number} · ${name}`,'fuse',[-51+column*74,453+row*38,-1669],
+      'Proteção individual no quadro de distribuição. Corrente e bitola a validar.');
+  }
+  const model=(id,i=0)=>xrayNodes.get(id)[i];
+  const get=key=>hardware.get(key)||model(key);
+  const busPos=get('plus'),busNeg=get('minus');
+  const feeds=[];
+  const from=(type,circuit,a,b,details,options)=>addRoute(type,typeof a==='string'?get(a):a,
+    typeof b==='string'?get(b):b,details,options?.points,options?.radius,circuit,options?.main);
+  const hw=(x,y,z)=>point(...cockpit([x,y,z]));
+  const bend=(a,b,waypoints)=>[get(a).point,...waypoints.map(p=>hw(...p)),get(b).point];
+  const main={main:true,radius:6.8};
+  function harness(a,b,slot=0){
+    const src=get(a).point,dst=typeof b==='string'?get(b).point:b.point;
+    if(Math.abs(src.z-dst.z)<900)return;
+    // Trechos longos dividem a mesma faixa do assoalho, em pistas paralelas.
+    const y=256+slot*7,x=-565-slot*9;
+    const travel=Math.sign(dst.z-src.z);
+    return [src,point(src.x,y+42,src.z),point(x,y,src.z+travel*180),
+      point(x,y,dst.z-travel*220),point(dst.x,y+45,dst.z),dst];
+  }
+
+  from('pw','charge','alternator','starter','Circuito original do Subaru.',main);
+  from('pw','charge','starter','f01','Proteção junto da bateria de partida.',main);
+  from('pw','charge','f01','k01','Alimentador protegido de recarga. K01 só fecha com permissão de motor e temperatura.',
+    {main:true,radius:8,points:harness('f01','k01')});
+  from('pw','charge','k01','charger','Contator → entrada positiva do Orion.',main);
+  from('pw','charge','charger','f02','Saída do Orion. Corrente e perfil a confirmar.',main);
+  from('pw','charge','f02','plus','Proteção do lado da bateria auxiliar.',main);
+
+  for(const [i,battery] of xrayNodes.get('bat').entries()){
+    const pos=battery.point;
+    const w=pos.x<0?-1:1;
+    // Os pares partem de lados distintos do topo de cada bloco.
+    const positive={...battery,point:pos.clone().add(point(58*w,47,-23))};
+    const negative={...battery,point:pos.clone().add(point(-58*w,47,-23))};
+    const id=11+i;
+    const fAnchor=positive.point.clone().add(point(w*24,27,-14));
+    const f=addNode('f'+id,`F${id} · bateria ${i+1}`,'fuse',cockpit(fAnchor.toArray()),
+      'Protege o positivo desta bateria. Valor e poder de interrupção a definir.');
+    from('pw','bank',positive,f,`Positivo individual da bateria ${i+1}.`,{main:true,radius:4.2});
+    const yp=449+i*13;
+    const laneZ=f.point.z+(i%2===0?-1:1)*(35+11*i);
+    const terminalPos=busPos.point.clone().add(point(-31+i*20,12,0));
+    from('pw','bank',f,{...busPos,point:terminalPos},'Conexão em paralelo. Cabos individuais equivalentes.',
+      {main:true,radius:4.2,points:[f.point,point(f.point.x,yp,laneZ),point(terminalPos.x,yp,laneZ),terminalPos]});
+    const yn=344-i*11;
+    const terminalNeg=busNeg.point.clone().add(point(-33+i*20,9,0));
+    from('ret','returns',negative,{...busNeg,point:terminalNeg},'Retorno individual com resistência equivalente aos demais.',
+      {main:true,radius:4.2,points:[negative.point,point(negative.point.x,yn,negative.point.z),point(terminalNeg.x,yn,negative.point.z),terminalNeg]});
+    const tag=label(`B0${i+1}`,34);
+    tag.position.copy(pos).add(point(0,95,0));
+    parts.add(tag);
+    batteryTags.push(tag);
+    const sensor=addNode('t'+i,`Temperatura · bateria ${i+1}`,'terminal',
+      cockpit(pos.clone().add(point(-20,54,34)).toArray()),'Sonda na carcaça. Falha de leitura bloqueia a recarga.');
+    from('sig','thermal',sensor,'thermal','Leitura independente da temperatura da bateria.');
+  }
+  from('ret','returns','minus','shunt','Lado bateria do shunt.',main);
+  from('ret','returns','shunt','shuntSystem','Medição líquida de carga e descarga.',main);
+  from('ret','returns','shuntSystem','returns','Lado sistema do shunt.',main);
+  from('ret','returns','returns','mass','Ligação de referência do sistema ao veículo.',main);
+  from('ret','returns','charger','returns','Negativo comum do Orion.',main);
+  from('ret','returns','starter','alternator','Retorno do circuito original de recarga.');
+
+  from('pw','loads','plus','f20','Alimentação geral das cargas pela auxiliar.',main);
+  from('pw','loads','f20','s20','Ramal principal protegido.',main);
+  from('pw','loads','s20','cutoff','Supervisão de descarga excessiva.',main);
+  from('pw','loads','cutoff','k20','Desligamento das cargas após a proteção.',main);
+  from('pw','loads','k20','auxbus','Quadro de distribuição da Harumi.',main);
+  for(const [index,[number,name,target,description]] of branches.entries()){
+    const fuse='f'+number;
+    from('pw','loads','auxbus',fuse,`Entrada do fusível F${number} no quadro.`);
+    from('pw','loads',fuse,target,description,{points:harness(fuse,target,index),radius:5.2,main:number===21||number===24});
+    feeds.push([name,target]);
+  }
+  for(const [a,b,details] of [
+    ['conv','opi','5 V regulados. Energia do Orange Pi por USB-C.'],
+    ['screenReg','tela','Alimentação da tela conforme a etiqueta.'],
+    ['hubpwr','hub','Alimentação do hub no ramal F23.'],
+    ['signalReg','pc817','Interfaces de sinais.'],
+    ['signalReg','shutdown','Supervisor na distribuição auxiliar.']
+  ])from('pw','loads',a,b,details);
+  for(const [id,count,prefix] of [['fan80',2,'fanReg'],['no',2,null],['cam',4,'dvr']]){
+    for(let i=0;i<count;i++){
+      const source=prefix||(i===0?'frontReg':'rearReg');
+      from('pw','loads',source,model(id,i),id==='cam'?'Alimentação conforme chicote do kit DVR.':'Ramal auxiliar regulado.');
+    }
+  }
+  for(const [name,id] of feeds){
+    from('ret','returns',id,'returns',`Retorno do ramal ${name}.`,
+      {points:harness(id,'returns',7),radius:3.8});
+  }
+  for(const id of ['opi','tela','hub','pc817','shutdown']){
+    const local={opi:'conv',tela:'screenReg',hub:'hubpwr',pc817:'signalReg',shutdown:'signalReg'}[id];
+    from('ret','returns',id,local,'Retorno do equipamento ao regulador do próprio ramal.');
+  }
+  from('ret','returns',model('no',0),'frontReg','Retorno local do nó dianteiro.');
+  from('ret','returns',model('no',1),'rearReg','Retorno local do nó traseiro.');
+  for(const fan of xrayNodes.get('fan80'))from('ret','returns',fan,'fanReg','Retorno da ventoinha ao próprio ramal de 5 V.');
+  for(const cam of xrayNodes.get('cam'))from('ret','returns',cam,'dvr','Retorno de alimentação no chicote de cada câmera.');
+
+  from('sig','control','engine','k01','Permissão com motor rodando e temperatura válida.');
+  from('sig','control','k01','dry','Habilitação após confirmar o contator.');
+  from('sig','control','dry','charger','Comando remoto por contato seco H–L.',main);
+  from('sig','control','thermal','dry','Falha térmica abre a habilitação remota.',main);
+  from('sig','control','thermal','k01','O comando bloqueia a recarga em falha.');
+  from('sig','control','cutoff','shutdown','Aviso de subtensão antes do corte.');
+  from('sig','control','shutdown','opi','Pedido de desligamento ordenado e confirmação.');
+  from('sig','control','shutdown','k20','Comando de abertura das cargas.');
+  from('sig','control','shuntSystem','shutdown','Leitura do monitor do banco para supervisão.');
+  for(const [id,details] of [
+    ['acc','Estado da chave. A energia da Harumi vem da bateria auxiliar.'],
+    ['reverse','Sinal da ré protegido; informa a Harumi.'],
+    ['light','Sinal de referência da iluminação.']
+  ])from('sig','control',id,'pc817',details);
+  from('sig','control','pc817','rele','Interface de estado e comando.');
+  from('sig','control','rele','amp','Habilitação do amplificador opcional.');
+
+  from('pw','thermal','plus','f30','Alimentação térmica própria protegida.',main);
+  from('pw','thermal','f30','thermal','Controle térmico independente da central.',main);
+  from('pw','thermal','thermal','fan','Comando e alimentação conforme exaustão selecionada.',main);
+  from('ret','thermal','thermal','returns','Retorno do circuito de supervisão.');
+  from('ret','thermal','fan','thermal','Retorno da ventilação suplementar.');
+  from('sig','thermal','airflow','thermal','Verificação da ventilação necessária à recarga.');
+  from('air','thermal','intake','fan','Entrada baixa e ventilação passiva do compartimento.',
+    {main:true,radius:15,points:bend('intake','fan',[[-220,345,-1978],[-180,430,-1990],[-98,465,-1990]])});
+  from('air','thermal','fan','outside','Exaustão para fora da cabine. Posição ilustrativa.',
+    {main:true,radius:17,points:bend('fan','outside',[[-45,479,-2012],[-38,502,-2057]])});
+
+  scaleXrayParts();
 }
 
 function buildParts(){
@@ -1021,20 +1250,16 @@ function buildParts(){
   const [front,rear]=xrayNodes.get('no');
   addRoute('usb',front,xrayNodes.get('hub')[0],'Nó dianteiro por USB');
   addRoute('rf',rear,front,'Comunicação ESP-NOW');
+  buildElectrical();
 
   const opi=xrayNodes.get('opi')[0], screen=xrayNodes.get('tela')[0];
   addRoute('usb',opi,screen,'HDMI 2 m (90°) + USB do touch, passando atrás do porta-luvas',
     [opi.point,point(-250,560,880),point(-150,720,940),point(-40,880,930),screen.point],6);
 
-  const conv=xrayNodes.get('conv')[0];
-  const fuse=reference('Caixa de fusíveis',[-600,500,1000]);
-  addRoute('pw',fuse,conv,'Derivador de 12 V e ACC sob o painel',
-    [fuse.point,point(300,430,1040),point(-100,430,1060),conv.point],5.5);
-
-  const iso=xrayNodes.get('iso')[0], stereo=reference('Rádio Pioneer (AUX)',[0,650,1110]);
-  addRoute('aud',iso,stereo,'Entrada AUX, se disponível no rádio');
-  addRoute('pw',reference('Alimentação da bateria principal',[-560,530,1530]),xrayNodes.get('amp')[0],
-    'Opção com amplificador: alimentação de 4 mm² prevista no projeto');
+  const iso=xrayNodes.get('iso')[0];
+  const radio=partObjs.find(w=>w.userData.part[0]==='pioneer');
+  const stereo=reference('Rádio Pioneer (AUX)',[0,651,1095],{wrapper:radio});
+  addRoute('aud',iso,stereo,'Entrada AUX, se disponível no rádio.');
 
   const [inlet]=xrayNodes.get('bocal'), [,outlet]=xrayNodes.get('fan80');
   const vent=reference('Saída de ar do passageiro',[640,800,1040]);
@@ -1051,7 +1276,9 @@ function buildParts(){
 
 function routeMatches(route){
   const visible=({wrapper})=>!wrapper||!hidden.has(wrapper.userData.part[2]);
-  return visible(route.from)&&visible(route.to)&&(wireType.value==='all'||route.type===wireType.value);
+  const circuit=wireCircuit.value;
+  const inCircuit=circuit==='all'||(circuit==='overview'?route.main:route.circuit===circuit);
+  return inCircuit&&visible(route.from)&&visible(route.to)&&(wireType.value==='all'||route.type===wireType.value);
 }
 function connectedRoute(route){
   const contains=({wrapper})=>{
@@ -1071,12 +1298,31 @@ function refreshWires(){
   wirePick.value=activeRoute?.id??'';
   wirePick.disabled=wireLayer.value==='parts'||!available.length;
   wireType.disabled=wireLayer.value==='parts';
-  wireSwatch.style.background=ROUTE_TYPES[wireType.value]?.[1]??'#b9c7c1';
+  circuitFrame.disabled=wireLayer.value==='parts'||!available.length;
+  wireSwatch.style.background=ROUTE_TYPES[wireType.value]?.[1]??
+    HarumiWiring.circuits[wireCircuit.value]?.color??'#b9c7c1';
+  const local=new Set();
   for(const route of routes){
     route.mesh.visible=routeMatches(route);
+    if(route.mesh.visible){
+      local.add(route.from.wrapper);
+      local.add(route.to.wrapper);
+    }
     const dimmed=activeRoute?route!==activeRoute:!connectedRoute(route);
-    route.mesh.material.opacity=dimmed?.10:(route===activeRoute?1:route.type==='air'?.47:.76);
+    route.mesh.material.opacity=dimmed?.10:(route===activeRoute?1:route.type==='air'?.62:.86);
     route.mesh.renderOrder=route===activeRoute?8:5;
+    if(route.sheath)route.sheath.material.opacity=dimmed?.08:.45;
+  }
+  const narrowed=wireCircuit.value!=='all'&&wireCircuit.value!=='overview';
+  const partsOn=wireLayer.value!=='wires';
+  const showOnlyCircuit=narrowed&&wireLayer.value==='both';
+  for(const wrapper of partObjs){
+    const group=wrapper.userData.part[2];
+    const batteryContext=wireCircuit.value==='thermal'&&wrapper.userData.part[0]==='bat';
+    wrapper.visible=partsOn&&!hidden.has(group)&&(!showOnlyCircuit||local.has(wrapper)||batteryContext);
+  }
+  for(const tag of batteryTags){
+    tag.visible=partsOn&&!hidden.has(G.vig)&&['bank','thermal','returns'].includes(wireCircuit.value);
   }
   endpoints.visible=Boolean(activeRoute);
   if(activeRoute){
@@ -1094,20 +1340,45 @@ function selectRoute(route){
   stopSpin();
   showRoute(activeRoute);
 }
-function frameRoute(route){
-  const bounds=new THREE.Box3().setFromPoints(route.points);
+function frameRoute(route){frameWires([route]);}
+function frameWires(selection){
+  if(!selection.length)return;
+  const bounds=new THREE.Box3().makeEmpty();
+  const equipment=new Set();
+  for(const route of selection){
+    for(const node of route.points)bounds.expandByPoint(node);
+    if(route.from.wrapper)equipment.add(route.from.wrapper);
+    if(route.to.wrapper)equipment.add(route.to.wrapper);
+  }
+  if(wireLayer.value!=='wires'){
+    for(const wrapper of equipment)bounds.union(new THREE.Box3().setFromObject(wrapper));
+  }
+  if(wireCircuit.value==='thermal'&&selection.length>1&&wireLayer.value!=='wires'){
+    for(const cell of xrayNodes.get('bat'))bounds.union(new THREE.Box3().setFromObject(cell.wrapper));
+  }
   const center=bounds.getCenter(new THREE.Vector3());
-  const compact=cam.aspect<1.12||innerHeight<630;
-  const distance=Math.max(425,bounds.getSize(new THREE.Vector3()).length()*(compact?2.65:2.14));
-  const direction=point(-.55,.78,1).normalize();
+  const width=bounds.getSize(new THREE.Vector3()).length();
+  const compact=innerWidth<1001||innerHeight<630;
+  const distance=Math.max(570,width*(compact?2.75:2.28));
+  const direction=(center.z<-1050?point(.76,.91,-1):point(-.55,.78,1)).normalize();
   const right=point(0,1,0).cross(direction).normalize();
   const up=direction.clone().cross(right);
-  // Reserva espaço para a ficha ao lado da rota ou abaixo dela.
-  center.addScaledVector(compact?up:right,-distance*(compact?.079:.13));
+  center.addScaledVector(compact?up:right,-distance*(compact?.102:.081));
+  if(!compact)center.addScaledVector(up,-distance*.025);
   const position=center.clone().addScaledVector(direction,distance);
+  stopSpin();
   flyTo(fit(position.toArray(),center.toArray()),center.toArray(),1050);
 }
-
+function selectCircuit(id,shouldFrame){
+  if(!Array.from(wireCircuit.options).some(option=>option.value===id))return;
+  wireCircuit.value=id;
+  wireType.value='all';
+  if(wireLayer.value==='parts'){wireLayer.value='both';lastX=-1;}
+  activeRoute=null;focusedPart=null;focusedGroup=null;clearSel();
+  applyFilter();
+  pickHint();
+  if(shouldFrame)frameWires(routes.filter(routeMatches));
+}
 
 // ===== bancada =====
 let bench=null;const benchLabels=[];
@@ -1226,7 +1497,6 @@ mBtns.car.onclick=()=>setMode('car');mBtns.xray.onclick=()=>setMode('xray');mBtn
 const hidden=new Set();
 function applyFilter(){
   if(focusedPart&&hidden.has(focusedPart.userData.part[2]))focusedPart=null;
-  partObjs.forEach(o=>o.visible=wireLayer.value!=='wires'&&!hidden.has(o.userData.part[2]));
   document.querySelectorAll('.hs').forEach(h=>h.style.visibility=hidden.has(h.dataset.g)?'hidden':'');
   refreshWires();
 }
@@ -1239,7 +1509,10 @@ const grpUl=document.getElementById('grp');const hsl=document.getElementById('hs
     b.innerHTML=`<span class="d"></span><span class="l">${g}</span>`;b.setAttribute('aria-label',`Ver ${g}`);b.onclick=()=>focusGroup(g);hsl.appendChild(b);hsEls.push([b,new THREE.Vector3(...cockpit(HS[g].a))]);}});
 function focusGroup(g){stopSpin();if(mode==='ban'){clearInspection();bench.visible=true;const first=bench.children.find(o=>o.userData.part&&o.userData.part[2]===g);
     if(first){const p=first.position;flyTo([p.x+500,900,p.z+1100],[p.x+300,0,p.z]);}showGroup(g);return;}
-  setMode('xray',true);focusedGroup=g;refreshWires();const h=HS[g];if(h)flyTo(cockpit(h.c),cockpit(h.a));showGroup(g);}
+  setMode('xray',true);
+  if(g===G.vig){selectCircuit('bank',true);return;}
+  selectCircuit('all',false);
+  focusedGroup=g;refreshWires();const h=HS[g];if(h)flyTo(cockpit(h.c),cockpit(h.a));showGroup(g);}
 const tmp=new THREE.Vector3();
 function updateHotspots(){const w=innerWidth,h=innerHeight;hsEls.forEach(([el,v])=>{tmp.copy(v).project(cam);
   if(tmp.z>1||Math.abs(tmp.x)>1.1||Math.abs(tmp.y)>1.1){el.style.opacity=0;el.style.pointerEvents='none';return;}
@@ -1248,7 +1521,15 @@ function updateHotspots(){const w=innerWidth,h=innerHeight;hsEls.forEach(([el,v]
 // ===== cartao de informacao =====
 const pick=document.getElementById('pick');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function pickHint(){pick.innerHTML=`<div class="hint">${mode==='ban'?'Selecione uma peça para girá-la de perto.':mode==='xray'?'Selecione uma peça ou ligação · Posições e trajetos aproximados':'Arraste para girar · Use a roda ou dois dedos para aproximar'}</div>`;}
+function pickHint(){
+  if(mode==='xray'&&HarumiWiring.circuits[wireCircuit.value]){
+    const item=HarumiWiring.circuits[wireCircuit.value];
+    const count=routes.filter(routeMatches).length;
+    const detail=wireCircuit.value==='bank'?' · 12 V / 60 Ah':'';
+    pick.innerHTML=`<div class="hint"><strong>${item.name}</strong> · ${count} ligações${detail}</div>`;
+    return;
+  }
+  pick.innerHTML=`<div class="hint">${mode==='ban'?'Selecione uma peça para girá-la de perto.':mode==='xray'?'Filtre por circuito e toque num cabo · Trajetos ilustrativos':'Arraste para girar · Use a roda ou dois dedos para aproximar'}</div>`;}
 function showPart(p){const [id,n,gr,d,est,,q,liga]=p;const col=GC[gr]||'#9aa8c0';
   const med=d.length?`${d.map(v=>String(v).replace('.',',')).join(' × ')} mm`:'';
   pick.innerHTML=`<div class="t">${esc(n)}${q>1?` <span style="color:var(--muted);font-weight:500">×${q}</span>`:''}</div>
@@ -1264,9 +1545,10 @@ function showPart(p){const [id,n,gr,d,est,,q,liga]=p;const col=GC[gr]||'#9aa8c0'
   }
   pick.querySelector('[data-inspect]')?.addEventListener('click',()=>inspectPart(p));}
 function showRoute(route){
+  const circuit=HarumiWiring.circuits[route.circuit].name;
   const connection=route.type==='rf'?'Comunicação sem fio':'Trajeto aproximado';
   pick.innerHTML=`<div class="route-endpoints">${esc(route.from.name)} → ${esc(route.to.name)}</div>
-    <div class="r"><span class="tag"><i style="background:${route.color}"></i>${route.category}</span><span class="tag">${connection}</span></div>
+    <div class="r"><span class="tag"><i style="background:${route.color}"></i>${circuit}</span><span class="tag">${connection}</span></div>
     ${route.details?`<div class="route-detail">${esc(route.details)}</div>`:''}
     <button type="button" class="btn" data-frame>Enquadrar ligação</button>`;
   pick.querySelector('[data-frame]').onclick=()=>frameRoute(route);
@@ -1307,13 +1589,16 @@ document.getElementById('vFront').onclick=()=>{stopSpin();if(inspection){frameIn
 document.getElementById('vSide').onclick=()=>{stopSpin();if(inspection){frameInspection([-1,.05,0]);return;}if(mode==='ban')setMode('car',true);flyTo(fit([-9200,1300,0],[0,600,0]),[0,600,0]);};
 document.getElementById('vTop').onclick=()=>{stopSpin();if(inspection){frameInspection([0,1,.01]);return;}const t=mode==='ban'?benchView.t:[0,500,0];flyTo([t[0],mode==='ban'?benchView.p[1]*1.6:12500,t[2]+10],t);};
 document.getElementById('vSpin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.currentTarget.setAttribute('aria-pressed',ctl.autoRotate);};
-document.getElementById('goCentral').onclick=()=>{stopSpin();setMode('xray',true);focusedGroup=G.central;refreshWires();flyTo([350,1800,-250],[-150,750,1000]);showGroup(G.central);};
+document.getElementById('goCentral').onclick=()=>{stopSpin();setMode('xray',true);selectCircuit('all',false);focusedGroup=G.central;refreshWires();flyTo([350,1800,-250],[-150,750,1000]);showGroup(G.central);};
 document.getElementById('goBench').onclick=()=>setMode('ban');
 wireLayer.onchange=()=>{
   activeRoute=null;focusedPart=null;focusedGroup=null;clearSel();lastX=-1;
   applyFilter();pickHint();
 };
+wireCircuit.onchange=()=>selectCircuit(wireCircuit.value,wireCircuit.value!=='overview'&&wireCircuit.value!=='all');
+circuitFrame.onclick=()=>frameWires(routes.filter(r=>routeMatches(r)&&connectedRoute(r)));
 wireType.onchange=()=>{
+  if(wireCircuit.value==='overview'&&wireType.value!=='all')wireCircuit.value='all';
   activeRoute=null;focusedPart=null;focusedGroup=null;clearSel();refreshWires();pickHint();
 };
 wirePick.onchange=()=>selectRoute(routes.find(route=>route.id===wirePick.value)||null);
@@ -1360,13 +1645,15 @@ addEventListener('resize',size);size();
 buildParts();setMode('car',true);applyXray(0);
 loadPrintedCase();
 {
-  const initial=new URLSearchParams(location.search).get('modo');
+  const params=new URLSearchParams(location.search);
+  const initial=params.get('modo');
   if(initial==='bancada')setMode('ban',true);
   if(initial==='raio-x')setMode('xray',true);
   const start=mode==='ban'?benchView:mode==='xray'?XRAY_HOME:HOME;
   cam.position.set(...fit(start.p,start.t));
   ctl.target.set(...start.t);
   ctl.update();
+  if(mode==='xray'&&params.has('circuito'))selectCircuit(params.get('circuito'),true);
 }
 let first=true;
 (function loop(){requestAnimationFrame(loop);

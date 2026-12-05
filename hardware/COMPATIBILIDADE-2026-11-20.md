@@ -1,5 +1,8 @@
 # Compatibilidade das peças (20/11/2026)
 
+> A alimentação da Harumi foi revisada em [Alimentação auxiliar](ALIMENTACAO-AUXILIAR.md). Use o novo desenho para dimensionar bateria, recarga, distribuição e proteções. Os itens de energia abaixo registram o plano anterior.
+
+
 Conferência das duas listas (`LISTA-DE-COMPRAS.md` e `LISTA-DE-COMPRAS-ECONOMICA.md`) contra o sistema real:
 Orange Pi 5 (RK3588S, 8 GB, NVMe), Ubuntu 26.04, rede do carro de ~11 a ~14,8 V com picos, Subaru 1993 (SSM1, sem OBD-II).
 

@@ -1,5 +1,8 @@
 # Lista de compras completa da Harumi OS (Subaru Impreza 1993)
 
+> A alimentação da Harumi foi revisada em [Alimentação auxiliar](ALIMENTACAO-AUXILIAR.md). Use o novo desenho para dimensionar bateria, recarga, distribuição e proteções. Os itens de energia abaixo registram o plano anterior.
+
+
 Preços da **Amazon Brasil em 20/11/2026** (pesquisados pela busca da própria Amazon; podem mudar). Links no formato
 `amazon.com.br/dp/CÓDIGO`. Peças pequenas de eletrônica costumam sair bem mais baratas em loja local ou no AliExpress.
 Itens marcados **[CONFERIR]** têm um detalhe a confirmar no anúncio antes de comprar.
