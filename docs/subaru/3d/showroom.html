@@ -2228,7 +2228,8 @@ function pickHint(){
       permanecem:'Continuam os cabos de alimentação, retornos, proteção, vídeo, áudio, USB e sensores locais.'
     };
     pick.innerHTML='<div class="hint can-hint"><strong>Proposta CAN</strong> · '+summary[canScope.value]+
-      ' <a href="bateria-auxiliar.html#can">Esquema e testes</a></div>';
+      ' <a href="bateria-auxiliar.html#can">Esquema e testes</a> · '+
+      '<a href="bateria-auxiliar.html#economia-can">Economia de cabos</a></div>';
     return;
   }
   if(mode==='xray'&&HarumiWiring.circuits[wireCircuit.value]){

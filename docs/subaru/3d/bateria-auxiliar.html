@@ -24,7 +24,9 @@ th{background:#dfeae2} @media print{body{background:white}main{max-width:none;pa
 <nav aria-label="Visualização da instalação">
 <a href="showroom.html?modo=raio-x&amp;circuito=bank">Pioneiro 90 Ah no Raio-X</a>
 <a href="showroom.html?modo=raio-x&amp;circuito=charge">Circuito de recarga no Raio-X</a>
-<a href="#can">Estudo do CAN</a>
+<a href="#can">Barramento CAN</a>
+<a href="#economia-can">Economia de cabos</a>
+<a href="showroom.html?modo=bancada&amp;bancada=chicote">Ver o chicote inteiro</a>
 </nav>
 </header>
 <p class="callout"><strong>Com o motor parado</strong>, a Pioneiro mantém o modo vigia e o contator K01 abre a alimentação do carregador no lado do Subaru. <strong>Com o motor rodando</strong>, o Orion pode recarregar a Pioneiro quando as condições de proteção forem atendidas. As cargas da Harumi recebem energia do circuito auxiliar em ambos os estados.</p>
@@ -81,4 +83,18 @@ Alimentação e retorno dos nós seguem pelos ramais auxiliares F25 e F26.</pre>
 <li><strong>Aceitação.</strong> Confirmar recepção nos dois sentidos, marcar leituras vencidas como indisponíveis e ensaiar par interrompido, nó desligado e motor ligado. Validar as proteções locais mesmo com o CAN fora de operação. O Raio-X representa o projeto de cabeamento. O protocolo de mensagens, o firmware dos nós e a integração da central ainda dependem de implementação e teste.</li>
 </ul>
 <p>O CAN auxiliar fica na rede de acessórios. A referência de diagnóstico do Impreza é o SSM1. A confirmação de conector e ECU faz parte da vistoria. <a href="https://github.com/Barkoski/harumi-auto-os/blob/main/docs/subaru/BASE-IMPREZA-1993-EJ18.md">Base técnica do Subaru</a></p>
+
+<h2 id="economia-can">Quais outros cabos o CAN pode poupar?</h2>
+<p class="callout">A próxima etapa pode liberar <strong>cerca de 7,54 m de percursos dedicados de sinal</strong> no 3D ao levar a telemetria e o aviso de subtensão ao nó traseiro. O valor é bruto. A economia instalada depende dos ramais locais, conectores, eventual referência de terra e medidas no Subaru.</p>
+<div class="table" tabindex="0" role="region" aria-label="Análise das ligações para o CAN"><table>
+<thead><tr><th scope="col">Ligação no Raio-X</th><th scope="col">Percurso no 3D</th><th scope="col">Proposta para o preparador</th></tr></thead>
+<tbody>
+<tr><td><a href="showroom.html?modo=raio-x&amp;ligacao=L-129">L-129 · Monitor do shunt</a></td><td>3,915 m</td><td>Ler tensão, corrente e estado de carga no nó traseiro. Se o monitor escolhido for compatível, usar VE.Direct com interface adequada. O cabo de potência do shunt permanece. <a href="https://www.victronenergy.com/media/pg/SmartShunt/en/technical-data.html">Ficha Victron SmartShunt</a></td></tr>
+<tr><td><a href="showroom.html?modo=raio-x&amp;ligacao=L-125">L-125 · Aviso de subtensão</a></td><td>3,626 m</td><td>Usar entrada protegida no nó traseiro e transmitir o aviso antecipado à central. O corte rígido local de K20 permanece independente.</td></tr>
+<tr><td><a href="showroom.html?modo=raio-x&amp;ligacao=L-128">L-128 · Comando de K20</a></td><td>3,703 m</td><td>Estudar depois de validar a sequência de desligamento, o comando local e a resposta à perda de comunicação. Manter a ligação vigente até esse ensaio.</td></tr>
+<tr><td>ACC, ré e iluminação</td><td>4,006 m somados</td><td>Avaliar só com um nó de entradas próximo às origens. Preservar o sinal direto de ré se o DVR ou a tela exigir.</td></tr>
+<tr><td>Potência, retornos, recarga, proteções e multimídia</td><td>Conforme cada ramal</td><td>Preservar os cabos da Pioneiro, fusíveis, SSM1, vídeo, áudio, alimentação dos nós, confirmação de motor ligado e intertravamentos.</td></tr>
+</tbody></table></div>
+<p>Na revisão atual, os trechos TWAI entre ESP32 e transceptor medem aproximadamente 10 cm na dianteira e 12 cm na traseira no modelo. O par CAN, incluindo a derivação para USB–CAN, mede cerca de 5,03 m no desenho. Use as medidas reais para compra, corte e montagem.</p>
+<p>L-125 e L-129 ainda aparecem como fios no Raio-X e no CSV. Antes da troca, validar a leitura do monitor escolhido, a sinalização de dados vencidos e a resposta da central ao perder o nó traseiro. Ensaiar se o corte local e o bloqueio da recarga atuam com o par CAN interrompido.</p>
 </main></body></html>
