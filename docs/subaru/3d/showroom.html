@@ -1667,6 +1667,7 @@ function syncBenchPicker(){
 }
 function selectBenchGroup(key,frame=true){
   if(key&&!benchSections.has(key))return;
+  setBenchContent('parts');
   clearInspection();
   clearSel();
   benchGroup.value=key;
