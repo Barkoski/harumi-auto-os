@@ -9,7 +9,7 @@ window.HarumiTech=(() => {
     fan80:['Noctua NF-A8 5V PWM','80 × 80 × 25 mm · conector de 4 vias · 5 V.','Duas unidades na caixa da central. Uma insufla e a outra extrai. Confirmar sentido no corpo e pinos GND, +5 V, tacômetro e PWM na ficha.', 'https://www.noctua.at/en/products/nf-a8-5v-pwm/specifications'],
     tela:['Tela do painel','Modelo renderizado de 13,3″ · tela Hamtysan de 10,1″ em avaliação.','Para a Hamtysan candidata, confirmar 1024 × 600, alimentação pela etiqueta, conectores, touch no Ubuntu e medidas com os plugues antes de imprimir o suporte.', 'https://www.mercadolivre.com.br/monitor-hamtysan-raspberry-pi-touchscreen-10-inch-hdmi/p/MLB2064640461'],
     conv:['Conversor automotivo da central','Entrada do banco de 12 V · saída regulada de 5 V.','O anúncio ou carcaça de 10 A não é dimensionamento do ramal. Verificar corrente contínua, proteção contra transientes, queda e teste térmico com a central.'],
-    plus:['Barramento positivo B+','Quatro entradas protegidas de bateria e saídas para recarga, cargas e térmico.','Selecionar corrente, bornes, capa e capacidade de suportar curto conforme o banco. Modelo dimensional de referência.'],
+    plus:['Barramento positivo B+','Positivo protegido da configuração selecionada e vias para recarga, cargas e térmico.','Selecionar corrente, bornes, capa e capacidade de suportar curto conforme o banco. Modelo dimensional de referência.'],
     minus:['Barramento negativo B−','Quatro retornos equivalentes e uma saída para o lado bateria do shunt.','Reservar o lado bateria para os retornos das quatro unidades.'],
     returns:['Barramento de retornos','Lado sistema do shunt · negativos das cargas, carregador e referência de massa.','Dimensionar retorno e ligação ao veículo antes de usar o chassi.'],
     shunt:['Shunt do banco','Bornes de potência BAT− e SYS−.','Confirmar corrente nominal, interface do monitor e instruções de ligação.'],
@@ -20,7 +20,7 @@ window.HarumiTech=(() => {
     s20:['Chave seccionadora DC','Seccionamento manual do quadro de cargas.','Selecionar tensão, capacidade de condução e seccionamento DC. A recarga e o térmico têm ramais independentes.'],
     cutoff:['Proteção de descarga','Supervisor de subtensão.','Representado como supervisor que mede a tensão e atua no comando de K20. Fechar proteção da derivação, interface e limiar sob carga.'],
     auxbus:['Quadro de distribuição auxiliar','F21–F29 alimentados pelo positivo pós-K20.','Selecionar quadro protegido de nove ou mais vias, conforme corrente, terminais, acesso e fixação.'],
-    thermal:['Supervisor térmico','Quatro sondas nas carcaças e verificação de fluxo.','Definir sensores, supervisão da falta de alimentação e lógica de bloqueio com a ficha Bikelete. Alimentação auxiliar própria por F30.'],
+    thermal:['Supervisor térmico','Leitura de temperatura nas carcaças e verificação de fluxo conforme configuração.','Definir sensores, supervisão da falta de alimentação e lógica de bloqueio conforme a ficha da bateria em uso. Alimentação auxiliar própria por F30.'],
     fan:['Exaustor do banco','Vazão e modelo dependem da emissão de gás, dos dutos e da vistoria.','Manter ventilação passiva baixa/alta para fora e separar o ar da cabine. Selecionar equipamento adequado para a posição e risco de hidrogênio.'],
     intake:['Entrada baixa do banco','Tomada de ar protegida.','Confirmar ponto externo, proteção contra água e caminho passivo.'],
     outside:['Saída alta do banco','Descarga externa com caminho livre.','Conferir passagem, posição de descarga e proteção contra água e retorno de gases.'],
@@ -77,7 +77,7 @@ window.HarumiTech=(() => {
     }
     if(has('charger'))return 'Borne de parafuso GND do Orion · dimensionar o retorno pela corrente e pelo percurso';
     if(has('alternator'))return 'Chicote original Subaru · dados a confirmar no veículo';
-    if(has('bat'))return 'Cobre automotivo flexível · bitola e terminal conforme lote e dimensionamento';
+    if(has('bat'))return 'Cobre automotivo flexível · bitola e terminal conforme bateria, corrente e trajeto';
     return 'Bitola e terminais a dimensionar no veículo';
   }
   function wire(route){
@@ -85,9 +85,18 @@ window.HarumiTech=(() => {
     if(route.type==='air')return references.air;
     const keys=[route.from.wrapper?.userData.part[0],route.to.wrapper?.userData.part[0]];
     if(route.circuit==='charge'&&keys.includes('alternator'))return 'Circuito original do Subaru. Identificar pela documentação e inspeção do veículo.';
+    if(keys.includes('bat')&&window.HarumiWiring?.single){
+      return 'Bateria auxiliar única. Dimensionar o cabo e a proteção pelo trecho, pela corrente e pelo curto presumido.';
+    }
     if(route.circuit==='returns'&&keys.includes('bat'))return references.bank;
     if(keys.includes('charger')&&route.type==='ret')return 'GND comum do Orion → lado sistema do shunt via barramento de retornos. Dimensionar para a corrente do carregador.';
     return references[route.circuit];
   }
-  return {items,get,connection,wire,orion,bikelete};
+  function battery(profile,id){
+    const detail=id==='freedom'
+      ? 'Estacionária de eletrólito líquido. Confirmar compatibilidade com o veículo, ventilação, garantia e perfil de carga com o fabricante.'
+      : 'Automotiva de partida (650 A CCA). Opção de orçamento para uso leve e eventual, condicionada ao fabricante. Para vigia frequente, avaliar bateria de serviço.';
+    return [profile.short,'12 V · '+profile.ah+' Ah (C20) · '+profile.dimensions.join(' × ')+' mm · '+profile.mass,detail,profile.source];
+  }
+  return {items,get,connection,wire,orion,bikelete,battery};
 })();

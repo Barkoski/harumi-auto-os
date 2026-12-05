@@ -1,13 +1,24 @@
 /* Coordenadas de referência do showroom em mm. A transformação para o carro
    com direção à direita é feita pela cena, após aplicar a convenção do desenho. */
 window.HarumiWiring=(() => {
+  const profiles={
+    freedom:{name:'Freedom DF2000 · 105 Ah (C20)',short:'Freedom DF2000',ah:105,dimensions:[330,172,240],
+      source:'https://www.freedomestacionaria.com.br/produtos',mass:'26 kg',caseModel:'batFreedom'},
+    pioneiro:{name:'Pioneiro F90CD · 90 Ah (C20)',short:'Pioneiro F90CD',ah:90,dimensions:[306,173,225],
+      source:'https://bateriaspioneiro.com.br/wp-content/uploads/2025/05/Baterias-Pioneiro-Simplificado.pdf#page=3',mass:'21,8 kg',caseModel:'batPioneiro'},
+    bikelete:{name:'4× Bikelete · 60 Ah nominais',short:'Bikelete',ah:60,dimensions:[151,99,103],caseModel:'bat'}
+  };
+  const param=new URLSearchParams(location.search).get('bateria');
+  const profileId=Object.hasOwn(profiles,param)?param:'freedom';
+  const profile=profiles[profileId];
+  const single=profileId!=='bikelete';
   const circuits={
     charge:{name:'Recarga e partida',color:'#f5a06e'},
-    bank:{name:'Banco de quatro baterias',color:'#ff7467'},
+    bank:{name:single?'Bateria auxiliar':'Banco de quatro baterias',color:'#ff7467'},
     loads:{name:'Ramais da Harumi',color:'#dfab63'},
     returns:{name:'Retornos e massa',color:'#a2b4c9'},
     control:{name:'Comando e proteções',color:'#cf9fe8'},
-    thermal:{name:'Ventilação das baterias',color:'#84dbc6'},
+    thermal:{name:single?'Ventilação da bateria':'Ventilação das baterias',color:'#84dbc6'},
     data:{name:'USB, vídeo e sensores',color:'#73a9ef'},
     audio:{name:'Áudio',color:'#78d0a1'},
     air:{name:'Ventilação da central',color:'#84dbc6'}
@@ -18,7 +29,7 @@ window.HarumiWiring=(() => {
     f01:['F01 · proteção da recarga','fuse',[-510,482,1705],'Próximo à bateria de partida.'],
     k01:['K01 · contator de recarga','relay',[-195,471,-1510],'Normalmente aberto. Entrada do carregador separada do Subaru com o motor parado.'],
     f02:['F02 · proteção de saída do Orion','fuse',[-89,457,-1790],'Proteção no lado do banco auxiliar.'],
-    plus:['B+ · barramento auxiliar','bus',[-231,430,-1745],'Une os quatro positivos protegidos e alimenta a recarga e as cargas.'],
+    plus:['B+ · barramento auxiliar','bus',single?[-133,430,-1745]:[-231,430,-1745],single?'Recebe o positivo da bateria por F11 e liga recarga e cargas.':'Une os quatro positivos protegidos e alimenta a recarga e as cargas.'],
     minus:['B− · barramento auxiliar','bus',[-225,378,-1850],'Os quatro retornos individuais chegam aqui.'],
     shunt:['Shunt · lado bateria','shunt',[-146,377,-1884],'Todos os retornos da Harumi passam pelo shunt.'],
     returns:['Barramento de retornos','bus',[-36,383,-1817],'Recebe os negativos dos ramais e do Orion.'],
@@ -57,5 +68,5 @@ window.HarumiWiring=(() => {
     [28,'Amplificador','amp','Ramal opcional se o Pioneer não atender à montagem.'],
     [29,'Interfaces e controle','signalReg','Sinais automotivos, interface e desligamento do Orange Pi.']
   ];
-  return {circuits,nodes,branches};
+  return {circuits,nodes,branches,profiles,profile,profileId,single};
 })();

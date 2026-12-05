@@ -30,7 +30,8 @@ li+li{margin-top:.48rem}
 </style></head>
 <body><main><header><h1>Fiação da Harumi</h1><p>Quatro Bikelete · 12 V / 60 Ah · recarga em movimento</p>
 <button type="button" onclick="window.print()">Imprimir esquema</button>
-<nav aria-label="Seções"><a href="showroom.html?modo=raio-x">Voltar ao Raio-X</a><a href="#carregador">Carregador</a><a href="#positivo">Esquema</a><a href="#retorno">Retorno</a><a href="#comando">Comando</a><a href="#ramais">Ramais</a><a href="#ventilacao">Ventilação</a><a href="#testes">Testes</a><a href="#fichas">Fichas dos componentes</a></nav></header>
+<nav aria-label="Seções"><a href="showroom.html?modo=raio-x&amp;bateria=bikelete">Voltar ao Raio-X</a><a href="#carregador">Carregador</a><a href="#positivo">Esquema</a><a href="#retorno">Retorno</a><a href="#comando">Comando</a><a href="#ramais">Ramais</a><a href="#ventilacao">Ventilação</a><a href="#testes">Testes</a><a href="#fichas">Fichas dos componentes</a></nav></header>
+<p class="flow">Este esquema é da configuração com quatro Bikelete. <a href="bateria-auxiliar.html">Comparar com uma bateria auxiliar de 90–105 Ah</a>.</p>
 <div class="bank" aria-label="Banco de baterias em paralelo">
   <div><strong>B01</strong><span>12 V / 15 Ah · F11</span></div>
   <div><strong>B02</strong><span>12 V / 15 Ah · F12</span></div>
@@ -160,7 +161,7 @@ B04− ─┘                                                  ├─ retorno de
 <tbody id="specRows"></tbody></table></div>
 <h3>Como preencher a lista de ligações</h3>
 <ol>
-<li>No <a href="showroom.html?modo=raio-x">Raio-X</a>, selecione o circuito e use <strong>Baixar ligações (CSV)</strong>. O ID de cada ligação corresponde ao cartão no modelo. Use Ver origem ou Ver destino para aproximar a peça. Os nomes entre colchetes identificam a função do terminal. Confira marcação, pino físico e revisão do aparelho.</li>
+<li>No <a href="showroom.html?modo=raio-x&amp;bateria=bikelete">Raio-X</a>, selecione o circuito e use <strong>Baixar ligações (CSV)</strong>. O ID de cada ligação corresponde ao cartão no modelo. Use Ver origem ou Ver destino para aproximar a peça. Os nomes entre colchetes identificam a função do terminal. Confira marcação, pino físico e revisão do aparelho.</li>
 <li>Marque no carro os pontos de fixação, passagem protegida e acesso de serviço. Meça a ida e a volta, incluindo curvas e folgas. Registre a rota, os conectores, a corrente contínua e o pico de cada carga.</li>
 <li>Para dois condutores de cobre com a mesma seção, estime a queda a 20 °C por ΔV ≈ 0,0175 × I × L ÷ S, em que L é a soma da ida e da volta em metros, I é a corrente em ampères e S é a seção em mm². Confirme a queda no equipamento sob carga e considere temperatura, feixes, contatos, fusíveis e retorno pelo chassi.</li>
 <li>Valide a seção tanto pela queda quanto pela capacidade térmica. O fusível deve proteger o menor condutor a jusante e ter poder de interrupção adequado. As medições fecham o valor de cada ramal no CSV.</li>

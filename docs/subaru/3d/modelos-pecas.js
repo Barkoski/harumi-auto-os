@@ -152,6 +152,17 @@ window.HarumiParts = (() => {
     });
   }
 
+  function serviceBattery(g,w,d,h,accent){
+    panel(g,w-4,h-26,d-4,2,0,2,5,'black');
+    panel(g,w,17,d,0,h-26,0,5,'polymer');
+    box(g,w*.72,18,1.5,w*.14,h*.56,d-1,accent);
+    box(g,w*.72,35,1.5,w*.14,h*.39,d-1,'white');
+    for(const [x,color] of [[25,'black'],[w-25,'red']]){
+      panel(g,25,2,27,x-12.5,h-9,10,2,color);
+      cylinder(g,8,7,x,h-3.5,24,'aluminum','y',false,10);
+    }
+    for(const x of [6,w-16])box(g,10,5,d*.5,x,h-24,d*.25,'steel');
+  }
   const models = {
     tela(g,w,d,h){
       panel(g,w,h,d*.24,0,0,d*.36,1.8,'black');
@@ -330,6 +341,8 @@ window.HarumiParts = (() => {
       cylinder(g,3.3,h*.24,w/2,h*.83,d/2,'aluminum');
       cylinder(g,4.4,3,w/2,1.5,d/2,'steel');
     },
+    batFreedom:(g,w,d,h)=>serviceBattery(g,w,d,h,'red'),
+    batPioneiro:(g,w,d,h)=>serviceBattery(g,w,d,h,'gold'),
     bat(g,w,d,h){
       panel(g,w,h-7,d,0,0,0,3,'black');
       panel(g,w,6,d,0,h-7,0,3,'polymer');

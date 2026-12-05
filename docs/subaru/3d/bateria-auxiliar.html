@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bateria auxiliar e chicote · Harumi Auto OS</title>
+<style>
+:root{font:16px/1.55 "Segoe UI",system-ui,sans-serif;color:#233731;background:#eef2ee}
+*{box-sizing:border-box}body{margin:0}main{max-width:1020px;margin:auto;padding:clamp(18px,5vw,56px)}
+h1,h2{line-height:1.12;letter-spacing:-.035em}h1{font-size:clamp(2.25rem,6vw,4rem);margin:.5rem 0}
+h2{font-size:1.65rem;margin:2rem 0 .65rem}p,li{max-width:82ch}a{color:#285744;text-underline-offset:3px}
+nav{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+nav a{border:1px solid #a9beb2;border-radius:6px;background:#f9fcf9;padding:.45rem .7rem}
+.callout,pre{padding:.8rem 1rem;background:#e1eae3;border-radius:8px;border-left:4px solid #769786}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}li+li{margin-top:.38rem}
+.table{overflow:auto}table{border-collapse:collapse;width:100%;min-width:620px;background:#fafcf9}
+td,th{padding:.6rem .75rem;border:1px solid #cad5ce;text-align:left;vertical-align:top}
+th{background:#dfeae2} @media print{body{background:white}main{max-width:none;padding:0} nav{display:none}tr,pre{break-inside:avoid}}
+</style>
+</head>
+<body><main><header>
+<h1>Bateria auxiliar do Subaru</h1>
+<p>Uma bateria de 12 V para a Harumi. A bateria de partida do Subaru permanece no circuito original e o DC-DC só deve carregar com o motor rodando.</p>
+<nav aria-label="Configurações no Raio-X">
+<a href="showroom.html?modo=raio-x&amp;bateria=freedom&amp;circuito=bank">Freedom 105 Ah no Raio-X</a>
+<a href="showroom.html?modo=raio-x&amp;bateria=pioneiro&amp;circuito=bank">Pioneiro 90 Ah no Raio-X</a>
+<a href="showroom.html?modo=raio-x&amp;bateria=bikelete&amp;circuito=bank">Quatro Bikelete no Raio-X</a>
+</nav>
+</header>
+<p class="callout"><strong>Opção modelada como principal.</strong> Uma bateria de serviço na faixa de 90–105 Ah em C20. A Freedom DF2000 é a referência dimensional do showroom. É uma bateria estacionária de eletrólito livre. Confirme com o fabricante a adequação à vibração, à posição de montagem e ao uso embarcado, além das condições de garantia, antes de adotá-la no carro.</p>
+
+<h2>Preço, capacidade e espaço</h2>
+<div class="table"><table>
+<thead><tr><th>Opção</th><th>Dados de catálogo</th><th>Preço público consultado</th></tr></thead>
+<tbody>
+<tr><td><strong>Pioneiro F90CD</strong><br>Automotiva de partida</td><td>12 V, 90 Ah em C20, 650 A de partida a frio, 306 × 173 × 225 mm, 21,8 kg. <a href="https://bateriaspioneiro.com.br/wp-content/uploads/2025/05/Baterias-Pioneiro-Simplificado.pdf#page=3">Catálogo Pioneiro</a></td><td>R$ 899,00 à vista ou R$ 854,05 no Pix na oferta com instalação em São Paulo. <a href="https://www.mdbateria.com.br/bateria/pioneiro-f90cd-90ah">MD Bateria</a></td></tr>
+<tr><td><strong>Freedom DF2000</strong><br>Estacionária</td><td>12 V, 105 Ah em C20, 115 Ah em C100, 330 × 172 × 240 mm, 26 kg na ficha oficial. <a href="https://www.freedomestacionaria.com.br/produtos">Catálogo Freedom</a></td><td>R$ 890,91 no Pix na oferta que apresenta opção sem sucata. Confirme a variante e o frete. <a href="https://www.bateriaautomotiva.com.br/bateria-estacionaria-freedom-df2000-105ah-115ah">Reis Baterias</a></td></tr>
+<tr><td><strong>Quatro Bikelete</strong><br>Ciclo profundo para bicicletas elétricas</td><td>12 V e 60 Ah nominais em paralelo. A ficha não indica regime de ensaio comparável ao C20 dos outros modelos. Quatro invólucros somam 302 × 198 × 103 mm em 2 × 2, antes das folgas. <a href="https://www.bikelete.com.br/produtos/kit-4-bateria-bikelete-12v-15ah-ciclo-profundo-bike-eletrica/">Ficha Bikelete</a></td><td>R$ 659,90 na loja Bikelete. <a href="https://www.bikelete.com.br/produtos/kit-4-bateria-bikelete-12v-15ah-ciclo-profundo-bike-eletrica/?entry_category_id=35321751&amp;entry_path=category">Oferta do kit</a></td></tr>
+</tbody></table></div>
+<p>Os preços consultados em 5 de dezembro de 2026 têm condições comerciais diferentes. Compare o total entregue em Londrina, incluindo eventual devolução de bateria usada, fixação, caixa, terminais e mão de obra. Nas ofertas encontradas, o kit Bikelete custava menos como produto. A bateria única reduz peças e conexões no chicote.</p>
+<p>Os 90 Ah da Pioneiro correspondem a cerca de 1.080 Wh nominais e os 105 Ah da Freedom, a 1.260 Wh. Esses números usam 12 V × Ah. A autonomia em vigia depende da carga real, da taxa de descarga, da temperatura, do envelhecimento e do limite de descarga aceitável para o modelo. Para ciclos frequentes, priorize ficha que declare desempenho em ciclagem e adequação à instalação embarcada. O CCA informa capacidade de partida a frio.</p>
+
+<h2>O que muda no chicote</h2>
+<pre aria-label="Topologia da bateria única">Bateria de partida (+) → F01 → K01 → Orion IN+
+Orion OUT+ → F02 → B+ auxiliar
+Bateria auxiliar (+) → F11 → B+ auxiliar
+B+ auxiliar → F20 → S20 → K20 → quadro F21–F29
+B+ auxiliar → F30 → supervisão térmica e ventilação
+Bateria auxiliar (−) → BAT− do shunt → SYS− → retornos das cargas e do Orion</pre>
+<p>Na bateria única, sai o barramento dos quatro negativos em paralelo. Os quatro porta-fusíveis do banco passam a um porta-fusível principal próximo do positivo. O barramento B+, a proteção da entrada e da saída do carregador, o shunt e as proteções dos ramais continuam. O Raio-X exibe cada configuração separadamente e o CSV segue a opção selecionada. A Pioneiro F90CD e a Freedom entram sempre uma por vez.</p>
+<ul>
+<li><strong>Recarga.</strong> Validar K01 e o remoto do Orion com sinal real de motor ligado. ACC é estado da chave. Ajustar o perfil à bateria instalada e limitar entrada e saída pela ficha e pela folga do alternador medido em marcha lenta. Para manutenção, isolar tanto a bateria auxiliar quanto a fonte de recarga e verificar ausência de tensão.</li>
+<li><strong>Proteção elétrica.</strong> Dimensionar F11 pelo cabo, pela corrente das cargas e da recarga e pela corrente de curto da bateria. Confirmar capacidade de interrupção em DC, terminais, torque e queda de tensão. Os 50 A do Orion são limite do equipamento. <a href="https://www.victronenergy.com/media/pg/Orion_XS_12-12-50A_DC-DC_battery_charger/en/installation.html">Manual de instalação Victron</a></li>
+<li><strong>Montagem.</strong> Medir vão com os bornes, terminais, dutos e alças. Pesar o lote e dimensionar suporte e ancoragem para vibração e impacto. Para bateria de eletrólito livre no porta-malas, validar posição em pé, contenção de vazamento, compartimento separado da cabine e ventilação baixa/alta ao exterior. Equipamentos capazes de gerar faísca ficam fora da zona de gases. Uma sonda na bateria única acompanha a temperatura, e falha de ventilação requerida bloqueia a recarga.</li>
+<li><strong>Uso em vigia.</strong> Medir a corrente com tela ligada, desligada e em modo vigia. Confirmar o corte independente de subtensão e a recuperação antes do uso. A bateria automotiva de partida é a alternativa de orçamento para ciclos leves e ocasionais, se a aplicação for aceita pelo fabricante.</li>
+</ul>
+<p>Para o orçamento do preparador, compare os dois conjuntos de bateria, bandeja, fixação e terminais. O esquema anterior continua disponível para quem já tem o kit. <a href="fiacao.html">Ficha do banco de quatro Bikelete</a></p>
+
+<h2 id="can">Estudo do CAN para reduzir cabos de sinal</h2>
+<p>Hoje os sensores já chegam aos ESP32-S3 por ramais locais. O nó dianteiro conversa por USB e o traseiro usa ESP-NOW. Trocar só essas duas ligações por CAN melhora a comunicação cabeada, mas adiciona cobre ao trecho hoje sem fio. A redução aparece se o mesmo par também substituir vários cabos longos de telemetria, por exemplo medições de bateria, temperatura e estado de módulos quando suas interfaces estiverem definidas. <a href="fiacao.html#ramais">Ramais atuais</a></p>
+<pre aria-label="Topologia proposta para dados CAN">[120 Ω · nó dianteiro] ═ CAN-H / CAN-L ═ [interface USB–CAN junto à Orange Pi] ═ [nó traseiro · 120 Ω]
+Alimentação e retorno dos nós seguem em ramais auxiliares protegidos.</pre>
+<ul>
+<li><strong>Ensaio proposto.</strong> CAN clássico a 250 kbit/s como ponto de partida. Um transceptor externo compatível com a lógica de 3,3 V em cada ESP32-S3 e uma interface USB–CAN reconhecida pelo SocketCAN no Linux. Usar par trançado automotivo em linha, derivações curtas e 120 Ω em cada extremidade física. Conferir a referência de terra conforme o transceptor e medir a comunicação em bancada e com o motor ligado. <a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/twai.html">Espressif TWAI</a>, <a href="https://www.ti.com/lit/an/slla270/slla270.pdf#page=7">Camada física TI</a>, <a href="https://www.kernel.org/doc/html/latest/networking/can.html">SocketCAN</a></li>
+<li><strong>Divisão do chicote.</strong> Alimentação, retornos, vídeo das quatro câmeras, HDMI, USB de toque e cabos locais de sensores têm seus caminhos próprios. O CAN auxiliar pode transportar dados lidos do carro por uma interface validada. A referência do Impreza 1993 é SSM1, com conector e ECU ainda a verificar no veículo. O barramento de acessórios fica separado da eletrônica original. <a href="https://github.com/Barkoski/harumi-auto-os/blob/main/docs/subaru/BASE-IMPREZA-1993-EJ18.md">Referência do Subaru</a></li>
+<li><strong>Falha de comunicação.</strong> Marcar leituras antigas como indisponíveis. Manter o bloqueio térmico da recarga e o corte por subtensão em hardware local. Antes de trocar o chicote, contar as vias de sinal que atravessam cada trecho e medir o consumo dos nós em vigia.</li>
+</ul>
+</main></body></html>
