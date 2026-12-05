@@ -39,8 +39,7 @@ window.HarumiHardware=(() => {
         flanges();
         box(w-15,7,d-6,-w/2+7.5,-h/2,-d/2+3,dark);
         box(w-24,3,19,-w/2+12,-3,-9.5,copper);
-        const names=key==='plus'?(HarumiWiring.single?['B01','RECARGA','CARGAS','TÉRMICO']:['B01','B02','B03','B04','RECARGA','CARGAS','TÉRMICO']):
-          key==='minus'?['B01','B02','B03','B04','BAT−']:
+        const names=key==='plus'?['B01','RECARGA','CARGAS','TÉRMICO']:
             ['SYS−','ORION','MASSA','TÉRMICO',...HarumiWiring.branches.map(([n])=>'F'+n)];
         const lanes=key==='returns'?2:1;
         const columns=Math.ceil(names.length/lanes);

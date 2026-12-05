@@ -85,18 +85,16 @@ window.HarumiTech=(() => {
     if(route.type==='air')return references.air;
     const keys=[route.from.wrapper?.userData.part[0],route.to.wrapper?.userData.part[0]];
     if(route.circuit==='charge'&&keys.includes('alternator'))return 'Circuito original do Subaru. Identificar pela documentação e inspeção do veículo.';
-    if(keys.includes('bat')&&window.HarumiWiring?.single){
+    if(keys.includes('bat')&&window.HarumiWiring?.battery){
       return 'Bateria auxiliar única. Dimensionar o cabo e a proteção pelo trecho, pela corrente e pelo curto presumido.';
     }
     if(route.circuit==='returns'&&keys.includes('bat'))return references.bank;
     if(keys.includes('charger')&&route.type==='ret')return 'GND comum do Orion → lado sistema do shunt via barramento de retornos. Dimensionar para a corrente do carregador.';
     return references[route.circuit];
   }
-  function battery(profile,id){
-    const detail=id==='freedom'
-      ? 'Estacionária de eletrólito líquido. Confirmar compatibilidade com o veículo, ventilação, garantia e perfil de carga com o fabricante.'
-      : 'Automotiva de partida (650 A CCA). Opção de orçamento para uso leve e eventual, condicionada ao fabricante. Para vigia frequente, avaliar bateria de serviço.';
-    return [profile.short,'12 V · '+profile.ah+' Ah (C20) · '+profile.dimensions.join(' × ')+' mm · '+profile.mass,detail,profile.source];
+  function battery(profile){
+    return [profile.name,'12 V · '+profile.ah+' Ah (C20) · '+profile.dimensions.join(' × ')+' mm · '+profile.mass,
+      'B01. Alimentação auxiliar dedicada. Bateria automotiva de partida com 650 A de CCA. Validar carga e limites de descarga para o modo vigia com a Pioneiro.',profile.source];
   }
   return {items,get,connection,wire,orion,bikelete,battery};
 })();
