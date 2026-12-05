@@ -26,11 +26,11 @@ li+li{margin-top:.48rem}
 .flow p{margin:.2rem 0}
 @media(max-width:630px){.bank{grid-template-columns:1fr 1fr}th,td{padding:.55rem}table{min-width:610px}}
 @media print{body{background:white} main{max-width:none;padding:0} nav,button{display:none}article{border:0;padding:0}
-  h2{break-after:avoid} tr,.flow{break-inside:avoid}pre{font-size:8.6pt;white-space:pre-wrap} a{color:inherit}}
+  h2,h3{break-after:avoid} li,tr,.flow{break-inside:avoid}pre{font-size:8.6pt;white-space:pre-wrap;break-inside:avoid} a{color:inherit}}
 </style></head>
 <body><main><header><h1>Fiação da Harumi</h1><p>Quatro Bikelete · 12 V / 60 Ah · recarga em movimento</p>
 <button type="button" onclick="window.print()">Imprimir esquema</button>
-<nav aria-label="Seções"><a href="showroom.html?modo=raio-x">Voltar ao Raio-X</a><a href="#carregador">Carregador</a><a href="#positivo">Esquema</a><a href="#retorno">Retorno</a><a href="#comando">Comando</a><a href="#ramais">Ramais</a><a href="#ventilacao">Ventilação</a><a href="#testes">Testes</a></nav></header>
+<nav aria-label="Seções"><a href="showroom.html?modo=raio-x">Voltar ao Raio-X</a><a href="#carregador">Carregador</a><a href="#positivo">Esquema</a><a href="#retorno">Retorno</a><a href="#comando">Comando</a><a href="#ramais">Ramais</a><a href="#ventilacao">Ventilação</a><a href="#testes">Testes</a><a href="#fichas">Fichas dos componentes</a></nav></header>
 <div class="bank" aria-label="Banco de baterias em paralelo">
   <div><strong>B01</strong><span>12 V / 15 Ah · F11</span></div>
   <div><strong>B02</strong><span>12 V / 15 Ah · F12</span></div>
@@ -45,7 +45,7 @@ li+li{margin-top:.48rem}
 <p><strong>Escolha proposta:</strong> Victron Orion XS <strong>12/12-50A</strong>, não isolado. Aceita configuração para chumbo-ácido e permite limitar entrada e saída, cada uma entre <strong>1 e 50 A</strong>. Os 50 A são o máximo do aparelho. A corrente de trabalho do banco fica pendente até a Bikelete confirmar o limite por unidade, o fabricante confirmar o paralelo e o instalador medir a folga do alternador em marcha lenta com as cargas do Subaru ligadas. Medir a corrente em cada bateria durante o primeiro ensaio independe de configurar um limite total. <a href="https://www.victronenergy.nl/media/pg/Orion_XS_12-12-50A_DC-DC_battery_charger/en/technical-data.html">Especificações oficiais</a></p>
 <ul>
 <li><a href="https://www.mercadolivre.com.br/carregador-victron-orion-xs-1212-50a-non-isolated-dc-dc/p/MLB66544835">Anúncio de compra no Mercado Livre</a></li>
-<li>Pedir à Bikelete, para o modelo do lote, tensão de absorção, tensão de flutuação, corrente máxima por unidade, faixa de temperatura de carga, compensação térmica, autorização de quatro em paralelo e modo de instalação/ventilação. A descrição pública confirma chumbo-ácido, 12 V, 15 Ah e ciclo profundo. <a href="https://www.bikelete.com/produto/bateria-12v-15ah-ciclo-profundo-bikelete-bicicleta-eletrica">Ficha comercial Bikelete</a></li>
+<li>Pedir à Bikelete, para o modelo do lote, tensão de absorção, tensão de flutuação, corrente máxima por unidade, faixa de temperatura de carga, compensação térmica, autorização de quatro em paralelo e modo de instalação/ventilação. A descrição pública confirma chumbo-ácido, 12 V, 15 Ah e ciclo profundo. <a href="https://www.bikelete.com/produto/kit-4-bateria-bikelete-12v-15ah-ciclo-profundo-bike-eletrica">Ficha comercial Bikelete</a></li>
 </ul>
 <h2 id="positivo">Esquema do positivo</h2>
 <pre><code class="language-text">COFRE DO MOTOR                              PORTA-MALAS · PAINEL ELÉTRICO SEPARADO
@@ -148,11 +148,24 @@ B04− ─┘                                                  ├─ retorno de
 <h2 id="ventilacao">Ventilação e refrigeração do banco</h2>
 <ul>
 <li><strong>Compartimento próprio, separado da eletrônica, no porta-malas</strong>, com entrada baixa e saída alta para o exterior. Prever dutos protegidos de água, salpico, poeira e gases do escapamento. O caminho alto deve evitar bolsões de gás, inclusive com o carro inclinado. A caixa da central tem seu próprio fluxo de ar. O ar das baterias não é recirculado pela cabine nem compartilhado com o ar-condicionado.</li>
-<li>Quatro baterias em arranjo <strong>2 × 2</strong> ocupam <strong>302 × 198 × 103 mm</strong> no limite dos invólucros, antes de folgas, terminais, travessas e dutos. O anúncio do kit informa cerca de <strong>4,3 kg por unidade</strong>, ou <strong>17,2 kg</strong> de baterias. Pese o lote e dimensione estrutura e ancoragens no veículo. Use bandeja resistente ao eletrólito, contenção em todas as direções e proteção contra impacto de carga.</li>
+<li>Quatro baterias em arranjo <strong>2 × 2</strong> ocupam <strong>302 × 198 × 103 mm</strong> no limite dos invólucros, antes de folgas, terminais, travessas e dutos. A ficha Bikelete do kit PN100400 informa cerca de <strong>3,6 kg por unidade</strong> (14,4 kg para quatro). O anúncio salvo indicava cerca de 4,3 kg por unidade (17,2 kg para quatro). Pese o lote e dimensione estrutura e ancoragens no veículo. Use bandeja resistente ao eletrólito, contenção em todas as direções e proteção contra impacto de carga.</li>
 <li><strong>Ventilação forçada suplementar.</strong> Use exaustão projetada para o compartimento, com equipamento apropriado ao risco de hidrogênio e seu motor, conexões, relés, fusíveis e carregador fora do fluxo que pode conter gás, salvo equipamento especificamente adequado a essa atmosfera. Ventoinha comum de PC fica reservada ao circuito da eletrônica. A abertura passiva deve permanecer funcional com a exaustão desligada.</li>
 <li><strong>Supervisão.</strong> Meça a temperatura na carcaça de cada unidade e use a leitura mais alta para proteção. Sensor do ar ajuda a diagnosticar saturação. A ventilação inicia antes do limite da bateria e pode continuar após parar de carregar. Calor excessivo, falha de sensor ou perda do fluxo exigido bloqueiam a recarga. Confirme a faixa e a compensação com a Bikelete; verifique se a solução de medição escolhida fornece a temperatura real ao carregador quando exigida pelo perfil.</li>
 <li>A vazão e a seção dos dutos dependem da emissão de gás informada pelo fabricante e da resistência do trajeto. Dimensione a ventilação antes de montar dentro do veículo. Use a exaustão para retirar calor, e a proteção elétrica para impedir que a bateria continue carregando fora da faixa. <a href="https://www.enersys.com/496bb2/globalassets/documents/product-documentation/hawker/zema-rail/apac/emea-en-om-zr-cl-1024.pdf#page=12">Exemplo de orientação do fabricante de baterias sobre ventilação e fontes de ignição</a></li>
 </ul>
+<h2 id="fichas">Fichas dos componentes</h2>
+<p>As fichas indicam o modelo comercial, as dimensões disponíveis e os pontos de ligação. Peças sem referência comercial fechada têm envelope ilustrativo. As posições do Raio-X servem para planejar o arranjo e precisam de conferência no Subaru com direção à direita.</p>
+<div class="table-scroll"><table>
+<thead><tr><th scope="col">Peça</th><th scope="col">Especificação disponível</th><th scope="col">Conferência para montagem</th></tr></thead>
+<tbody id="specRows"></tbody></table></div>
+<h3>Como preencher a lista de ligações</h3>
+<ol>
+<li>No <a href="showroom.html?modo=raio-x">Raio-X</a>, selecione o circuito e use <strong>Baixar ligações (CSV)</strong>. O ID de cada ligação corresponde ao cartão no modelo. Use Ver origem ou Ver destino para aproximar a peça. Os nomes entre colchetes identificam a função do terminal. Confira marcação, pino físico e revisão do aparelho.</li>
+<li>Marque no carro os pontos de fixação, passagem protegida e acesso de serviço. Meça a ida e a volta, incluindo curvas e folgas. Registre a rota, os conectores, a corrente contínua e o pico de cada carga.</li>
+<li>Para dois condutores de cobre com a mesma seção, estime a queda a 20 °C por ΔV ≈ 0,0175 × I × L ÷ S, em que L é a soma da ida e da volta em metros, I é a corrente em ampères e S é a seção em mm². Confirme a queda no equipamento sob carga e considere temperatura, feixes, contatos, fusíveis e retorno pelo chassi.</li>
+<li>Valide a seção tanto pela queda quanto pela capacidade térmica. O fusível deve proteger o menor condutor a jusante e ter poder de interrupção adequado. As medições fecham o valor de cada ramal no CSV.</li>
+<li>Antes de energizar, identifique as baterias e os dois lados do shunt, confirme polaridade e continuidade e teste em bancada o bloqueio da recarga por motor parado, falha de sonda e perda de fluxo.</li>
+</ol>
 <h2 id="testes">Cabos, fusíveis e aceitação</h2>
 <p>A tabela Victron recomenda proteção de <strong>60–70 A</strong> para a alimentação externa do Orion XS 50 A, com mínimo indicado de <strong>16 mm² ou 6 AWG para trecho inferior a 5 m</strong>, e <strong>4 AWG para 5–10 m</strong>. Essa é a referência do <strong>chicote do carregador</strong>. Ela não dimensiona os fusíveis das Bikelete nem autoriza carga de 50 A. Confirme com o instalador a proteção no lado auxiliar, a seção real pela rota, a capacidade de interrupção e o aterramento. <a href="https://www.victronenergy.com/media/pg/Orion_XS_12-12-50A_DC-DC_battery_charger/en/installation.html">Tabela oficial de cabos e fusíveis, §3.3</a></p>
 <p>Para F11–F14 e F20–F30, meça corrente de partida do periférico e corrente sustentada, selecione cabo automotivo pela capacidade térmica e queda de tensão no percurso completo e escolha fusível que proteja o menor condutor e o equipamento. Fiação de 5 V precisa de especial atenção à queda de tensão. Use proteção mecânica onde o chicote passa por chapa e verifique passagem longe de calor, abrasão, partes móveis e trajetos de airbag. Passe pelo lado esquerdo do passageiro quando o trajeto real permitir.</p>
@@ -195,4 +208,21 @@ B04− ─┘                                                  ├─ retorno de
 </tbody>
 </table></div>
 <p><strong>Ordem prática:</strong> conferir ficha e espaço, medir o consumo, validar o carregador e os controles em bancada e, então, fechar bitolas, valores dos fusíveis e posição de fixação no carro. A referência preliminar de 50% do banco corresponde a 360 Wh, o que daria 14,4 h a 25 W ou 9 h a 40 W. Esses valores são cenários, pois a energia efetivamente disponível depende da temperatura, da corrente e do corte.</p>
-</article></main></body></html>
+</article></main><script src="ficha-eletrica.js"></script>
+<script>
+const table=document.getElementById('specRows');
+const fuse=HarumiTech.get('f01');
+const rows=[...Object.values(HarumiTech.items),
+  ['F01, F02, F11–F14, F20, F21–F29 e F30',fuse[1],fuse[2]]];
+for(const [name,rating,note,source] of rows){
+  const row=table.insertRow();
+  for(const value of [name,rating,note])row.insertCell().textContent=value;
+  if(source){
+    const link=document.createElement('a');
+    link.href=source;
+    link.textContent='Ficha de referência';
+    row.lastElementChild.append(document.createElement('br'),link);
+  }
+}
+</script>
+</body></html>

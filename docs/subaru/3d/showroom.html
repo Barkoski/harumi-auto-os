@@ -205,6 +205,12 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
   .xray-tools { gap:5px 9px; padding:7px 10px; }
   .xray-tools select { padding:5px; }
 }
+.wire-footer { flex-wrap:wrap; }
+.tech-spec { margin:.35rem 0; line-height:1.4; }
+.pick-actions { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.45rem; }
+@media (max-width:760px), (max-height:630px) {
+  body[data-mode=xray] .pick { max-height:29dvh; overflow:auto; overscroll-behavior:contain; }
+}
 .circuit-panel { display:grid; grid-column:1/-1; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:7px; }
 .circuit-panel select { font-size:14px; font-weight:650; background:#32413c; }
 .circuit-panel .btn { min-height:30px; padding:4px 7px; font-size:12px; }
@@ -287,6 +293,7 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
           <div class="wire-footer">
             <label class="part-scale"><input type="checkbox" id="big"> Ampliar peças 4×</label>
             <a href="fiacao.html">Esquema elétrico</a>
+            <button class="btn" id="wireExport" type="button">Baixar ligações (CSV)</button>
           </div>
         </div>
         <div class="card pick" id="pick" aria-live="polite"></div>
@@ -307,6 +314,8 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
 <script src="modelos-pecas.js"></script>
 <script src="fiacao-eletrica.js"></script>
+<script src="hardware-eletrico.js"></script>
+<script src="ficha-eletrica.js"></script>
 <script>
 if(!window.THREE){document.getElementById('load').textContent='Sem internet: o three.js não carregou.';throw new Error('three');}
 // ===== primitivas da carroceria =====
@@ -351,7 +360,7 @@ const P=[
   [[-555,330,-1890],[-380,330,-1890],[-555,330,-1766],[-380,330,-1766]]],
  ["charger","Victron Orion XS 12/12-50 A",G.vig,[123.1,40,137.3],false,1,"somente com motor ligado; limite de corrente conforme a Bikelete e o alternador",[[-139,390,-1725]]],
  ["cutoff","Proteção contra descarga",G.vig,[70,40,25],true,1,"bateria auxiliar → distribuição; corte após desligamento da central",[[-184,355,-1610]]],
- ["auxbus","Distribuição protegida da Harumi",G.vig,[52,35,20],true,1,"ramais da Harumi com proteção; dimensionar conforme cada carga",[[-100,355,-1580]]],
+ ["auxbus","Distribuição protegida da Harumi",G.vig,[226,54,24],true,1,"ramais da Harumi com proteção; dimensionar conforme cada carga",[[-238,350,-1584]]],
  ["dvr","DVR do kit 360",G.s360,[120,90,25],true,1,"4 câmeras → RCA → captura",[[-300,260,150]]],
  ["cam","Câmera do kit 360",G.s360,[30,30,25],true,4,"DVR",[[-15,600,2160],[-895,890,1150],[865,890,1150],[-15,640,-2215]]],
  ["us","Ultrassom JSN-SR04T (sonda + placa)",G.s360,[101,28.5,22],false,12,"nó do para-choque",
@@ -862,7 +871,6 @@ const CONNECTIONS = [
   ['hub','opi','usb','USB 3.0 curto'], ['modem','hub','usb'], ['bt','hub','usb'],
   ['ftdi','hub','usb'], ['cap','hub','usb'], ['gps','hub','usb'], ['mic','hub','usb'],
   ['dash','hub','usb','Câmera frontal opcional'],
-  ['cutoff','auxbus','pw','Protege a bateria auxiliar contra descarga excessiva.'],
   ['opi','iso','aud','Saída P2'], ['iso','amp','aud','Opção se o Pioneer não tiver AUX'],
   ['amp','falante','aud','Opção com amplificador de quatro canais'],
   ['cam','dvr','vid'], ['dvr','cap','vid','Vídeo composto por RCA'],
@@ -976,6 +984,7 @@ function addRoute(type,from,to,details='',waypoints=null,radius=4.7,circuit,main
   circuit=circuit||({aud:'audio',air:'air'})[type]||'data';
   main=main??(['opi','tela','dvr','lidar','bocal'].some(id=>from.wrapper?.userData.part[0]===id||to.wrapper?.userData.part[0]===id));
   if(from.point.distanceToSquared(to.point)<1)return;
+  if(type!=='air')radius=Math.min(radius,main?4.8:3.1);
   const [category,baseColor]=ROUTE_TYPES[type];
   const color=type==='pw'?HarumiWiring.circuits[circuit].color:baseColor;
   const points=waypoints||routePath(from,to,type,routes.length%4);
@@ -1027,74 +1036,76 @@ for(let i=0;i<2;i++){
 function buildElectrical(){
   const {nodes:specs,branches}=HarumiWiring;
   const hardware=new Map();
-  const sizeByKind={fuse:[62,30,32],relay:[63,41,47],bus:[100,19,40],terminal:[27,17,24],
-    source:[151,84,134],battery:[154,142,111],module:[76,32,50],fan:[70,35,56],duct:[56,32,32]};
-
-  function shape(kind){
-    const group=new THREE.Group();
-    const [w,h,d]=sizeByKind[kind];
-    const metals={metalness:.52,roughness:.42};
-    const shell={roughness:.66};
-    const x=-w/2,y=-h/2,z=-d/2;
-    if(kind==='duct'){
-      B(group,w,h,d,x,y,z,0x596c67,shell);
-      for(let i=0;i<4;i++)B(group,w-12,2,2,x+6,y+5+i*6,z+d,0xb4d8c9,metals);
-    }else if(kind==='source'){
-      CY(group,Math.min(h,d)*.45,w*.74,'x',0,0,0,0x778688,metals,18);
-      CY(group,h*.26,15,'x',x+12,0,0,0x333b3a,metals,18);
-      for(let i=0;i<3;i++)CY(group,h*.29+i*3,5,'x',x+11+i*4,0,0,0xadbaba,metals,18);
-    }else if(kind==='fan'){
-      B(group,w,h,d,x,y,z,0x435d5e,shell);
-      CY(group,d*.39,2,'y',0,h/2+.6,0,0x263432,shell,22);
-      for(let i=0;i<6;i++){
-        const blade=B(group,7,2,d*.27,-3.5,h/2+2,-4,0xb6cac6,metals);
-        blade.rotation.y=i*Math.PI/3;
-        blade.position.x=Math.sin(i*Math.PI/3)*8;
-        blade.position.z=Math.cos(i*Math.PI/3)*8;
-      }
-      CY(group,d*.12,4,'y',0,h/2+3,0,0x697b75,metals,16);
-    }else{
-      B(group,w,h*.82,d,x,y,z,kind==='fuse'?0x3f4745:0x435253,shell);
-      B(group,w-5,h*.12,d-4,x+2.5,y+h*.83,z+2,kind==='fuse'?0xde7458:0x839c9c,metals);
-      const terminals=kind==='bus'?5:2;
-      for(let i=0;i<terminals;i++){
-        const t=x+(i+1)*w/(terminals+1);
-        CY(group,kind==='bus'?4.5:4,h*.22,'y',t,y+h*.98,0,0xb5aea2,metals,12);
-      }
-      if(kind==='battery'){
-        B(group,w*.7,h*.30,2,x+w*.15,y+h*.2,z-1,0xd0c8b1,shell);
-        B(group,9,6,11,x+w*.25-4,y+h*.96,z+d*.63,0xcd654f,shell);
-      }
-    }
-    return group;
-  }
-
   function addNode(key,name,kind,xyz,description){
-    const [w,h,d]=sizeByKind[kind];
+    const [w,h,d]=HarumiHardware.sizes[kind];
     const anchor=point(...cockpit(xyz));
     const part=[key,name,G.vig,[w,d,h],true,null,1,description];
     const wrapper=new THREE.Group();
     Object.assign(wrapper.userData,{part,wrap:true,anchor,localCenter:point(0,0,0),wiringNode:true});
-    setPartModel(wrapper,shape(kind));
+    const {group,pins}=HarumiHardware.make(key,kind,{B,CY,THREE});
+    setPartModel(wrapper,group);
     parts.add(wrapper);
     partObjs.push(wrapper);
-    const terminal={point:anchor,name,wrapper};
+    const terminal={key,point:anchor,name,wrapper,pins};
     hardware.set(key,terminal);
     return terminal;
   }
 
   for(const [key,spec] of Object.entries(specs))addNode(key,...spec);
+  const monitor=hardware.get('shunt');
+  hardware.set('shuntSystem',{...monitor,key:'shuntSystem',name:'Shunt · lado sistema'});
+  for(const key of ['auxbus','charger']){
+    const item=xrayNodes.get(key)[0];
+    item.pins=key==='charger'
+      ? {'IN+':[-23,-58,16],GND:[0,-58,16],'OUT+':[23,-58,16],H:[-45,-56,16],L:[-38,-56,16]}
+      : {'ENTRADA':[-69,7,1],...Object.fromEntries(branches.map(([n],i)=>['BARRA F'+n,[(4-i)*24,4,-15]]))};
+  }
   for(const [number,name] of branches){
-    const column=(number-21)%3,row=Math.floor((number-21)/3);
-    addNode('f'+number,`F${number} · ${name}`,'fuse',[-51+column*74,453+row*38,-1669],
-      'Proteção individual no quadro de distribuição. Corrente e bitola a validar.');
+    const slot=number-21;
+    addNode('f'+number,'F'+number+' · '+name,'blade',[-221+slot*24,374,-1557],
+      'Cavidade do quadro. Tipo e corrente do fusível a validar.');
   }
   const model=(id,i=0)=>xrayNodes.get(id)[i];
   const get=key=>hardware.get(key)||model(key);
   const busPos=get('plus'),busNeg=get('minus');
   const feeds=[];
-  const from=(type,circuit,a,b,details,options)=>addRoute(type,typeof a==='string'?get(a):a,
-    typeof b==='string'?get(b):b,details,options?.points,options?.radius,circuit,options?.main);
+  function port(endpoint,name){
+    if(!name)return endpoint;
+    const coords=endpoint.pins?.[name];
+    return {...endpoint,terminal:name,point:coords?endpoint.point.clone().add(point(...coords)):endpoint.point};
+  }
+  function terminalName(item,other,type,sending){
+    const {key}=item;
+    if(type==='air')return null;
+    if(key==='charger')return type==='ret'?'GND':sending?'OUT+':'IN+';
+    if(key==='plus')return {f02:'RECARGA',f20:'CARGAS',f30:'TÉRMICO'}[other.key];
+    if(key==='minus'||key==='shunt')return 'BAT−';
+    if(key==='shuntSystem')return type==='sig'?'MONITOR':'SYS−';
+    if(key==='returns'){
+      const branch=branches.find(([,,target])=>target===other.key);
+      return {shuntSystem:'SYS−',charger:'ORION',mass:'MASSA',thermal:'TÉRMICO'}[other.key]
+        || (branch?'F'+branch[0]:null);
+    }
+    if(key==='auxbus')return sending?'BARRA '+other.key.toUpperCase():'ENTRADA';
+    if(key==='thermal')return type==='ret'?'GND':other.key==='f30'?'12 V':/^t[0-3]$/.test(other.key)?'SONDAS':other.key==='fan'?'EXAUSTOR':'INTERTRAVA';
+    if(key==='fan')return type==='ret'?'−':'+';
+    if(key==='alternator')return type==='ret'?'CARCAÇA':'B+';
+    if(key==='starter')return type==='ret'?'−':'+';
+    if(key==='dry')return 'BOBINA';
+    if(type==='sig'&&item.pins?.COMANDO)return 'COMANDO';
+    if(item.pins?.ENTRADA)return sending?'SAÍDA':'ENTRADA';
+    if(item.pins?.SONDA)return 'SONDA';
+    if(item.pins?.['IN+'])return type==='ret'?'GND':sending?'OUT+':'IN+';
+    return item.pins?.PONTO?'PONTO':null;
+  }
+  function from(type,circuit,a,b,details,options){
+    const src=typeof a==='string'?get(a):a,dst=typeof b==='string'?get(b):b;
+    const input=src.terminal?src:port(src,terminalName(src,dst,type,true));
+    const output=dst.terminal?dst:port(dst,terminalName(dst,src,type,false));
+    const path=options?.points;
+    return addRoute(type,input,output,details,path?[input.point,...path.slice(1,-1),output.point]:null,
+      options?.radius,circuit,options?.main);
+  }
   const hw=(x,y,z)=>point(...cockpit([x,y,z]));
   const bend=(a,b,waypoints)=>[get(a).point,...waypoints.map(p=>hw(...p)),get(b).point];
   const main={main:true,radius:6.8};
@@ -1118,34 +1129,35 @@ function buildElectrical(){
 
   for(const [i,battery] of xrayNodes.get('bat').entries()){
     const pos=battery.point;
-    const w=pos.x<0?-1:1;
-    // Os pares partem de lados distintos do topo de cada bloco.
-    const positive={...battery,point:pos.clone().add(point(58*w,47,-23))};
-    const negative={...battery,point:pos.clone().add(point(-58*w,47,-23))};
+    const [width,depth,height]=battery.wrapper.userData.part[3];
+    battery.pins={'+':[13-width/2,height/2+2,14-depth/2],'−':[width/2-13,height/2+2,14-depth/2]};
+    const positive=port(battery,'+');
+    const negative=port(battery,'−');
     const id=11+i;
-    const fAnchor=positive.point.clone().add(point(w*24,27,-14));
+    const fAnchor=positive.point.clone().add(point(-29,32,-24));
     const f=addNode('f'+id,`F${id} · bateria ${i+1}`,'fuse',cockpit(fAnchor.toArray()),
       'Protege o positivo desta bateria. Valor e poder de interrupção a definir.');
     from('pw','bank',positive,f,`Positivo individual da bateria ${i+1}.`,{main:true,radius:4.2});
     const yp=449+i*13;
     const laneZ=f.point.z+(i%2===0?-1:1)*(35+11*i);
-    const terminalPos=busPos.point.clone().add(point(-31+i*20,12,0));
-    from('pw','bank',f,{...busPos,point:terminalPos},'Conexão em paralelo. Cabos individuais equivalentes.',
+    const positiveBus=port(busPos,'B0'+(i+1));
+    const terminalPos=positiveBus.point;
+    from('pw','bank',f,positiveBus,'Conexão em paralelo. Cabos individuais equivalentes.',
       {main:true,radius:4.2,points:[f.point,point(f.point.x,yp,laneZ),point(terminalPos.x,yp,laneZ),terminalPos]});
     const yn=344-i*11;
-    const terminalNeg=busNeg.point.clone().add(point(-33+i*20,9,0));
-    from('ret','returns',negative,{...busNeg,point:terminalNeg},'Retorno individual com resistência equivalente aos demais.',
+    const negativeBus=port(busNeg,'B0'+(i+1));
+    const terminalNeg=negativeBus.point;
+    from('ret','returns',negative,negativeBus,'Retorno individual com resistência equivalente aos demais.',
       {main:true,radius:4.2,points:[negative.point,point(negative.point.x,yn,negative.point.z),point(terminalNeg.x,yn,negative.point.z),terminalNeg]});
     const tag=label(`B0${i+1}`,34);
     tag.position.copy(pos).add(point(0,95,0));
     parts.add(tag);
     batteryTags.push(tag);
-    const sensor=addNode('t'+i,`Temperatura · bateria ${i+1}`,'terminal',
+    const sensor=addNode('t'+i,`Temperatura · bateria ${i+1}`,'probe',
       cockpit(pos.clone().add(point(-20,54,34)).toArray()),'Sonda na carcaça. Falha de leitura bloqueia a recarga.');
     from('sig','thermal',sensor,'thermal','Leitura independente da temperatura da bateria.');
   }
   from('ret','returns','minus','shunt','Lado bateria do shunt.',main);
-  from('ret','returns','shunt','shuntSystem','Medição líquida de carga e descarga.',main);
   from('ret','returns','shuntSystem','returns','Lado sistema do shunt.',main);
   from('ret','returns','returns','mass','Ligação de referência do sistema ao veículo.',main);
   from('ret','returns','charger','returns','Negativo comum do Orion.',main);
@@ -1153,8 +1165,9 @@ function buildElectrical(){
 
   from('pw','loads','plus','f20','Alimentação geral das cargas pela auxiliar.',main);
   from('pw','loads','f20','s20','Ramal principal protegido.',main);
-  from('pw','loads','s20','cutoff','Supervisão de descarga excessiva.',main);
-  from('pw','loads','cutoff','k20','Desligamento das cargas após a proteção.',main);
+  from('pw','loads','s20','k20','Alimentação de potência do contator das cargas.',main);
+  from('sig','control',port(get('s20'),'SAÍDA'),port(get('cutoff'),'MEDIÇÃO'),
+    'Ponto de leitura de tensão. Proteção da derivação e interface dependem do supervisor.');
   from('pw','loads','k20','auxbus','Quadro de distribuição da Harumi.',main);
   for(const [index,[number,name,target,description]] of branches.entries()){
     const fuse='f'+number;
@@ -1189,11 +1202,13 @@ function buildElectrical(){
   for(const cam of xrayNodes.get('cam'))from('ret','returns',cam,'dvr','Retorno de alimentação no chicote de cada câmera.');
 
   from('sig','control','engine','k01','Permissão com motor rodando e temperatura válida.');
-  from('sig','control','k01','dry','Habilitação após confirmar o contator.');
-  from('sig','control','dry','charger','Comando remoto por contato seco H–L.',main);
+  from('sig','control',port(get('k01'),'RETORNO DE ESTADO'),'dry','Permissão funcional após confirmar o contator. Interface a definir.');
+  from('sig','control',port(get('dry'),'COM'),port(get('charger'),'H'),'Par do contato seco, terminal H do Orion.',main);
+  from('sig','control',port(get('dry'),'NA'),port(get('charger'),'L'),'Par do contato seco, terminal L do Orion.',main);
   from('sig','control','thermal','dry','Falha térmica abre a habilitação remota.',main);
   from('sig','control','thermal','k01','O comando bloqueia a recarga em falha.');
-  from('sig','control','cutoff','shutdown','Aviso de subtensão antes do corte.');
+  from('sig','control',port(get('cutoff'),'AVISO'),'shutdown','Aviso de subtensão antes do corte.');
+  from('sig','control',port(get('cutoff'),'CORTE'),'k20','Canal de proteção independente. Definir a lógica que mantém o contator desenergizado em falha.');
   from('sig','control','shutdown','opi','Pedido de desligamento ordenado e confirmação.');
   from('sig','control','shutdown','k20','Comando de abertura das cargas.');
   from('sig','control','shuntSystem','shutdown','Leitura do monitor do banco para supervisão.');
@@ -1233,7 +1248,7 @@ function buildParts(){
       partObjs.push(wrapper);
       parts.add(wrapper);
       const suffix=positions.length<=1?'':p[0]==='no'?i===0?' dianteiro':' traseiro':` ${i+1}`;
-      return {name:(ROUTE_NAMES[p[0]]||p[1])+suffix,point:anchor,wrapper};
+      return {key:p[0],name:(ROUTE_NAMES[p[0]]||p[1])+suffix,point:anchor,wrapper};
     }));
   }
   scaleXrayParts();
@@ -1534,7 +1549,22 @@ function showPart(p){const [id,n,gr,d,est,,q,liga]=p;const col=GC[gr]||'#9aa8c0'
   const med=d.length?`${d.map(v=>String(v).replace('.',',')).join(' × ')} mm`:'';
   pick.innerHTML=`<div class="t">${esc(n)}${q>1?` <span style="color:var(--muted);font-weight:500">×${q}</span>`:''}</div>
    ${med?`<div class="m">${med}</div>`:''}
-   <div class="r"><span class="tag"><i style="background:${col}"></i>${esc(gr)}</span><span class="tag">liga: ${esc(liga)}</span>${est?'<span class="tag est">medida estimada</span>':''}</div>${mode==='ban'&&!inspection?'<button type="button" class="btn" data-inspect>Inspecionar peça</button>':''}`;
+   <div class="r"><span class="tag"><i style="background:${col}"></i>${esc(gr)}</span><span class="tag">liga: ${esc(liga)}</span>${est?'<span class="tag est">envelope de referência</span>':''}</div>${mode==='ban'&&!inspection?'<button type="button" class="btn" data-inspect>Inspecionar peça</button>':''}`;
+  const spec=HarumiTech.get(id);
+  if(spec){
+    const [,rating,note,source]=spec;
+    const body=document.createElement('p');
+    body.className='tech-spec';
+    const strong=document.createElement('strong');
+    strong.textContent=rating;
+    body.append(strong,document.createElement('br'),note);
+    pick.append(body);
+    if(source){
+      const link=document.createElement('a');
+      Object.assign(link,{className:'btn',href:source,target:'_blank',rel:'noopener',textContent:'Ver ficha de referência'});
+      pick.append(link);
+    }
+  }
   if(id==='cxcentral'){
     const link=document.createElement('a');
     link.className='btn';
@@ -1544,14 +1574,60 @@ function showPart(p){const [id,n,gr,d,est,,q,liga]=p;const col=GC[gr]||'#9aa8c0'
     pick.append(link);
   }
   pick.querySelector('[data-inspect]')?.addEventListener('click',()=>inspectPart(p));}
+function appendPartButton(container,caption,wrapper,action){
+  if(!wrapper||wireLayer.value==='wires')return;
+  const button=document.createElement('button');
+  Object.assign(button,{type:'button',className:'btn',textContent:caption});
+  button.onclick=action;
+  container.append(button);
+}
+function focusElectricalPart(wrapper){
+  clearSel();
+  focusedPart=wrapper;
+  focusedGroup=null;
+  activeRoute=null;
+  refreshWires();
+  showPart(wrapper.userData.part);
+  const bounds=new THREE.Box3().setFromObject(wrapper);
+  const center=bounds.getCenter(point(0,0,0));
+  const distance=Math.max(310,bounds.getSize(point(0,0,0)).length()*2.8);
+  const toward=point(.65,.63,1).normalize();
+  const right=point(0,1,0).cross(toward).normalize();
+  const up=toward.clone().cross(right);
+  if(innerWidth<760)center.addScaledVector(up,-distance*.16);
+  else center.addScaledVector(right,-distance*.12);
+  stopSpin();
+  flyTo(center.clone().addScaledVector(toward,distance).toArray(),center.toArray());
+}
+const endpointLabel=e=>e.terminal?e.name+' ['+e.terminal+']':e.name;
+const wireId=route=>'L-'+String(Number(route.id)+1).padStart(3,'0');
+document.getElementById('wireExport').onclick=()=>{
+  const headings=['ID','Circuito','Tipo','Origem','Destino','Função','Especificação de referência',
+    'Comprimento medido (m)','Seção (mm²)','Corrente (A)','Fusível (A)','Conector / pino confirmado'];
+  const rows=routes.map(route=>[wireId(route),HarumiWiring.circuits[route.circuit].name,ROUTE_TYPES[route.type][0],
+    endpointLabel(route.from),endpointLabel(route.to),route.details,HarumiTech.wire(route),'','','','','']);
+  const csv=[headings,...rows].map(row=>row.map(cell=>'"'+String(cell).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const url=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='harumi-lista-de-ligacoes.csv';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
 function showRoute(route){
   const circuit=HarumiWiring.circuits[route.circuit].name;
   const connection=route.type==='rf'?'Comunicação sem fio':'Trajeto aproximado';
-  pick.innerHTML=`<div class="route-endpoints">${esc(route.from.name)} → ${esc(route.to.name)}</div>
+  pick.innerHTML=`<div class="route-endpoints">${wireId(route)} · ${esc(endpointLabel(route.from))} → ${esc(endpointLabel(route.to))}</div>
     <div class="r"><span class="tag"><i style="background:${route.color}"></i>${circuit}</span><span class="tag">${connection}</span></div>
     ${route.details?`<div class="route-detail">${esc(route.details)}</div>`:''}
+    <p class="tech-spec">${esc(HarumiTech.wire(route))}</p>
     <button type="button" class="btn" data-frame>Enquadrar ligação</button>`;
   pick.querySelector('[data-frame]').onclick=()=>frameRoute(route);
+  const links=document.createElement('div');
+  links.className='pick-actions';
+  appendPartButton(links,'Ver origem',route.from.wrapper,()=>focusElectricalPart(route.from.wrapper));
+  appendPartButton(links,'Ver destino',route.to.wrapper,()=>focusElectricalPart(route.to.wrapper));
+  if(links.childElementCount)pick.append(links);
 }
 function showGroup(g){const ps=P.filter(p=>p[2]===g);
   pick.innerHTML=`<div class="t"><span style="color:${GC[g]}">●</span> ${esc(g)}</div><div class="m">${ps.map(p=>esc(p[1])+(p[6]>1?' ×'+p[6]:'')).join(' · ')}</div>`;}
@@ -1581,6 +1657,12 @@ cv.addEventListener('pointerup',e=>{if(inspection||!down||Math.hypot(e.clientX-d
     if(mode==='xray'){focusedPart=wrapper;focusedGroup=null;activeRoute=null;refreshWires();}
   }
   showPart(hit.object.userData.part);
+  if(mode==='xray'&&wrapper.userData.wrap){
+    const actions=document.createElement('div');
+    actions.className='pick-actions';
+    appendPartButton(actions,'Aproximar peça',wrapper,()=>focusElectricalPart(wrapper));
+    pick.append(actions);
+  }
 });
 
 // ===== botoes =====

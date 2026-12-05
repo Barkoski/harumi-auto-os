@@ -1,0 +1,57 @@
+/* Referência do preparador. Dimensões na ordem largura × profundidade × altura. */
+window.HarumiTech=(() => {
+  const orion='https://www.victronenergy.com/media/pg/Orion_XS_12-12-50A_DC-DC_battery_charger/en/';
+  const bikelete='https://www.bikelete.com/produto/kit-4-bateria-bikelete-12v-15ah-ciclo-profundo-bike-eletrica';
+  const items={
+    bat:['Bikelete ciclo profundo','12 V / 15 Ah por unidade · 151 × 99 × 103 mm totais conforme ficha oficial do kit PN100400.','B01–B04. Conferir modelo, medidas, polaridade, tipo de borne e ficha de carga no lote. Quatro unidades equivalentes em paralelo, com F11–F14 individuais.',bikelete],
+    charger:['Victron Orion XS 12/12-50 A','123,1 × 40 × 137,3 mm · IP65 · entrada 9–17 V · ajuste de 1–50 A.','IN+, GND, OUT+ e remoto H–L. Ajustar o perfil e os limites após verificar bateria e alternador. Montar conforme manual, fora do fluxo de exaustão do banco.',orion+'technical-data.html'],
+    opi:['Orange Pi 5 base','RK3588S · placa de 100 × 62 mm · alimentação USB-C 5 V / 4 A.','A altura depende do dissipador e NVMe. Medir 5 V no conector sob carga.', 'http://www.orangepi.org/html/hardWare/computerAndMicrocontrollers/details/Orange-Pi-5.html'],
+    fan80:['Noctua NF-A8 5V PWM','80 × 80 × 25 mm · conector de 4 vias · 5 V.','Duas unidades na caixa da central. Uma insufla e a outra extrai. Confirmar sentido no corpo e pinos GND, +5 V, tacômetro e PWM na ficha.', 'https://www.noctua.at/en/products/nf-a8-5v-pwm/specifications'],
+    tela:['Tela do painel','Modelo renderizado de 13,3″ · tela Hamtysan de 10,1″ em avaliação.','Para a Hamtysan candidata, confirmar 1024 × 600, alimentação pela etiqueta, conectores, touch no Ubuntu e medidas com os plugues antes de imprimir o suporte.', 'https://www.mercadolivre.com.br/monitor-hamtysan-raspberry-pi-touchscreen-10-inch-hdmi/p/MLB2064640461'],
+    conv:['Conversor automotivo da central','Entrada do banco de 12 V · saída regulada de 5 V.','O anúncio ou carcaça de 10 A não é dimensionamento do ramal. Verificar corrente contínua, proteção contra transientes, queda e teste térmico com a central.'],
+    plus:['Barramento positivo B+','Quatro entradas protegidas de bateria e saídas para recarga, cargas e térmico.','Selecionar corrente, bornes, capa e capacidade de suportar curto conforme o banco. Modelo dimensional de referência.'],
+    minus:['Barramento negativo B−','Quatro retornos equivalentes e uma saída para o lado bateria do shunt.','Reservar o lado bateria para os retornos das quatro unidades.'],
+    returns:['Barramento de retornos','Lado sistema do shunt · negativos das cargas, carregador e referência de massa.','Dimensionar retorno e ligação ao veículo antes de usar o chassi.'],
+    shunt:['Shunt do banco','Bornes de potência BAT− e SYS−.','Confirmar corrente nominal, interface do monitor e instruções de ligação.'],
+    shuntSystem:['Shunt do banco','Borne SYS− no lado das cargas.','O retorno do Orion e dos ramais passa pelo lado sistema.'],
+    k01:['Contator de recarga','Contato de potência normalmente aberto · bobina conforme unidade.','Confirmar corrente em DC, supressão da bobina e comando fail-safe. ACC é sinal de chave. Para habilitar recarga, validar sinal de motor rodando.'],
+    k20:['Contator das cargas','Contato de potência em DC.','Confirmar comando, corrente de partida e corte após desligamento ordenado da central.'],
+    dry:['Relé de contato seco','Contato normalmente aberto para o remoto H–L do Orion.','Usar o diagrama de remoto do fabricante. Validar abertura na perda de motor, falha térmica ou perda de alimentação de controle.',orion+'installation.html'],
+    s20:['Chave seccionadora DC','Seccionamento manual do quadro de cargas.','Selecionar tensão, capacidade de condução e seccionamento DC. A recarga e o térmico têm ramais independentes.'],
+    cutoff:['Proteção de descarga','Supervisor de subtensão.','Representado como supervisor que mede a tensão e atua no comando de K20. Fechar proteção da derivação, interface e limiar sob carga.'],
+    auxbus:['Quadro de distribuição auxiliar','F21–F29 alimentados pelo positivo pós-K20.','Selecionar quadro protegido de nove ou mais vias, conforme corrente, terminais, acesso e fixação.'],
+    thermal:['Supervisor térmico','Quatro sondas nas carcaças e verificação de fluxo.','Definir sensores, supervisão da falta de alimentação e lógica de bloqueio com a ficha Bikelete. Alimentação auxiliar própria por F30.'],
+    fan:['Exaustor do banco','Vazão e modelo dependem da emissão de gás, dos dutos e da vistoria.','Manter ventilação passiva baixa/alta para fora e separar o ar da cabine. Selecionar equipamento adequado para a posição e risco de hidrogênio.'],
+    intake:['Entrada baixa do banco','Tomada de ar protegida.','Confirmar ponto externo, proteção contra água e caminho passivo.'],
+    outside:['Saída alta do banco','Descarga externa com caminho livre.','Conferir passagem, posição de descarga e proteção contra água e retorno de gases.'],
+    engine:['Sinal do motor','Sinal de habilitação da carga.','O pino do Subaru, forma de onda, corrente admissível e interface são itens de vistoria elétrica.'],
+    no:['Nó dos sensores','Caixa com ESP32-S3 DevKitC-1.','Registrar pinagem de alimentação, níveis lógicos e cada chicote no diagrama da revisão da placa.'],
+    dvr:['DVR 360','Quatro câmeras com chicote do próprio kit.','Confirmar alimentação, conector por câmera, formato CVBS e captura antes de definir ramal e fusível.'],
+    us:['JSN-SR04T','Sonda e placa. A interface depende da revisão.','Medir níveis de ECHO antes de conectar ao ESP32 e registrar a versão de todas as placas.'],
+    radar:['HLK-LD2451','Sensor traseiro/dianteiro conforme posição no Raio-X.','Confirmar revisão, alimentação e níveis UART na ficha da unidade.'],
+    lidar:['Benewake TFmini Plus','Sensor dianteiro no chicote do nó.','Confirmar revisão, alimentação, interface e ordem de pinos no manual e etiqueta.']
+  };
+  const fuse=['Porta-fusível DC','Entrada e saída positivas, protegidas contra contato.','Confirmar formato do porta-fusível, corrente, tensão DC e poder de interrupção com a corrente de curto presumida no ponto.'];
+  const references={
+    charge:'Alimentador DC. Referência Orion §3.3: 60–70 A no circuito externo indicado no manual e 16 mm² / 6 AWG com trecho <5 m, 4 AWG em 5–10 m. Validar cada trecho, principalmente o lado auxiliar.',
+    bank:'Cobre automotivo flexível e terminais equivalentes nos quatro pares. Medir cada trecho e dimensionar a seção, F11–F14 e o poder de interrupção.',
+    loads:'Dimensionar pela corrente sustentada, pico, queda de tensão e temperatura. Verificar o positivo protegido e o retorno juntos.',
+    returns:'Dimensionar pelo circuito correspondente e seu percurso completo. Nos quatro negativos da bateria, manter resistência equivalente.',
+    control:'Chicote de comando. Conferir alimentação, retorno, nível do sinal e conectores conforme o aparelho.',
+    thermal:'Usar chicotes distintos para potência do exaustor e sondas. Confirmar corrente, tensão, vazão e compatibilidade do aparelho.',
+    data:'Cabo, pares, blindagem e conector conforme a interface e ficha. Confirmar revisão e pinagem.',
+    audio:'Áudio ou cabo de alto-falante conforme interface. Verificar blindagem, impedância e retorno.',
+    air:'Duto. Medir diâmetro, comprimento, curvas, fixação e sentido de fluxo.'
+  };
+  const get=id=>items[id]||(/^f\d+$/.test(id)?fuse:null);
+  function wire(route){
+    if(route.type==='rf')return 'Sem cabo. Validar alcance e recepção na montagem.';
+    if(route.type==='air')return references.air;
+    const keys=[route.from.wrapper?.userData.part[0],route.to.wrapper?.userData.part[0]];
+    if(route.circuit==='charge'&&keys.includes('alternator'))return 'Circuito original do Subaru. Identificar pela documentação e inspeção do veículo.';
+    if(route.circuit==='returns'&&keys.includes('bat'))return references.bank;
+    if(keys.includes('charger')&&route.type==='ret')return 'GND comum do Orion → lado sistema do shunt via barramento de retornos. Dimensionar para a corrente do carregador.';
+    return references[route.circuit];
+  }
+  return {items,get,wire,orion,bikelete};
+})();

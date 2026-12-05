@@ -342,13 +342,23 @@ window.HarumiParts = (() => {
       for(let i=0;i<3;i++) box(g,w*.27,1.3,.6,w*.22,h*.33+i*5,d,'steel');
     },
     charger(g,w,d,h){
-      panel(g,w,h,d,0,0,0,3,'polymer');
-      panel(g,w-8,h-16,4,4,8,d-4,1.5,'blue');
-      for(let i=0;i<3;i++){
-        box(g,13,8,2,13+i*25,11,d-1,'void');
-        box(g,8,4,1,15.5+i*25,13,d,'aluminum');
+      // Envelope do Orion XS. Detalhes internos e conexões são representação externa.
+      panel(g,w,h,d-13,0,0,0,5,'blue');
+      for(let x=8;x<w-5;x+=6)box(g,2.1,h-14,4,x,7,1.4,'blue');
+      panel(g,w-14,h-34,11,7,28,d-11,3,'blue');
+      box(g,w-31,2.4,2,15,32,d-1,'gold');
+      box(g,w-49,19,.2,23,45,d-.35,'white');
+      for(let i=0;i<3;i++)box(g,27-i*5,1,.26,27,50+i*3,d-.19,'blue');
+      panel(g,w-24,22,12,12,2,d-18,2,'black');
+      for(const x of [w/2-23,w/2,w/2+23]){
+        jack(g,x,10.65,d-5,4.6,'aluminum');
       }
-      panel(g,w*.42,1,3,w*.29,h*.74,d-1,1,'white');
+      panel(g,15,8,5,w/2-50,8,d-9,1,'green');
+      for(const x of [w/2-45,w/2-38])jack(g,x,12.65,d-5,1.4,'aluminum');
+      for(const x of [6.9,w-6.9])for(const y of [12.15,h-12.15]){
+        ring(g,3.2,.82,x,y,d-12,'aluminum','z');
+      }
+      for(let i=0;i<3;i++)box(g,2,1.5,.3,w-27+i*5,h-21,d-.3,'green');
     },
     cutoff(g,w,d){
       board(g,w,d,'blue');
@@ -362,13 +372,16 @@ window.HarumiParts = (() => {
       terminal(g,w-22,d-7,3);
     },
     auxbus(g,w,d,h){
-      enclosure(g,w,d,h,'black','polymer');
-      for(let i=0;i<4;i++){
-        const x=6+i*11;
-        box(g,6,1,10,x,h-.8,6,i%2?'gold':'red');
-        screw(g,x+3,h-.15,d-7,1.1);
+      panel(g,w,5,d,0,0,0,4,'black');
+      panel(g,w-10,10,d-8,5,4,4,3,'polymer');
+      box(g,w-20,3,8,10,13,8,'gold');
+      for(let i=0;i<9;i++){
+        const x=w/2+(i-4)*24;
+        box(g,19,3,22,x-9.5,13,d/2-1,'black');
+        screw(g,x,16,d-6,2.3);
       }
-      terminal(g,5,d-6,6,2,7);
+      screw(g,w/2-69,19,d/2+1,3);
+      corners(w,d,5).forEach(([x,z])=>screw(g,x,5,z,1.7));
     },
     dvr(g,w,d,h){
       enclosure(g,w,d,h,'black','polymer');
