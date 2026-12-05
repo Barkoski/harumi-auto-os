@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Motor EJ18 · Subaru Harumi</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="showroom-motor.css">
+<link rel="stylesheet" href="showroom-motor.css?v=forjado-1">
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script defer src="pecas.js?v=oem-1"></script>
-<script defer src="dados-oem.js"></script>
+<script defer src="pecas.js?v=forjado-1"></script>
+<script defer src="dados-oem.js?v=forjado-1"></script>
 <script defer src="ciclo.js"></script>
-<script defer src="motor.js?v=oem-1"></script>
+<script defer src="comparacao.js"></script>
+<script defer src="motor.js?v=forjado-1"></script>
 </head>
 <body>
 <main class="motor-showroom">
@@ -30,6 +31,7 @@
 
   <section class="stage" aria-label="Visualização 3D do motor">
     <canvas id="motor" aria-label="Motor boxer em três dimensões"></canvas>
+    <div class="compare-labels" id="compare-labels" hidden><span>EJ18 original</span><span>Projeto forjado</span></div>
     <p id="estado" role="status">Carregando visualizador</p>
   </section>
 
@@ -67,6 +69,10 @@
       </div>
 
       <dl class="ficha-texto"><dt>Onde encaixa</dt><dd id="encaixe"></dd><dt>Referência do projeto</dt><dd id="dados"></dd><dt>Conferir na peça</dt><dd id="validar"></dd><dt id="compra-titulo" hidden>Antes de encomendar</dt><dd id="compra" hidden></dd></dl>
+      <section id="compare-data" hidden>
+        <p id="compare-original" hidden></p><h3>Projeto forjado</h3>
+        <p id="compare-action"></p><p id="compare-spec"></p>
+      </section>
     </section>
   </aside>
 
@@ -79,10 +85,12 @@
         <div id="cylinders" class="cycle-list" role="list" aria-label="Tempos na ordem de ignição 1, 3, 2, 4"></div>
       </div>
 
+    <p class="card compare-note" id="compare-note" hidden>Peças na mesma escala de exibição. Cotas finais dos forjados dependem da medição e do desenho aprovado.</p>
     <div class="card seg" aria-label="Vista da bancada">
       <button type="button" data-view="montado" aria-pressed="false">Montado</button>
       <button type="button" data-view="explodido" aria-pressed="true">Explodido</button>
       <button type="button" data-view="corte" aria-pressed="false">Raio-X</button>
+      <button type="button" data-view="comparar" aria-pressed="false">Original × Forjado</button>
       <button type="button" data-view="ciclo" aria-pressed="false">Funcionando</button>
     </div>
   </div>

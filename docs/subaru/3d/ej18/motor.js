@@ -6,6 +6,8 @@
   const output = document.getElementById('nivel');
   const catalog = window.EJ18Parts;
   const factory=window.EJ18OEM;
+  const build=window.EJ18Build;
+  const compareData=document.getElementById('compare-data');
   const systemPicker=document.getElementById('sistema');
   const dimensionsButton=document.getElementById('show-dimensions');
   const sets = {
@@ -62,6 +64,26 @@
         return anchor;
       }));
     }
+    const comparing=view==='comparar';
+    compareData.hidden=!comparing;
+    document.getElementById('compare-action').textContent=build[id][0];
+    document.getElementById('compare-spec').textContent=build[id][1];
+    const original=document.getElementById('compare-original');
+    const before={
+      turbo:'EJ18 aspirado. Sem turbina, flange de turbo ou wastegate de fábrica.',
+      ar:'EJ18 aspirado. Sem intercooler na admissão original.',
+      coleta:'Coletor e escape do EJ18 aspirado. Confirmar referência pelo chassi.',
+      injetores:'Injeção multiponto Subaru. Confirmar código gravado, comprimento e diâmetros de assentamento.',
+      bomba:'Manual de 1993: descarga de referência de 250,1 kPa e vazão superior a 80 L/h a 12 V na condição de teste.',
+      ecu:'ECU original Subaru. Confirmar o código na etiqueta e a revisão do chicote.'
+    }[id];
+    original.hidden=!before;
+    original.textContent=before?'Original: '+before:'';
+    if(comparing&&source){
+      document.getElementById('oem-titulo').textContent=build[id][2]==='added'||build[id][2]==='reference'
+        ? 'Referência da peça do projeto'
+        : 'Original Subaru · medidas e códigos';
+    }
     dimensionsButton.hidden=!dimensionIds.has(id);
     if(id==='ecu'){
       const title=document.getElementById('oem-titulo');
@@ -70,7 +92,8 @@
   }
   function setChoices(id) {
     system=id;
-    field.replaceChildren(...sets[id].map(key=>new Option(catalog[key].name,key)));
+    field.replaceChildren(...sets[id].map(key=>new Option(
+      view==='comparar'?catalog[key].name.replace(/ forjadas?/i,''):catalog[key].name,key)));
     systemPicker.value=id;
     showDetails({interno:'pistoes',turbo:'turbo',sistemas:'injetores',todos:'bloco'}[id]);
   }
@@ -505,49 +528,76 @@
 
   const exhaust=group('coleta',[0,-78,0],[0,-66,17]);
   for(const {side,stations} of banks)for(const z of stations) {
-    tube(exhaust,[[side*232,15,z],[side*230,-19,z],[side*135,-40,z],[96,-37,105],[202,-15,142],[267,44,145]],14,'hot');
+    tube(exhaust,[[side*232,15,z],[side*230,-19,z],[side*135,-40,z],[96,-37,105],[202,-15,142],[268,22,173]],14,'hot');
     box(exhaust,46,5,45,side*232,18,z,'iron');
   }
-  tube(exhaust,[[288,78,159],[323,72,182],[342,10,218],[316,-64,143],[307,-71,-133]],26,'hot');
+  tube(exhaust,[[268,81,210],[299,63,225],[337,15,228],[316,-64,153],[307,-71,-133]],26,'hot');
+  tube(exhaust,[[206,-21,144],[217,-21,179],[222,-4,187]],15,'hot');
+  cyl(exhaust,19,30,222,5,187,'hot','y');
+  cyl(exhaust,27,16,222,27,187,'iron','y',25);
+  bore(exhaust,23,2.4,222,36,187,'machined','y');
 
   const charger=group('turbo',[268,3,146],[125,69,81]);
-  function volute(parent,z,material,reverse=false){
+  function scrollHousing(z,material,reverse){
     const shape=new THREE.Shape();
-    for(let i=0;i<=48;i++){
-      const fraction=i/48;
-      const theta=(reverse?-1:1)*fraction*Math.PI*2-.55;
-      const radius=38+fraction*17;
+    for(let i=0;i<=64;i++){
+      const fraction=i/64;
+      const theta=(reverse?-1:1)*fraction*Math.PI*2-.6;
+      const radius=(reverse?36:38)+fraction*(reverse?14:20);
       const x=Math.cos(theta)*radius,y=Math.sin(theta)*radius;
       if(i)shape.lineTo(x,y);else shape.moveTo(x,y);
     }
+    shape.quadraticCurveTo(55,-30,36,-22);
     shape.closePath();
-    hole(shape,0,0,22);
-    extrude(parent,shape,24,material,0,0,z,{axis:'z',bevel:5});
+    hole(shape,0,0,reverse?24.75:22);
+    extrude(charger,shape,reverse?28:25,material,0,0,z,{axis:'z',bevel:4});
   }
-  for(const [z,c] of [[-28,'alloy'],[25,'hot']]) {
-    volute(charger,z,c,z>0);
-    bore(charger,29,6,0,0,z+(z<0?-14:14),c,'z');
-    cyl(charger,21,23,0,0,z+(z<0?-20:20),'iron','z');
-    bore(charger,26,3,0,0,z+(z<0?-31:31),'machined','z');
-    for(let i=0;i<9;i++){
-      const a=i*Math.PI*2/9;
-      const vane=box(charger,19,3,3,12*Math.cos(a),12*Math.sin(a),z+(z<0?-33:33),'machined');
-      vane.rotation.z=a+.4;
+  function wheel(z,radius,blades,splitters){
+    const wheelGroup=new THREE.Group();
+    charger.add(wheelGroup);
+    wheelGroup.position.z=z;
+    cyl(wheelGroup,6.5,6,0,0,0,'machined','z',9);
+    for(let i=0;i<blades;i++){
+      const angle=i*Math.PI*2/blades;
+      for(const splitter of splitters?[false,true]:[false]){
+        const blade=new THREE.Shape(),span=splitter?radius*.56:radius*.78;
+        blade.moveTo(splitter?radius*.36:5,0);
+        blade.quadraticCurveTo(span*.96,0,radius,8);
+        blade.quadraticCurveTo(radius*.66,2,splitter?radius*.36:5,2.3);
+        blade.closePath();
+        const foil=extrude(wheelGroup,blade,4,'machined',0,0,0,{axis:'z'});
+        foil.rotation.z=angle+(splitter?Math.PI/blades:0);
+      }
     }
   }
-  cyl(charger,19,33,0,0,0,'iron','z');
-  cyl(charger,23,48,-53,25,-28,'alloy');
-  bore(charger,21,2,-76,25,-28,'machined');
-  const flange=plate(77,49,5);
-  hole(flange,0,0,18);
-  for(const x of [-30,30])for(const y of [-17,17])hole(flange,x,y,4.3);
-  const flangeMesh=extrude(charger,flange,7,'hot',0,-48,28,{axis:'z'});
-  flangeMesh.rotation.x=Math.PI/2;
-  for(const [x,y] of [[-24,-16],[22,-16],[-26,8],[24,10],[0,27]])lug(charger,x,y,48,'z');
-  for(const x of [-30,30])for(const z of [10,47])lug(charger,x,-48,z,'y');
-  cyl(charger,19,24,30,51,11,'bronze','z');
-  tube(charger,[[29,50,21],[40,39,34],[44,26,48]],2.4,'machined');
-  tube(charger,[[0,17,0],[0,45,0],[-20,72,-10]],3,'bronze');
+  scrollHousing(-31,'alloy',false);
+  scrollHousing(28,'hot',true);
+  wheel(-47,22.025,6,true);
+  wheel(51,24.75,10,false);
+  bore(charger,30.8,4,0,0,-56,'machined','z');
+  bore(charger,34,2.7,0,0,-63,'machined','z');
+  tube(charger,[[-33,28,-32],[-50,30,-32],[-74,30,-32]],31,'alloy');
+  bore(charger,33,2,-78,30,-32,'machined');
+  // T3 inlet, external wastegate, and separate four-bolt hot-side outlet.
+  const inlet=plate(108,70,6);
+  const throat=plate(57,39,6);
+  inlet.holes.push(throat);
+  for(const x of [-43,43])for(const y of [-22,22])hole(inlet,x,y,5);
+  const inletFlange=extrude(charger,inlet,10,'hot',0,-51,27,{axis:'z',bevel:1});
+  inletFlange.rotation.x=Math.PI/2;
+  const outlet=plate(94,91,15);
+  hole(outlet,0,0,31);
+  for(const x of [-34,34])for(const y of [-34,34])hole(outlet,x,y,4.3);
+  extrude(charger,outlet,9,'iron',0,0,58,{axis:'z',bevel:1.5});
+  bore(charger,29.8,1.4,0,0,63,'machined','z');
+  cyl(charger,23,44,0,0,0,'iron','z');
+  for(const z of [-14,-5,5,14])bore(charger,24,1.8,0,0,z,'iron','z');
+  for(const x of [-24,24]){
+    cyl(charger,8,11,x,2,0,'machined','x',8,6);
+    bore(charger,5.5,1.3,x*1.25,2,0,'bronze');
+  }
+  cyl(charger,6.5,12,0,28,0,'bronze','y',6.5,6);
+  cyl(charger,9,10,0,-24,0,'machined','y');
 
   function heatExchanger(id,origin,travel,w,h,depth,material) {
     const node=group(id,origin,travel);
@@ -563,7 +613,7 @@
     cyl(air,23,34,173*side,-14,0,'alloy');
     bore(air,21,3,191*side,-14,0,'machined');
   }
-  tube(air,[[189,-14,0],[215,-15,-69],[224,22,-132],[217,67,-174]],21,'alloy');
+  tube(air,[[189,-14,0],[215,-15,-69],[220,34,-156],[188,72,-206]],21,'alloy');
   tube(air,[[-189,-14,0],[-215,-18,-61],[-102,38,-118],[-4,105,-188]],21,'alloy');
   const rad=heatExchanger('arrefecimento',[0,5,289],[0,-20,164],670,361,16,'iron');
   for(const x of [-345,345])box(rad,21,349,22,x,0,0,'rubber');
@@ -656,7 +706,7 @@
       if(child.isSprite){child.material.map.dispose();child.material.dispose();}
     }
     measures.clear();
-    if(!showDimensions||view==='ciclo'||!dimensions[selected])return;
+    if(!showDimensions||view==='ciclo'||view==='comparar'||!dimensions[selected])return;
     const target=objects.find(item=>item.id===selected&&item.node.visible)?.node;
     if(!target)return;
     scene.updateMatrixWorld(true);
@@ -691,6 +741,95 @@
     dimensionsButton.setAttribute('aria-pressed',String(showDimensions));
     refreshDimensions();
   };
+  const sideBySide=new THREE.Group();
+  scene.add(sideBySide);
+  const comparisonSurfaces={
+    original:new THREE.MeshStandardMaterial({color:0x8c9da1,metalness:.25,roughness:.52}),
+    planned:new THREE.MeshStandardMaterial({color:0xbdb08f,metalness:.3,roughness:.48}),
+    detail:new THREE.MeshStandardMaterial({color:0x536469,metalness:.34,roughness:.51})
+  };
+  function disposeComparison(){
+    sideBySide.traverse(item=>{if(item.userData.compareGeometry)item.geometry.dispose();});
+    sideBySide.clear();
+  }
+  function comparisonPiston(side){
+    const sample=new THREE.Group();
+    const metal=side==='original'?comparisonSurfaces.original:comparisonSurfaces.planned;
+    function keep(part,material=metal){
+      part.material.dispose();
+      part.material=material;
+      part.userData.compareGeometry=true;
+      return part;
+    }
+    // Nominal envelope only. The skirt and crown options are diagrams of the two constructions.
+    keep(cyl(sample,43.94,17,0,14,0,'machined','y',42.8));
+    for(const y of [9,14,18])keep(bore(sample,43.26,.68,0,y,0,'iron','y'),comparisonSurfaces.detail);
+    for(const start of [-1.03,Math.PI-1.03]){
+      const skirt=new THREE.CylinderGeometry(43.4,40.8,37,36,1,true,start,2.06);
+      keep(mesh(sample,skirt,'machined',0,-11,0));
+      skirt.rotateY(Math.PI/2);
+    }
+    const boss=new THREE.Shape();
+    boss.absarc(0,0,19,0,Math.PI*2,false);
+    hole(boss,0,0,11.5);
+    for(const z of [-31,31]){
+      keep(extrude(sample,boss,11,'machined',0,-10,z,{axis:'z',bevel:1.6}));
+      keep(bore(sample,11.6,1.1,0,-10,z+Math.sign(z)*6,'iron','z'),comparisonSurfaces.detail);
+    }
+    for(const x of [-16,16])keep(box(sample,9,19,42,x,-4,0,'machined'));
+    if(side==='planned'){
+      keep(bore(sample,28,1,0,22.7,0,'iron','y'),comparisonSurfaces.detail);
+      for(const x of [-15,15])for(const z of [-15,15]){
+        const valve=keep(cyl(sample,8,.65,x,22.7,z,'iron','y'),comparisonSurfaces.detail);
+        valve.scale.z=.78;
+      }
+    }
+    return sample;
+  }
+  function samplePart(id,side){
+    const source=objects.find(item=>item.id===id)?.node;
+    if(!source)return null;
+    const sample=id==='pistoes'?comparisonPiston(side):source.clone();
+    sample.visible=true;sample.position.set(0,0,0);sample.rotation.set(0,0,0);
+    if(id!=='turbo'&&id!=='pistoes'){
+      sample.traverse(item=>{if(item.isMesh)item.material=side==='original'?comparisonSurfaces.original:comparisonSurfaces.planned;});
+    }
+    if(id==='bielas'&&side==='planned'){
+      for(const y of [-6.5,6.5]){
+        const rib=box(sample,69,3,12,-63,y,0,'iron');
+        rib.material.dispose();rib.material=comparisonSurfaces.detail;rib.userData.compareGeometry=true;
+      }
+    }
+    if(id==='camisas'&&side==='planned'){
+      const lip=bore(sample,49,2.7,-42,0,0,'iron');
+      lip.material.dispose();lip.material=comparisonSurfaces.detail;lip.userData.compareGeometry=true;
+    }
+    if(id==='pistoes')sample.rotation.y=.37;
+    if(id==='camisas')sample.rotation.y=.72;
+    const center=new THREE.Box3().setFromObject(sample).getCenter(v());
+    sample.position.sub(center);
+    const cradle=new THREE.Group();
+    cradle.add(sample);
+    return cradle;
+  }
+  function rebuildComparison(){
+    disposeComparison();
+    if(view!=='comparar')return;
+    const kind=build[selected][2];
+    const original=kind==='added'||kind==='reference'?null:samplePart(selected,'original');
+    const planned=samplePart(selected,'planned');
+    if(!planned)return;
+    const size=new THREE.Box3().setFromObject(planned).getSize(v());
+    const gap=Math.max(60,Math.max(size.x,size.z)*.74);
+    planned.position.x=gap;
+    sideBySide.add(planned);
+    if(original){original.position.x=-gap;sideBySide.add(original);}
+    const caption=document.querySelector('#compare-labels span');
+    caption.textContent=kind==='added'?'Original · sem esta peça':kind==='reference'?'Original · modelo indisponível':'EJ18 original';
+    const fittedHalf=size.clone().multiplyScalar(.5);
+    sideBySide.userData.bounds=new THREE.Box3(
+      v(-gap-fittedHalf.x,-fittedHalf.y,-fittedHalf.z),v(gap+fittedHalf.x,fittedHalf.y,fittedHalf.z));
+  }
   const guides=new THREE.Group();
   scene.add(guides);
   const guideStyle=new THREE.LineDashedMaterial({color:0xe5c16f,transparent:true,opacity:.65,dashSize:6,gapSize:5,depthTest:false});
@@ -713,7 +852,7 @@
     output.value=slider.value+'%';
     for(const {node,id,origin,travel} of objects) {
       node.position.copy(origin).addScaledVector(travel,t);
-      node.visible=sets[system].includes(id)&&
+      node.visible=view!=='comparar'&&sets[system].includes(id)&&
         (isolated?id===selected:(!cut||!covered.has(id))&&(id!=='camisas'||(view==='explodido'&&id===selected))&&
           (system!=='interno'||id!=='admissao'||view==='montado'||selected==='admissao'));
     }
@@ -734,6 +873,11 @@
     showDetails(id);
     if(id==='ecu')loadOfficialECU();
     document.querySelector('.pick').scrollTop=0;
+    if(view==='comparar'){
+      rebuildComparison();
+      frame();
+      return;
+    }
     for(const {node,id:key} of objects)node.traverse(object=>{
       if(object.isMesh)object.material.emissive.setHex(key===id?0x322607:0x000000);
     });
@@ -746,12 +890,13 @@
     const selection=detail?visible.filter(({id})=>id===selected):visible;
     const boxes=(selection.length?selection:visible).map(({node})=>new THREE.Box3().setFromObject(node));
     if(rig.visible&&!detail)boxes.push(new THREE.Box3().setFromObject(rig));
+    if(view==='comparar'&&sideBySide.userData.bounds)boxes.push(sideBySide.userData.bounds);
     const bounds=new THREE.Box3().makeEmpty();
     for(const box of boxes)bounds.union(box);
     const center=bounds.getCenter(v());
     const direction=axis||(preserve
       ? camera.position.clone().sub(controls.target).normalize()
-      : v(.86,.94,system==='interno'?1.69:1.35).normalize());
+      : (view==='comparar'?v(.15,.51,1.68):v(.86,.94,system==='interno'?1.69:1.35)).normalize());
     const right=v(0,1,0).cross(direction).normalize();
     const up=direction.clone().cross(right);
     const tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
@@ -812,6 +957,12 @@
   }
   function setView(next){
     view=next;
+    document.querySelector('.motor-showroom').dataset.view=next;
+    const compare=next==='comparar';
+    document.getElementById('compare-labels').hidden=!compare;
+    document.getElementById('compare-note').hidden=!compare;
+    sideBySide.visible=compare;
+    if(!compare)disposeComparison();
     if(next==='ciclo'&&system!=='interno')setChoices('interno');
     setIsolation(false);
     views.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view===next)));
@@ -860,7 +1011,7 @@
   let pointer;
   canvas.addEventListener('pointerdown',event=>{pointer=v(event.clientX,event.clientY);});
   canvas.addEventListener('pointerup',event=>{
-    if(!pointer||pointer.distanceTo(v(event.clientX,event.clientY))>6)return;
+    if(view==='comparar'||!pointer||pointer.distanceTo(v(event.clientX,event.clientY))>6)return;
     const rect=canvas.getBoundingClientRect();
     const ray=new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2),camera);
