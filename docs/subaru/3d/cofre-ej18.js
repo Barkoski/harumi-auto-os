@@ -1,6 +1,6 @@
 /* Installation study for the showroom coordinates, in mm. */
 window.makeHarumiEngineBay = () => {
-  const {objects,timingCover,moveEngine,moveAccessories,mesh,box,cyl,bore,extrude}=makeEJ18Geometry();
+  const {objects,timingCover,moveEngine,moveAccessories,mesh,box,cyl,bore,plate,extrude}=makeEJ18Geometry();
   timingCover.visible=true;
   const root=new THREE.Group(),parts=new Map(),pipes=new Map();
   const flow=new THREE.Group();
@@ -17,39 +17,47 @@ window.makeHarumiEngineBay = () => {
     exhaust:{color:0xff5948,label:'Gases do escape'},
     oil:{color:0xf5e273,label:'Óleo'},
     water:{color:0x989cff,label:'Líquido de arrefecimento'},
-    boost:{color:0xe6a8ff,label:'Sinal pneumático'}
+    boost:{color:0xe6a8ff,label:'Sinal pneumático'},
+    fuel:{color:0x8add7b,label:'Combustível'},
+    signal:{color:0xeea8e5,label:'Sinais e comandos'},
+    power:{color:0xffab7c,label:'Alimentação elétrica'}
   };
-  const systems={air:'Admissão e pressurização',exhaust:'Escape e wastegate',oil:'Lubrificação',water:'Arrefecimento',boost:'Comando de pressão'};
-  function put(id,name,details,model=new THREE.Group()){
+  const systems={air:'Admissão e pressurização',exhaust:'Escape e wastegate',oil:'Lubrificação',water:'Arrefecimento',boost:'Comando de pressão',fuel:'Combustível',electrical:'Injeção e elétrica'};
+  function put(id,name,details,model=new THREE.Group(),source){
     root.add(model);
     model.traverse(item=>{if(item.isMesh)item.userData.engineBay=id;});
-    parts.set(id,{id,name,details,model});
+    parts.set(id,{id,name,details,model,source,origin:model.position.clone()});
     return model;
   }
   function addPort(ports,id,label,xyz){
-    ports[id]={label,point:v(xyz)};
+    ports[id]={label,point:v(xyz),origin:v(xyz)};
     return ports[id];
   }
   const ports={};
   function line(id,system,name,color,from,to,waypoints,radius,details){
+    if(!from||!to||!Array.isArray(waypoints))throw new Error('Ligação incompleta: '+id);
     const curve=new THREE.CatmullRomCurve3([from.point,...waypoints.map(v),to.point],false,'centripetal');
     const node=new THREE.Group();
-    const pipe=mesh(node,new THREE.TubeGeometry(curve,Math.max(20,waypoints.length*10),radius,radius<8?8:14,false),
+    const segments=Math.max(20,waypoints.length*10,Math.ceil(curve.getLength()/80));
+    const pipe=mesh(node,new THREE.TubeGeometry(curve,segments,radius,radius<8?8:14,false),
       system==='exhaust'?'hot':['air','water'].includes(system)?'machined':'rubber');
     pipe.material.color.setHex(media[color].color).multiplyScalar(.44);
     pipe.material.transparent=true;
+    const rings=[];
     for(const [i,end] of [from,to].entries()){
       const ring=new THREE.Mesh(new THREE.TorusGeometry(radius+.85,Math.max(.85,radius*.09),6,20),
         new THREE.MeshStandardMaterial({color:0xb3babc,roughness:.39,metalness:.54,transparent:true}));
       ring.position.copy(end.point);
       ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),curve.getTangent(i).normalize());
       node.add(ring);
+      rings.push(ring);
     }
     node.traverse(item=>{if(item.isMesh)item.userData.engineBay=id;});
     root.add(node);
     const length=curve.getLength();
     const points=makeTracers(curve,media[color].color,radius);
-    pipes.set(id,{id,system,name,details,model:node,from,to,curve,color:media[color].color,length,points});
+    pipes.set(id,{id,system,name,details,model:node,from,to,curve,color:media[color].color,length,points,
+      surface:pipe,rings,radius,segments,base:curve.points.map(point=>point.clone())});
   }
   function makeTracers(curve,color,radius){
     const points=new THREE.Group();
@@ -69,11 +77,11 @@ window.makeHarumiEngineBay = () => {
   const engine=new THREE.Group();
   translate(engine,enginePos);
   const kept=new Set(['bloco','virabrequim','bronzinas','bielas','pistoes','aneis','juntas',
-    'cabecotes','comando','valvulas','tampas','sincronismo','bombaoleo','bombaagua','oleo','transmissao','admissao','injetores']);
+    'cabecotes','comando','valvulas','tampas','sincronismo','bombaoleo','bombaagua','oleo','transmissao','admissao']);
   for(const item of objects){
     if(kept.has(item.id)){
       engine.add(item.node);
-    }else if(!['turbo','arrefecimento'].includes(item.id)){
+    }else if(!['turbo','arrefecimento','injetores'].includes(item.id)){
       item.node.traverse(child=>{if(child.isMesh){child.geometry.dispose();child.material.dispose();}});
     }
   }
@@ -112,6 +120,7 @@ window.makeHarumiEngineBay = () => {
     cyl(radiator,17.5,66,x,y,-35,'alloy','z');
     bore(radiator,17,2,x,y,-68,'machined','z');
   }
+  boxAt(radiator,[18,10,14],[159,13,-35],'dark');
   put('radiator','Radiador e ventoinhas',
     'Radiador atrás do intercooler. Núcleo de referência Subaru 670 × 361 × 16 mm. Posições dos bocais no desenho devem ser conferidas com a carcaça instalada.',radiator);
 
@@ -176,6 +185,7 @@ window.makeHarumiEngineBay = () => {
 
   const solenoid=translate(new THREE.Group(),[-587,630,1370]);
   const solenoidBody=boxAt(solenoid,[39,26,31],[0,0,0],'dark');
+  boxAt(solenoid,[19,13,12],[0,8,17],'dark');
   const solenoidSpool=cyl(solenoid,5,23,0,0,0,'bronze');
   for(const x of [-14,0,14])cyl(solenoid,3.5,13,x,-18,0,'bronze','y');
   put('control','Solenoide de controle de boost',
@@ -274,7 +284,7 @@ window.makeHarumiEngineBay = () => {
   // while parallel passages and heat transfer stay outside the scope of this view.
   const internalTraces=[];
   function internal(partId,color,from,waypoints,to,width){
-    const curve=new THREE.CatmullRomCurve3([ports[from].point,...waypoints.map(v),ports[to].point]);
+    const curve=new THREE.CatmullRomCurve3([ports[from].point.clone(),...waypoints.map(v),ports[to].point.clone()]);
     const points=makeTracers(curve,media[color].color,width);
     internalTraces.push({partId,curve,points,length:curve.getLength()});
   }
@@ -298,6 +308,56 @@ window.makeHarumiEngineBay = () => {
     recirc:['recircFeed','recircReturn','bovSignal'],
     control:['boostSignal','gateSignalLine','boostVent']
   };
+  const integration=addHarumiTurboSystems({put,p,pipe,translate,box,cyl,bore,plate,extrude,
+    existing:objects.filter(item=>item.id==='injetores').map(item=>item.node)});
+  for(const [id,connections] of Object.entries(integration.connections))linked[id]=[...(linked[id]||[]),...connections];
+  const portGroups={
+    engine:'throttle gallery sump engineHot pump head0 head1 head2 head3 manifoldSignal spark1 spark2 spark3 spark4 engineGround loads',
+    turbo:'compIn compOut turboHotIn turboHotOut turboOil turboDrain turboWaterIn turboWaterOut',
+    filter:'filter filterMedia',cooler:'hotIn coldOut coolerMiddle',radiator:'upperRad lowerRad fanPlug',
+    gate:'gateIn gateOut gateSignal',recirc:'recircIn recircOut recircSignal',control:'solIn solOut solVent solPlug',
+    ft470:'ft ftPower ftMap',firewall:'fwIn fwOut',power:'relay pumpRelay fanRelay neg pos',tank:'pumpOut tankReturn pumpPlug pumpMass',
+    fuelFilter:'filterIn filterOut',rails:'railLeft railLeftOut railRight railRightOut injector1 injector2 injector3 injector4',
+    regulator:'regIn regReturn regVac regSensor',ignition:'coilIn coilOut1 coilOut2 coilOut3 coilOut4',
+    engineSensors:'ckp cmp tps iat clt knock oilSensor',wideband:'lambda',escapeFinal:'flexIn flexOut exhaustExit',
+    catalyst:'catIn catOut'
+  };
+  const spreadVectors={
+    turbo:[-260,122,20],filter:[-210,210,-55],cooler:[0,-82,270],radiator:[106,172,141],
+    gate:[-260,-79,189],recirc:[-50,237,-30],control:[-245,285,-105],
+    ft470:[-151,170,-129],firewall:[-94,90,7],power:[260,116,18],tank:[-80,-133,-168],
+    fuelFilter:[-204,-20,-100],rails:[0,255,0],regulator:[311,134,-118],ignition:[21,310,-172],
+    engineSensors:[130,160,-86],wideband:[-242,-85,144],escapeFinal:[-60,-100,20],catalyst:[145,-92,-32]
+  };
+  const ownedPorts=new Map(),zero=new THREE.Vector3();
+  for(const [id,keys] of Object.entries(portGroups)){
+    if(!spreadVectors[id])continue;
+    for(const key of keys.split(' '))ownedPorts.set(ports[key],id);
+  }
+  let exploded=false;
+  function setExploded(value){
+    if(exploded===value)return;
+    exploded=value;
+    const offset=id=>exploded&&spreadVectors[id]?v(spreadVectors[id]):zero;
+    for(const [id,part] of parts)part.model.position.copy(part.origin).add(offset(id));
+    for(const port of Object.values(ports))port.point.copy(port.origin).add(offset(ownedPorts.get(port)));
+    gateGas.position.copy(offset('gate'));
+    for(const trace of internalTraces)trace.points.position.copy(offset(trace.partId));
+    for(const pipe of pipes.values()){
+      const {curve,base,from,to,surface,rings,radius,segments}=pipe;
+      const startOffset=offset(ownedPorts.get(from)),endOffset=offset(ownedPorts.get(to));
+      const last=base.length-1;
+      curve.points=base.map((point,i)=>point.clone().add(startOffset.clone().lerp(endOffset,i/last)));
+      curve.updateArcLengths();
+      pipe.length=curve.getLength();
+      surface.geometry.dispose();
+      surface.geometry=new THREE.TubeGeometry(curve,segments,radius,radius<8?8:14,false);
+      rings.forEach((ring,index)=>{
+        ring.position.copy(curve.getPoint(index));
+        ring.quaternion.setFromUnitVectors(tracerAxis,curve.getTangent(index));
+      });
+    }
+  }
   let selection='',systemFilter='all';
   const engineCovers=new Set(['bloco','juntas','tampas','oleo','bombaoleo','bombaagua','admissao']);
   function relevant(id){
@@ -342,6 +402,7 @@ window.makeHarumiEngineBay = () => {
   const tracerAxis=new THREE.Vector3(0,0,1),tangent=new THREE.Vector3();
   function animate(seconds,override='auto'){
     moveAccessories(seconds);
+    integration.animate(seconds);
     if(selection==='engine')moveEngine(seconds*115%720);
     const phase=seconds%8;
     const opening=override==='open'?1:override==='closed'?0:
@@ -356,7 +417,8 @@ window.makeHarumiEngineBay = () => {
       const recirculation=id==='recircFeed'||id==='recircReturn';
       points.visible=model.visible&&relevant(id)&&(!bypass||opening>.04)&&(!recirculation||recircOpening>.04);
       if(!points.visible)continue;
-      trace(points,curve,length,seconds);
+      const bidirectional=id==='ftLoom'||id==='mainLoom';
+      trace(points,curve,length,bidirectional?Math.min(phase,8-phase):seconds);
     }
     gateGas.visible=selection==='gate'&&opening>.04&&(systemFilter==='all'||systemFilter==='exhaust');
     if(gateGas.visible)trace(gateGas,gateGasCurve,gateGasCurve.getLength(),seconds);
@@ -396,5 +458,5 @@ window.makeHarumiEngineBay = () => {
     if(output.value!==state)output.value=state;
   }
   select('');
-  return {root,parts,pipes,systems,ports,flow,animate,select,legend,gateControls,updateGateState};
+  return {root,parts,pipes,systems,ports,flow,animate,select,legend,gateControls,updateGateState,setExploded};
 };

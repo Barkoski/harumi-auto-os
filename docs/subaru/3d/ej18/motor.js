@@ -33,6 +33,11 @@
   const benchFlowPanel=document.getElementById('bench-flow-panel');
   const benchFlowItem=document.getElementById('bench-flow-item');
   const benchGate=document.getElementById('bench-gate');
+  const benchKit=document.getElementById('bench-kit'),benchWhole=document.getElementById('bench-whole');
+  const benchSource=document.getElementById('bench-flow-source');
+  const inspectionPicker=document.getElementById('inspection-picker');
+  const inspectionField=document.getElementById('engine-detail-item');
+  const manualPanel=document.getElementById('manual-detail');
   const angleLabel=document.getElementById('angle-label');
   const phaseColors=['expansao','escape','admissao','compressao'];
   const indicators = new Map(cycle.fire.map(number=>{
@@ -43,6 +48,7 @@
   }));
   let view='explodido', running=false, angle=0, accessoryTime=0, showDimensions=false, officialECU=false, ecuRequested=false, ecuFailed=false;
   let flowBench,benchFlowTime=0,benchGateMode='auto',benchGateOutput=null;
+  let benchExploded=false,benchFullView=false;
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   function showDetails(id) {
     selected = id;
@@ -160,6 +166,66 @@
   scene.add(grid);
   const {root,objects,rig,computer,timingCover,moveEngine,moveAccessories,mesh,box,cyl,bore,extrude,hole}=makeEJ18Geometry();
   scene.add(root,rig);
+  const manualRows=new Map(),manualOptions=new Map();
+  let manualPart=null;
+  const diagramPages={distribuicao:21,cabecotes:22,valvulas:23,bloco:24,rotativo:25};
+  for(const {id,node} of objects)node.traverse(part=>{
+    if(!part.userData.manual)return;
+    if(!manualOptions.has(id))manualOptions.set(id,[]);
+    manualOptions.get(id).push(part);
+  });
+  fetch('manual-pecas-motor.html').then(response=>{
+    if(!response.ok)throw Error(response.status);
+    return response.text();
+  }).then(html=>{
+    const appendix=new DOMParser().parseFromString(html,'text/html');
+    for(const row of appendix.querySelectorAll('tbody tr[id]'))manualRows.set(row.id,row);
+    syncInspectionChoices();
+    if(manualPart){showManualPart(manualPart);return;}
+    if(view!=='explodido')return;
+    const requested=initial.get('detalhe');
+    const cylinder=initial.get('cilindro');
+    const part=(manualOptions.get(selected)||[]).find(({userData:{manual}})=>
+      manual.row===requested&&(!cylinder||manual.instance?.split(' · ')[0]==='Cilindro '+cylinder));
+    if(part)selectManualPart(part);
+  }).catch(()=>{});
+  function inspectionName(part){
+    const {row,instance}=part.userData.manual;
+    const description=manualRows.get(row)?.cells[1].textContent.trim()||'Chamada '+row.split('-').at(-1);
+    return instance?description+' · '+instance:description;
+  }
+  function syncInspectionChoices(){
+    const entries=manualOptions.get(selected)||[];
+    inspectionPicker.hidden=view!=='explodido'||!entries.length;
+    inspectionField.replaceChildren(new Option('Conjunto completo',''),
+      ...entries.map(part=>new Option(inspectionName(part),String(part.id))));
+    if(manualPart)inspectionField.value=String(manualPart.id);
+  }
+  function showManualPart(part){
+    manualPart=part;
+    manualPanel.hidden=!part;
+    document.getElementById('ficha').hidden=!!part;
+    inspectionField.value=part?String(part.id):'';
+    if(!part)return;
+    const {row}=part.userData.manual;
+    const entry=manualRows.get(row);
+    const [section,number]=row.split('-');
+    document.getElementById('manual-detail-name').textContent=inspectionName(part);
+    document.getElementById('manual-detail-call').textContent='Chamada '+number+' · página '+diagramPages[section]+' do PDF';
+    const fit=document.getElementById('manual-detail-fit');
+    fit.replaceChildren(...[...(entry?.cells[2].childNodes||[])].map(node=>node.cloneNode(true)));
+    const link=document.createElement('a');
+    link.className='btn';
+    link.href='manual-pecas-motor.html#'+row;
+    link.textContent='Abrir no catálogo Subaru';
+    document.getElementById('manual-detail-links').replaceChildren(link);
+  }
+  function selectManualPart(part){
+    showManualPart(part);
+    frame({detail:!!part,preserve:true});
+  }
+  inspectionField.onchange=()=>selectManualPart((manualOptions.get(selected)||[]).find(part=>String(part.id)===inspectionField.value));
+  document.getElementById('manual-detail-back').onclick=()=>selectManualPart(null);
 
   async function loadOfficialECU(){
     if(ecuRequested)return;
@@ -356,7 +422,7 @@
     const cut=view==='corte'||view==='ciclo';
     const covered=new Set(['bloco','juntas','tampas','oleo','bombaoleo','bombaagua']);
     rig.visible=view==='ciclo'&&!isolated;
-    timingCover.visible=view==='montado'&&!isolated;
+    timingCover.visible=(view==='montado'&&!isolated)||t>.12;
     output.value=slider.value+'%';
     for(const {node,id,origin,travel} of objects) {
       node.position.copy(origin).addScaledVector(travel,t);
@@ -376,7 +442,9 @@
     refreshDimensions();
   }
   focus=id=>{
+    showManualPart(null);
     showDetails(id);
+    syncInspectionChoices();
     if(id==='ecu')loadOfficialECU();
     document.querySelector('.pick').scrollTop=0;
     if(view==='comparar'){
@@ -397,12 +465,17 @@
     const flowItem=isFlow&&(flowBench.parts.get(benchFlowItem.value)||flowBench.pipes.get(benchFlowItem.value));
     const visible=isFlow?[]:objects.filter(({node})=>node.visible);
     const selection=detail?visible.filter(({id})=>id===selected):visible;
-    const boxes=(selection.length?selection:visible).map(({node})=>new THREE.Box3().setFromObject(node));
-    if(rig.visible&&!detail)boxes.push(new THREE.Box3().setFromObject(rig));
+    const subpart=view==='explodido'&&manualPart;
+    const boxes=subpart?[new THREE.Box3().setFromObject(subpart)]:
+      (selection.length?selection:visible).map(({node})=>new THREE.Box3().setFromObject(node));
+    if(rig.visible&&!detail&&!subpart)boxes.push(new THREE.Box3().setFromObject(rig));
     if(view==='comparar'&&sideBySide.userData.bounds)boxes.push(sideBySide.userData.bounds);
     if(isFlow){
       if(flowItem)boxes.push(new THREE.Box3().setFromObject(flowItem.model));
-      else boxes.push(new THREE.Box3(v(-628,-230,-500),v(590,255,585)));
+      else{
+        const expand=benchExploded?230:0;
+        boxes.push(new THREE.Box3(v(-660-expand,-240-expand,(benchFullView?-3100:-756)-expand),v(605+expand,290+expand,620+expand)));
+      }
     }
     const bounds=new THREE.Box3().makeEmpty();
     for(const box of boxes)bounds.union(box);
@@ -414,7 +487,7 @@
     const right=v(0,1,0).cross(direction).normalize();
     const up=direction.clone().cross(right);
     const tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-    let distance=100;
+    let distance=subpart?16:100;
     for(const {min,max} of boxes){
       for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
         const delta=v(x,y,z).sub(center);
@@ -423,6 +496,7 @@
       }
     }
     controls.target.copy(center);
+    controls.minDistance=subpart?10:100;
     camera.position.copy(center).addScaledVector(direction,distance);
     controls.update();
   }
@@ -471,6 +545,8 @@
     document.getElementById('bench-flow-details').textContent=item?.curve?
       item.from.label+' → '+item.to.label+'. '+item.details:item?.details||'Toque em uma peça ou tubo para enquadrar e inspecionar.';
     document.getElementById('bench-flow-cofre').href='../showroom.html?modo=raio-x&cofre=ej18'+(item?'&item='+encodeURIComponent(item.id):'');
+    benchSource.hidden=!item?.source;
+    if(item?.source)benchSource.href=item.source;
     benchGate.replaceChildren();
     benchGateOutput=null;
     if(item?.id==='gate'){
@@ -489,6 +565,20 @@
     flowBench.updateGateState(benchGateOutput,flowBench.animate(benchFlowTime,benchGateMode));
   }
   benchFlowItem.onchange=()=>selectBenchFlow(benchFlowItem.value);
+  benchKit.onclick=()=>{
+    benchExploded=!benchExploded;
+    benchKit.setAttribute('aria-pressed',String(benchExploded));
+    benchKit.textContent=benchExploded?'Montar conjunto':'Explodir conjunto';
+    flowBench.setExploded(benchExploded);
+    updateBenchFlow();
+    frame();
+  };
+  benchWhole.onclick=()=>{
+    benchFullView=!benchFullView;
+    benchWhole.setAttribute('aria-pressed',String(benchFullView));
+    benchWhole.textContent=benchFullView?'Enquadrar o cofre':'Ver do cofre ao tanque';
+    selectBenchFlow('');
+  };
   function setRunning(value){
     running=value;
     play.textContent=value?'Pausar':'Rodar';
@@ -498,6 +588,7 @@
     const leavingAccessories=view==='acessorios'&&next!=='acessorios';
     const previousPart=selected;
     view=next;
+    showManualPart(null);
     const isFlow=next==='fluxos';
     if(isFlow)setupBenchFlow();
     if(flowBench)flowBench.root.visible=isFlow;
@@ -555,7 +646,7 @@
     focus(selected);
     frame();
   };
-  document.getElementById('reset').addEventListener('click',()=>frame());
+  document.getElementById('reset').addEventListener('click',()=>{showManualPart(null);frame();});
   const axes={front:v(0,.015,1).normalize(),side:v(1,.015,0).normalize(),top:v(0,1,.015).normalize()};
   for(const button of document.querySelectorAll('[data-camera]'))button.onclick=()=>frame({axis:axes[button.dataset.camera]});
   document.getElementById('spin').onclick=event=>{
@@ -586,12 +677,21 @@
       if(hit&&!reducedMotion.matches)setRunning(true);
       return;
     }
-    const hit=ray.intersectObjects(objects.filter(o=>o.node.visible).map(o=>o.node),true)[0];
+    const hit=ray.intersectObjects(objects.filter(o=>o.node.visible).map(o=>o.node),true).find(({object})=>{
+      for(let node=object;node!==root;node=node.parent)if(!node.visible)return false;
+      return true;
+    });
     if(!hit)return;
     let object=hit.object;
     while(object.parent!==root)object=object.parent;
     const match=objects.find(item=>item.node===object);
-    if(match){focus(match.id);frame({detail:true,preserve:true});}
+    if(match){
+      focus(match.id);
+      let detail=hit.object;
+      while(detail!==root&&!detail.userData.manual)detail=detail.parent;
+      if(view==='explodido'&&detail!==root)selectManualPart(detail);
+      else frame({detail:true,preserve:true});
+    }
   });
   const initial=new URLSearchParams(location.search);
   const startPart=initial.get('peca');

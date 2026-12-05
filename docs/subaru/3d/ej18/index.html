@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Motor EJ18 · Subaru Harumi</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="showroom-motor.css?v=fluxos-1">
+<link rel="stylesheet" href="showroom-motor.css?v=turbo-kit-1">
 <link rel="stylesheet" href="fluxos.css?v=1">
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -15,9 +15,10 @@
 <script defer src="dados-oem.js?v=forjado-1"></script>
 <script defer src="ciclo.js"></script>
 <script defer src="comparacao.js"></script>
-<script defer src="geometria.js?v=internos-1"></script>
-<script defer src="../cofre-ej18.js?v=fluxos-1"></script>
-<script defer src="motor.js?v=internos-1"></script>
+<script defer src="geometria.js?v=turbo-kit-1"></script>
+<script defer src="integracao-turbo.js?v=1"></script>
+<script defer src="../cofre-ej18.js?v=turbo-kit-1"></script>
+<script defer src="motor.js?v=turbo-kit-1"></script>
 </head>
 <body>
 <main class="motor-showroom">
@@ -57,6 +58,17 @@
       <label for="peca">Peça</label>
       <select id="peca" aria-label="Peça ou conjunto"></select>
     </div>
+    <div class="system-picker" id="inspection-picker" hidden>
+      <label for="engine-detail-item">Detalhe</label>
+      <select id="engine-detail-item"></select>
+    </div>
+    <section id="manual-detail" hidden aria-live="polite">
+      <h2 id="manual-detail-name"></h2>
+      <p id="manual-detail-call"></p>
+      <p id="manual-detail-fit"></p>
+      <div class="part-actions" id="manual-detail-links"></div>
+      <button class="btn" type="button" id="manual-detail-back">Voltar ao conjunto</button>
+    </section>
     <section id="ficha" aria-live="polite">
       <p id="situacao" class="tag"></p>
       <h2 id="nome"></h2>
@@ -89,7 +101,12 @@
       <div id="bench-gate"></div>
       <p id="bench-flow-details"></p>
       <div id="bench-flow-legend"></div>
-      <a id="bench-flow-cofre" class="btn" href="../showroom.html?modo=raio-x&amp;cofre=ej18">Ver no Raio-X do Subaru</a>
+      <div class="part-actions">
+        <button id="bench-kit" class="btn" type="button" aria-pressed="false">Explodir conjunto</button>
+        <button id="bench-whole" class="btn" type="button" aria-pressed="false">Ver do cofre ao tanque</button>
+        <a id="bench-flow-cofre" class="btn" href="../showroom.html?modo=raio-x&amp;cofre=ej18">Ver no Raio-X do Subaru</a>
+        <a id="bench-flow-source" class="btn" hidden>Ficha do fabricante</a>
+      </div>
     </section>
   </aside>
 

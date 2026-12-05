@@ -273,7 +273,7 @@ body[data-cofre=ej18] #vSys { display:none; }
 #engineBayTools select { width:100%; min-width:0; padding:6px 8px; border:1px solid var(--line2); border-radius:6px; background:#292f2e; color:var(--fg); font:inherit; }
 #engineBayTools .engine-bay-head { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; gap:6px; }
 #engineBayTools .engine-bay-head .btn { font-size:12px; }
-#engineBayTools > button { grid-row:3; }
+#engineBayTools > #frameEngineBay,#engineBayTools > #runEngineBay { grid-row:3; }
 #pick .engine-flow { display:grid; gap:4px; margin:.45em 0; }
 #pick .engine-route-color { display:inline-block; width:.72em; height:.72em; border-radius:50%; margin-right:.38em; }
 @media (max-width:760px) and (orientation:portrait) {
@@ -352,6 +352,8 @@ body[data-cofre=ej18] #vSys { display:none; }
             <select id="engineItem"></select>
           </label>
           <button class="btn" id="runEngineBay" type="button" aria-pressed="false">Animar fluxo e rotores</button>
+          <button class="btn" id="explodeEngineBay" type="button" aria-pressed="false">Explodir conjunto</button>
+          <button class="btn" id="wholeEngineBay" type="button" aria-pressed="false">Carro inteiro</button>
         </div>
         <div id="xrayTools" class="card xray-tools" hidden>
           <div class="wire-views" id="wireViews" role="group" aria-label="Vistas da fiação">
@@ -422,8 +424,9 @@ body[data-cofre=ej18] #vSys { display:none; }
 <script src="hardware-eletrico.js?v=supervisao-can-1"></script>
 <script src="ficha-eletrica.js?v=supervisao-can-1"></script>
 <script src="ej18/ciclo.js"></script>
-<script src="ej18/geometria.js?v=internos-1"></script>
-<script src="cofre-ej18.js?v=fluxos-1"></script>
+<script src="ej18/geometria.js?v=turbo-kit-1"></script>
+<script src="ej18/integracao-turbo.js?v=1"></script>
+<script src="cofre-ej18.js?v=turbo-kit-1"></script>
 <link rel="stylesheet" href="ej18/fluxos.css?v=1">
 <script>
 if(!window.THREE){document.getElementById('load').textContent='Sem internet: o three.js não carregou.';throw new Error('three');}
@@ -2298,6 +2301,28 @@ const engineSystem=document.getElementById('engineSystem');
 const engineItem=document.getElementById('engineItem');
 const enginePlay=document.getElementById('runEngineBay');
 let engineElapsed=0,engineLastFrame=0,engineRunning=false,engineGateMode='auto',engineGateOutput=null;
+const engineExplode=document.getElementById('explodeEngineBay'),engineWhole=document.getElementById('wholeEngineBay');
+let engineExploded=false,engineFullView=false;
+
+function setEngineExploded(value){
+  engineExploded=value;
+  engineExplode.setAttribute('aria-pressed',String(value));
+  engineExplode.textContent=value?'Montar conjunto':'Explodir conjunto';
+  engineBay.setExploded(value);
+}
+function setEngineWhole(value){
+  engineFullView=value;
+  engineWhole.setAttribute('aria-pressed',String(value));
+  engineWhole.textContent=value?'Voltar ao cofre':'Carro inteiro';
+}
+engineExplode.onclick=()=>{
+  setEngineExploded(!engineExploded);
+  selectEngineItem(engineItem.value,true);
+};
+engineWhole.onclick=()=>{
+  setEngineWhole(!engineFullView);
+  selectEngineItem('',true);
+};
 
 function setEnginePlayback(running){
   engineRunning=running;
@@ -2330,6 +2355,8 @@ function openEngineBay(initialItem){
   document.getElementById('sys').classList.remove('show');
   engineBay.root.visible=true;
   engineSystem.value='all';
+  setEngineExploded(false);
+  setEngineWhole(false);
   engineGateMode='auto';
   engineElapsed=0;
   lastX=-1;
@@ -2340,6 +2367,12 @@ function updateEngineChoices(){
   const eligible=[...engineBay.pipes.values()].filter(item=>engineSystem.value==='all'||item.system===engineSystem.value);
   engineItem.replaceChildren(new Option('Conjunto completo',''),
     ...[...engineBay.parts.values(),...eligible].map(({id,name})=>new Option(name,id)));
+}
+function makeEngineLegend(){
+  const colors=document.createElement('details'),summary=document.createElement('summary');
+  summary.textContent='Cores dos fluxos';
+  colors.append(summary,engineBay.legend());
+  return colors;
 }
 function selectEngineItem(id,zoom=false){
   const item=engineBay.parts.get(id)||engineBay.pipes.get(id);
@@ -2355,9 +2388,9 @@ function selectEngineItem(id,zoom=false){
     if(item&&!matchMedia('(prefers-reduced-motion: reduce)').matches)setEnginePlayback(true);
   }
   if(!item){
-    pick.innerHTML='<div class="t">EJ18 forjado no cofre</div><p class="m">Toque numa peça para ver de perto. Os pontos mostram o sentido do fluxo.</p>'+
-      '<div class="pick-actions"><a class="btn" href="ej18/?vista=fluxos">Ver fluxos na bancada</a><a class="btn" href="ej18/relatorio.html#turbo-economico">Ficha do projeto</a></div>';
-    pick.insertBefore(engineBay.legend(),pick.querySelector('.pick-actions'));
+    pick.innerHTML='<div class="t">Preparação turbo do EJ18</div><p class="m">Dimensionamento para 300 cv. Mapa de uso até 280 cv. Toque numa peça para ver os encaixes.</p>'+
+      '<div class="pick-actions"><a class="btn" href="ej18/?vista=fluxos">Ver conjunto na bancada</a><a class="btn" href="ej18/?vista=explodido">Abrir internos</a><a class="btn" href="ej18/relatorio.html#turbo-economico">Ficha do projeto</a></div>';
+    pick.insertBefore(makeEngineLegend(),pick.querySelector('.pick-actions'));
     pick.scrollTop=0;
     updateEngineAnimation();
     return;
@@ -2383,19 +2416,22 @@ function selectEngineItem(id,zoom=false){
   const link=document.createElement('a');
   Object.assign(link,{className:'btn',href:'ej18/?vista=fluxos&item='+encodeURIComponent(item.id),textContent:'Ver na bancada 3D'});
   actions.append(link);
-  pick.append(actions);
-  if(item.id!=='gate'){
-    const colors=document.createElement('details'),summary=document.createElement('summary');
-    summary.textContent='Cores dos fluxos';
-    colors.append(summary,engineBay.legend());
-    pick.append(colors);
+  if(item.source){
+    const source=document.createElement('a');
+    Object.assign(source,{className:'btn',href:item.source,textContent:'Ficha do fabricante'});
+    actions.append(source);
   }
+  pick.append(actions);
+  if(item.id!=='gate')pick.append(makeEngineLegend());
   pick.scrollTop=0;
   updateEngineAnimation();
 }
 function frameEngineBay(item,direction){
+  const full=engineFullView||['fuel','electrical'].includes(engineSystem.value);
+  const expand=engineExploded?230:0;
   const focus=item?new THREE.Box3().setFromObject(item.model):new THREE.Box3(
-    point(-628,270,1000),point(590,755,2085));
+    point(-660-expand,260-expand,full?-1600-expand:744-expand),
+    point(605+expand,790+expand,2120+expand));
   if(item&&focus.isEmpty())return;
   const center=focus.getCenter(point(0,0,0));
   const mobile=innerWidth<760;
@@ -2419,7 +2455,7 @@ function frameEngineBay(item,direction){
 }
 engineSystem.onchange=()=>{
   updateEngineChoices();
-  selectEngineItem('');
+  selectEngineItem('',true);
 };
 engineItem.onchange=()=>selectEngineItem(engineItem.value,true);
 document.getElementById('goEngineBay').onclick=()=>openEngineBay();
