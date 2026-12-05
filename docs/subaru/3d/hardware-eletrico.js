@@ -2,7 +2,7 @@
 window.HarumiHardware=(() => {
   const sizes={fuse:[62,25,33],blade:[20,12,19],relay:[58,53,52],switch:[62,52,62],
     bus:[148,22,38],shunt:[87,31,44],terminal:[22,13,21],source:[151,84,134],
-    battery:[154,142,111],module:[75,30,56],fan:[83,40,74],duct:[62,38,41],probe:[22,8,15]};
+    battery:[154,142,111],supervisao:[80,24,44],module:[75,30,56],fan:[83,40,74],duct:[62,38,41],probe:[22,8,15]};
   function make(key,kind,{B,CY,THREE}){
     const group=new THREE.Group();
     const [w,h,d]=sizes[kind];
@@ -66,7 +66,9 @@ window.HarumiHardware=(() => {
         box(w-12,8,d-5,-w/2+6,-h/2,-d/2+2.5,polymer);
         box(60,8,17,-30,-5,-8.5,copper);
         box(27,3,23,-13.5,3,-11.5,pcb);
-        sockets(['MONITOR'],4,19,15);
+        box(15,6,6,-7.5,1,14,ivory);
+        for(const x of [-4.5,-1.5,1.5,4.5])box(1.25,2,2,x-.625,3,18,silver);
+        pins.MONITOR=[0,4,20];
         stud('BAT−',-29,0,3);
         stud('SYS−',29,0,3);
         break;
@@ -89,6 +91,22 @@ window.HarumiHardware=(() => {
         box(25,10,8,-12.5,12,-8,red);
         stud('ENTRADA',-17,19,5);stud('SAÍDA',17,19,5);
         break;
+      case 'supervisao': {
+        flanges();
+        box(70,8,42,-35,-h/2,-21,dark);
+        box(65,2,35,-32.5,-4,-17.5,pcb);
+        box(12,2,9,-22,-2,-7,dark);
+        box(10,2,9,4,-2,-7,dark);
+        for(const [name,x,count,color] of [
+          ['J1 · TELEMETRIA',-24,4,ivory],['J2 · AVISO',-3,2,polymer],['J3 · NÓ TRASEIRO',22,6,ivory]
+        ]){
+          const width=count*2.3+5;
+          box(width,7,9,x-width/2,-4,13,color);
+          for(let i=0;i<count;i++)box(1.1,1.5,2,x+(i-(count-1)/2)*2.3-.55,-1.25,20,silver);
+          pins[name]=[x,-.5,22];
+        }
+        break;
+      }
       case 'module':
         flanges();
         box(w-10,22,d-8,5-w/2,-h/2,4-d/2,polymer);

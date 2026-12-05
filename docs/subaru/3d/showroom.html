@@ -349,6 +349,8 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
           <label id="canCompare" for="canScope" hidden>Comparar ligações
             <select id="canScope">
               <option value="rede">Rede CAN proposta</option>
+              <option value="supervisao-atual">Supervisão · chicote atual</option>
+              <option value="supervisao-can">Supervisão · shunt e subtensão pelo CAN</option>
               <option value="substituidas">Ligações substituídas</option>
               <option value="permanecem">Cabos que permanecem</option>
             </select>
@@ -390,10 +392,10 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
-<script src="modelos-pecas.js?v=modelos-reais-1"></script>
+<script src="modelos-pecas.js?v=supervisao-can-1"></script>
 <script src="fiacao-eletrica.js"></script>
-<script src="hardware-eletrico.js"></script>
-<script src="ficha-eletrica.js?v=modelos-reais-1"></script>
+<script src="hardware-eletrico.js?v=supervisao-can-1"></script>
+<script src="ficha-eletrica.js?v=supervisao-can-1"></script>
 <script>
 if(!window.THREE){document.getElementById('load').textContent='Sem internet: o three.js não carregou.';throw new Error('three');}
 // ===== primitivas da carroceria =====
@@ -944,6 +946,9 @@ const ROUTE_TYPES = {
   pw: ['Energia 12 V / 5 V','#ff5a4a'],
   can:['Par trançado CAN','#55ddcb'],
   twai:['Chicote local TWAI','#a7e6f0'],
+  monitor:['Telemetria local do shunt','#7cbaff'],
+  aviso:['Aviso de subtensão','#ffc76c'],
+  entradas:['Ligação local da interface ao ESP32','#91ddb1'],
   usb:['USB e vídeo da tela','#4d8dff'],
   vid:['Vídeo das câmeras 360','#ffcc33'],
   aud:['Áudio','#3ddc97'],
@@ -1170,6 +1175,13 @@ function buildElectrical(){
 
   for(const [key,spec] of Object.entries(specs))addNode(key,...spec);
   const monitor=hardware.get('shunt');
+  const receiver=addNode('supervisao','Interface de supervisão CAN','supervisao',[-128,626,-1915],
+    'Módulo de referência junto ao nó traseiro. Interfaces VE.Direct e de aviso protegido, com saída lógica para o ESP32-S3.');
+  receiver.wrapper.userData.proposalOnly=true;
+  const rear=xrayNodes.get('no')[1];
+  rear.pins={'J3 · expansão do ESP32':[39,9,37.5]};
+  const cutoff=xrayNodes.get('cutoff')[0];
+  cutoff.pins={'AVISO':[-15,0,20],'CORTE':[23,-6,20]};
   hardware.set('shuntSystem',{...monitor,key:'shuntSystem',name:'Shunt · lado sistema'});
   for(const key of ['auxbus','charger']){
     const item=xrayNodes.get(key)[0];
@@ -1314,11 +1326,13 @@ function buildElectrical(){
   from('sig','control',port(get('dry'),'NA'),port(get('charger'),'L'),'Par do contato seco, terminal L do Orion.',main);
   from('sig','control','thermal','dry','Falha térmica abre a habilitação remota.',main);
   from('sig','control','thermal','k01','O comando bloqueia a recarga em falha.');
-  from('sig','control',port(get('cutoff'),'AVISO'),'shutdown','Aviso de subtensão antes do corte.');
+  Object.assign(from('sig','control',port(cutoff,'AVISO'),'shutdown','Aviso de subtensão antes do corte.'),
+    {supervision:'atual',color:ROUTE_TYPES.aviso[1],plugPins:2});
   from('sig','control',port(get('cutoff'),'CORTE'),'k20','Canal de proteção independente. Definir a lógica que mantém o contator desenergizado em falha.');
   from('sig','control','shutdown','opi','Pedido de desligamento ordenado e confirmação.');
   from('sig','control','shutdown','k20','Comando de abertura das cargas.');
-  from('sig','control','shuntSystem','shutdown','Leitura do monitor do banco para supervisão.');
+  Object.assign(from('sig','control','shuntSystem','shutdown','Leitura do monitor do banco para supervisão.'),
+    {supervision:'atual',color:ROUTE_TYPES.monitor[1],plugPins:4});
   for(const [id,details] of [
     ['acc','Estado da chave. A energia da Harumi vem da bateria auxiliar.'],
     ['reverse','Sinal da ré protegido; informa a Harumi.'],
@@ -1339,6 +1353,27 @@ function buildElectrical(){
     {main:true,radius:17,points:bend('fan','outside',[[-45,479,-2012],[-38,502,-2057]])});
 
   scaleXrayParts();
+  // Só adiciona as alternativas depois dos cabos vigentes, preservando seus IDs.
+  return ()=>{
+    const links=[
+      ['monitor',port(get('shuntSystem'),'MONITOR'),port(receiver,'J1 · TELEMETRIA'),
+        'Telemetria por VE.Direct se o monitor selecionado for compatível. Bornes BAT− e SYS− permanecem no chicote de potência.',4],
+      ['aviso',port(cutoff,'AVISO'),port(receiver,'J2 · AVISO'),
+        'Pré-aviso para a entrada protegida do módulo. Validar saída e referência no supervisor. O terminal CORTE continua dedicado a K20.',2],
+      ['entradas',port(receiver,'J3 · NÓ TRASEIRO'),port(rear,'J3 · expansão do ESP32'),
+        'UART e GPIO de aviso até o ESP32. A alimentação local vem do ramal protegido F26 pelo regulador do nó. O transceptor traseiro publica os dados no tronco CAN existente.',6]
+    ];
+    for(const [type,a,b,details,pins] of links){
+      const points=[a.point,a.point.clone().add(point(0,0,12)),b.point.clone().add(point(0,0,12)),b.point];
+      const route=addRoute(type,a,b,details,points,3.6,'can',false);
+      route.supervision='proposta';
+      route.plugPins=pins;
+      for(const {point:face} of [a,b]){
+        const color=type==='aviso'?0x3d4649:0xc3c4ad;
+        B(route.mesh,pins*2.3+5,6,9,face.x-(pins*2.3+5)/2,face.y-3,face.z,color);
+      }
+    }
+  };
 }
 
 function buildParts(){
@@ -1348,6 +1383,10 @@ function buildParts(){
     const positions=p[8]||[];
     xrayNodes.set(p[0],positions.map((pos,i)=>{
       const wrapper=makePart(p,1);
+      if(p[0]==='no'&&i===1){
+        wrapper.userData.makeModel=()=>HarumiParts.make('noTraseiro',p[3]);
+        setPartModel(wrapper,wrapper.userData.makeModel());
+      }
       const [w,d,h]=p[3];
       const localCenter=point(w/2,h/2,d/2);
       const anchor=point(...pos).add(localCenter);
@@ -1376,7 +1415,7 @@ function buildParts(){
     'O cabo USB longo do nó dianteiro é substituído pelo tronco CAN. A central usa um USB curto para a interface CAN.').replaced=true;
   addRoute('rf',rear,front,
     'O CAN assume a comunicação ESP-NOW entre os nós. Esse enlace já era sem fio, portanto a troca não economiza cabo traseiro.').replaced=true;
-  buildElectrical();
+  const buildSupervision=buildElectrical();
 
   const opi=xrayNodes.get('opi')[0], screen=xrayNodes.get('tela')[0];
   addRoute('usb',opi,screen,'HDMI 2 m (90°) + USB do touch, passando atrás do porta-luvas',
@@ -1397,6 +1436,7 @@ function buildParts(){
   addRoute('air',exhaust,cabinAir,'O capuz desvia o ar para a cabine, em direção ao assoalho esquerdo.',
     [exhaust.point,point(-397.5,544,935),point(-397.5,534,825),cabinAir.point],14);
   buildCAN(front,rear);
+  buildSupervision();
   cables.add(endpoints);
   applyFilter();
 }
@@ -1432,12 +1472,30 @@ function buildCAN(front,rear){
     canTags.push({tag,wrapper:device.wrapper});
   }
 }
+const supervisionViews={
+  'supervisao-atual':'Supervisão · chicote atual',
+  'supervisao-can':'Supervisão · pelo CAN'
+};
+function supervisionRoute(route,scope){
+  if(route.supervision)return route.supervision===(scope==='supervisao-can'?'proposta':'atual');
+  const {from,to,circuit,type}=route;
+  return ['bank','can'].includes(circuit) ||
+    (type==='ret'&&['bat','shuntSystem','rearReg'].includes(from.key)) ||
+    (circuit==='loads'&&(to.key==='f26'||['f26','rearReg'].includes(from.key))) ||
+    (circuit==='control'&&(
+      (from.key==='s20'&&to.key==='cutoff') ||
+      (from.key==='cutoff'&&from.terminal==='CORTE') ||
+      (from.key==='shutdown'&&['opi','k20'].includes(to.key))));
+}
 function inCANComparison(route,scope){
+  if(supervisionViews[scope])return supervisionRoute(route,scope);
   if(scope==='substituidas')return Boolean(route.replaced);
   if(scope==='permanecem')return !route.replaced&&route.circuit!=='can'&&!['air','rf'].includes(route.type);
-  return route.circuit==='can';
+  return route.circuit==='can'&&!route.supervision;
 }
 function wireStatus(route){
+  if(route.supervision==='atual')return 'Chicote atual · substituída na proposta de supervisão';
+  if(route.supervision==='proposta')return 'Proposta de supervisão CAN · conector de referência';
   if(route.replaced)return 'Substituída na proposta CAN';
   if(route.circuit==='can')return 'Nova ligação da proposta CAN';
   return 'Permanece';
@@ -1474,8 +1532,9 @@ function selectWireView(view,shouldFrame){
 function routeMatches(route){
   const circuit=wireCircuit.value;
   const comparing=circuit==='can'&&canScope.value!=='rede';
-  if(focusedPart)return connectedRoute(route)&&(comparing?inCANComparison(route,canScope.value):!route.replaced);
-  if(circuit!=='can'&&route.replaced)return false;
+  if(focusedPart)return connectedRoute(route)&&(comparing?inCANComparison(route,canScope.value):
+    !route.replaced&&route.supervision!=='proposta');
+  if(circuit!=='can'&&(route.replaced||route.supervision==='proposta'))return false;
   const visible=({wrapper})=>!wrapper||!hidden.has(wrapper.userData.part[2]);
   const bankReturn=circuit==='bank'&&route.type==='ret'&&route.from.key==='bat';
   const inCircuit=circuit==='can'?inCANComparison(route,canScope.value)
@@ -1546,7 +1605,8 @@ function refreshWires(){
   for(const wrapper of partObjs){
     const group=wrapper.userData.part[2];
     const batteryContext=!focusedPart&&wireCircuit.value==='thermal'&&wrapper.userData.part[0]==='bat';
-    wrapper.visible=partsOn&&!hidden.has(group)&&(!showOnlyCircuit||local.has(wrapper)||batteryContext);
+    const variantVisible=!wrapper.userData.proposalOnly||local.has(wrapper)||focusedPart===wrapper;
+    wrapper.visible=partsOn&&!hidden.has(group)&&variantVisible&&(!showOnlyCircuit||local.has(wrapper)||batteryContext);
   }
   batteryTags.forEach((tag,i)=>{
     const battery=xrayNodes.get('bat')[i];
@@ -1635,7 +1695,8 @@ const assemblyWire=document.getElementById('assemblyWire');
 let assembly=null,assemblyMeshes=[];
 const onAssembly=()=>Boolean(assembly?.visible);
 let benchReturnPart=null;
-const visualCable=route=>!route.replaced&&route.type!=='rf'&&route.type!=='air';
+const cableRoute=route=>!route.replaced&&route.type!=='rf'&&route.type!=='air';
+const visualCable=route=>cableRoute(route)&&route.supervision!=='proposta';
 const benchSets={
   recarga:'Bateria e recarga',
   distribuicao:'Fusíveis e distribuição',
@@ -1646,7 +1707,7 @@ const benchSets={
 const chargingParts=new Set(['bat','charger','alternator','starter','f01','f02','f11','k01','dry','engine']);
 const distributionParts=new Set(['plus','shunt','returns','mass','f20','s20','k20','cutoff','auxbus']);
 const thermalParts=new Set(['f30','thermal','fan','airflow','outside','intake','t0']);
-const canParts=new Set(['canFront','canRear','canTee','canAdapter']);
+const canParts=new Set(['canFront','canRear','canTee','canAdapter','supervisao']);
 function benchCategory([id,,group]){
   if(chargingParts.has(id))return 'recarga';
   if(distributionParts.has(id)||/^f2[1-9]$/.test(id))return 'distribuicao';
@@ -1797,6 +1858,7 @@ benchWireCircuit.onchange=()=>inspectBenchCable(updateBenchWires());
 benchWire.onchange=()=>inspectBenchCable(routes.find(route=>route.id===benchWire.value));
 
 function assemblyCableRoutes(circuit){
+  if(supervisionViews[circuit])return routes.filter(route=>cableRoute(route)&&supervisionRoute(route,circuit));
   return routes.filter(route=>visualCable(route)&&(
     circuit==='all'||route.circuit===circuit ||
     (circuit==='bank'&&route.type==='ret'&&route.from.key==='bat')));
@@ -1807,6 +1869,13 @@ function selectAssemblyWire(route){
     for(const mesh of meshes)mesh.material.opacity=!route||route===wire?1:.18;
   }
   if(route){showBenchCable(route,true);return;}
+  if(supervisionViews[assemblyCircuit.value]){
+    const scope=assemblyCircuit.value;
+    pick.innerHTML='<div class="hint"><strong>'+supervisionViews[scope]+'</strong> · '+assemblyMeshes.length+
+      ' ligações montadas. Toque num fio ou conector. <a href="?modo=raio-x&amp;circuito=can&amp;can='+scope+
+      '">Comparar no Raio-X</a></div>';
+    return;
+  }
   const description=assemblyCircuit.value==='all'
     ? 'Chicote inteiro · Toque num fio ou escolha uma ligação para destacá-la.'
     : 'Toque num fio ou conector. Disposição e terminais de referência.';
@@ -1849,7 +1918,14 @@ function buildBenchAssembly(selected){
     }
   }
   const full=assemblyCircuit.value==='all';
-  const columns=full?Math.ceil(Math.sqrt(equipment.size*1.15)):
+  const comparison=supervisionViews[assemblyCircuit.value];
+  const comparisonOrder=[
+    'shunt','cutoff','supervisao','noRear','canRear',
+    'bat','f11','plus','returns','rearReg',
+    's20','k20','shutdown','f26','auxbus',
+    'opi','canAdapter','canTee','canFront','noFront'
+  ];
+  const columns=comparison?5:full?Math.ceil(Math.sqrt(equipment.size*1.15)):
     equipment.size<=3?equipment.size:equipment.size<=8?3:5;
   const cellWidth=Math.max(190,...Array.from(equipment.values(),({end})=>(end.wrapper?.userData.part[3][0]??42)+84));
   const cellDepth=Math.max(180,...Array.from(equipment.values(),({end})=>(end.wrapper?.userData.part[3][1]??26)+100));
@@ -1868,14 +1944,18 @@ function buildBenchAssembly(selected){
   let i=0;
   for(const [key,device] of positions){
     const {end}=device;
-    const cx=bank?(bankPositions[end.key]??0):(i%columns-(columns-1)/2)*cellWidth;
-    const cz=bank?0:Math.floor(i/columns)*cellDepth;
+    const id=end.wrapper?.userData.part[0]??end.key;
+    const node=id==='no'?(end.wrapper===xrayNodes.get('no')[1].wrapper?'noRear':'noFront'):id;
+    const slot=comparison?comparisonOrder.indexOf(node):i;
+    const cx=bank?(bankPositions[end.key]??0):(slot%columns-(columns-1)/2)*cellWidth;
+    const cz=bank?0:Math.floor(slot/columns)*cellDepth;
     i++;
     const part=end.wrapper?.userData.part;
     const [w,d,h]=part?.[3]??[42,26,14];
     const origin=point(cx-w/2,0,cz-d/2);
     if(part){
       const model=makePart(part,1);
+      if(comparison&&end.wrapper?.userData.makeModel)setPartModel(model,end.wrapper.userData.makeModel());
       model.position.copy(origin);
       assembly.add(model);
     }else{
@@ -1937,7 +2017,7 @@ function buildBenchAssembly(selected){
     const laneA=a.aisle.clone().add(lanes);
     const laneB=b.aisle.clone().add(lanes);
     if(!sameRow){
-      const side=full&&a.aisle.x+b.aisle.x<0?-1:1;
+      const side=(full||comparison)&&a.aisle.x+b.aisle.x<0?-1:1;
       const edge=side*((columns-1)/2*cellWidth+cellWidth*.55+(full?index%13:index%4)*8);
       laneA.x=edge;
       laneB.x=edge;
@@ -1962,7 +2042,8 @@ function buildBenchAssembly(selected){
       const power=wire.type==='pw'||wire.type==='ret';
       const bodyColor=power?0xb6b5aa:0x334746;
       const body=new THREE.MeshStandardMaterial({color:new THREE.Color(bodyColor).convertSRGBToLinear(),transparent:true,roughness:.55});
-      const width=wire.type==='can'?12:power?10:wire.type==='usb'?13:11;
+      const pins=wire.plugPins??(wire.type==='can'?2:wire.type==='twai'?4:0);
+      const width=wire.plugPins?pins*2.3+5:wire.type==='can'?12:power?10:wire.type==='usb'?13:11;
       const center=face.clone().addScaledVector(axis,5);
       const connector=new THREE.Mesh(new THREE.BoxGeometry(width,7,12),body);
       connector.position.copy(center);
@@ -1976,8 +2057,7 @@ function buildBenchAssembly(selected){
       boot.quaternion.setFromUnitVectors(point(0,1,0),axis);
       assembly.add(boot);
       remember(boot,wire,meshes);
-      if(wire.type==='can'||wire.type==='twai'){
-        const pins=wire.type==='can'?2:4;
+      if(pins){
         for(let n=0;n<pins;n++){
           const pin=B(assembly,1.4,1.5,3,center.x+(n-(pins-1)/2)*2.3-.7,center.y+3,center.z-1.5,
             new THREE.MeshStandardMaterial({color:0xbead79,transparent:true,metalness:.35}));
@@ -2070,8 +2150,24 @@ function showBenchCable(route,assembled=false){
   const actions=document.createElement('div');
   actions.className='pick-actions';
   const link=document.createElement('a');
-  Object.assign(link,{className:'btn',href:'?modo=raio-x&ligacao='+wireId(route),textContent:'Seguir este cabo no Raio-X'});
+  const scope=assembled&&supervisionViews[assemblyCircuit.value]?'&circuito=can&can='+assemblyCircuit.value:'';
+  Object.assign(link,{className:'btn',href:'?modo=raio-x&ligacao='+wireId(route)+scope,textContent:'Seguir este cabo no Raio-X'});
   actions.append(link);
+  if(assembled&&route.supervision){
+    const {ports}=assemblyMeshes.find(item=>item.wire===route);
+    ports.forEach(({entry},i)=>{
+      const button=document.createElement('button');
+      Object.assign(button,{type:'button',className:'btn',textContent:i?'Conector de destino':'Conector de origem'});
+      button.onclick=()=>{
+        const direction=point(.55,.75,1).normalize();
+        const up=direction.clone().cross(point(0,1,0).cross(direction).normalize());
+        const target=entry.clone().addScaledVector(up,innerWidth<760?-22:0);
+        const view=target.clone().addScaledVector(direction,165);
+        flyTo(fit(view.toArray(),target.toArray()),target.toArray(),650);
+      };
+      actions.append(button);
+    });
+  }
   if(benchReturnPart&&!assembled){
     const back=document.createElement('button');
     Object.assign(back,{type:'button',className:'btn',textContent:'Voltar à peça',onclick:benchShowParts.onclick});
@@ -2141,6 +2237,8 @@ function buildBench(){
     maxWidth=Math.max(maxWidth,width);
     benchGroup.add(new Option(benchSets[key]||key,key));
   }
+  assemblyCircuit.add(new Option('Atual · supervisão','supervisao-atual'));
+  assemblyCircuit.add(new Option('CAN · supervisão','supervisao-can'));
   const wireCircuits=new Set(routes.filter(visualCable).map(route=>route.circuit));
   for(const [id,{name}] of Object.entries(HarumiWiring.circuits)){
     if(wireCircuits.has(id)){
@@ -2222,6 +2320,16 @@ const pick=document.getElementById('pick');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function pickHint(){
   if(mode==='xray'&&wireCircuit.value==='can'){
+    const scope=canScope.value;
+    if(supervisionViews[scope]){
+      const explanation=scope==='supervisao-can'
+        ? 'Shunt e aviso até o nó traseiro. O par CAN leva os dados. Pioneiro e corte local preservados.'
+        : 'Dois cabos de sinal dedicados até o supervisor. Selecione a proposta para comparar.';
+      pick.innerHTML='<div class="hint can-hint"><strong>'+supervisionViews[scope]+'</strong> · '+explanation+
+        ' <a href="?modo=bancada&amp;bancada=chicote&amp;circuito='+scope+'">Ver na bancada</a> · '+
+        '<a href="bateria-auxiliar.html#economia-can">Esquema da proposta</a></div>';
+      return;
+    }
     const summary={
       rede:'Par CAN em linha, com terminação na dianteira e na traseira.',
       substituidas:'Sai o USB longo do nó dianteiro. O ESP-NOW traseiro já era sem fio.',
@@ -2567,9 +2675,14 @@ loadPrintedCase();
     }
     if(params.has('circuito'))selectCircuit(params.get('circuito'),true);
     if(params.has('ligacao')){
-      const route=routes.find(item=>visualCable(item)&&wireId(item)===params.get('ligacao'));
+      const route=routes.find(item=>cableRoute(item)&&wireId(item)===params.get('ligacao'));
       if(route){
-        selectWireView('todas',false);
+        if(route.supervision==='proposta'){
+          canScope.value='supervisao-can';
+          selectCircuit('can',false);
+        }else if(!supervisionViews[canScope.value]||wireCircuit.value!=='can'){
+          selectWireView('todas',false);
+        }
         selectRoute(route);
         frameRoute(route);
       }

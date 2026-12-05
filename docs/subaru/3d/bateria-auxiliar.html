@@ -96,5 +96,12 @@ Alimentação e retorno dos nós seguem pelos ramais auxiliares F25 e F26.</pre>
 <tr><td>Potência, retornos, recarga, proteções e multimídia</td><td>Conforme cada ramal</td><td>Preservar os cabos da Pioneiro, fusíveis, SSM1, vídeo, áudio, alimentação dos nós, confirmação de motor ligado e intertravamentos.</td></tr>
 </tbody></table></div>
 <p>Na revisão atual, os trechos TWAI entre ESP32 e transceptor medem aproximadamente 10 cm na dianteira e 12 cm na traseira no modelo. O par CAN, incluindo a derivação para USB–CAN, mede cerca de 5,03 m no desenho. Use as medidas reais para compra, corte e montagem.</p>
-<p>L-125 e L-129 ainda aparecem como fios no Raio-X e no CSV. Antes da troca, validar a leitura do monitor escolhido, a sinalização de dados vencidos e a resposta da central ao perder o nó traseiro. Ensaiar se o corte local e o bloqueio da recarga atuam com o par CAN interrompido.</p>
+<nav aria-label="Comparação da supervisão no chicote 3D">
+<a href="showroom.html?modo=raio-x&amp;circuito=can&amp;can=supervisao-atual">Chicote atual no Raio-X</a>
+<a href="showroom.html?modo=raio-x&amp;circuito=can&amp;can=supervisao-can">Supervisão por CAN no Raio-X</a>
+<a href="showroom.html?modo=bancada&amp;bancada=chicote&amp;circuito=supervisao-atual">Chicote atual na bancada</a>
+<a href="showroom.html?modo=bancada&amp;bancada=chicote&amp;circuito=supervisao-can">Supervisão por CAN na bancada</a>
+</nav>
+<p>Na proposta, J1 recebe telemetria do monitor do shunt, J2 recebe o pré-aviso da proteção e J3 liga a interface ao ESP32 traseiro. A telemetria usa o par CAN existente. O circuito de potência BAT− e SYS− e o corte local de K20 continuam cabeados. A interface e seus plugues são modelos de referência.</p>
+<p>L-125 e L-129 aparecem no chicote atual e no CSV como substituíveis na proposta. Antes da troca, validar a leitura do monitor escolhido, a sinalização de dados vencidos e a resposta da central ao perder o nó traseiro. Ensaiar se o corte local e o bloqueio da recarga atuam com o par CAN interrompido.</p>
 </main></body></html>

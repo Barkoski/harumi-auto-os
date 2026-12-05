@@ -441,6 +441,8 @@ window.HarumiParts = (() => {
       }
       panel(g,16,14,19,45,1.4,7,1,'blue');
       terminal(g,w-22,d-7,3);
+      box(g,10,7,5,w/2-20,9,d-5,'black');
+      for(const x of [w/2-17,w/2-13])box(g,1.3,2,1,x-.65,11.5,d-1,'gold');
     },
     auxbus(g,w,d,h){
       panel(g,w,5,d,0,0,0,4,'black');
@@ -504,6 +506,11 @@ window.HarumiParts = (() => {
         cylinder(g,.76,.3,x,y,.16,'void','z');
       }
       box(g,5,2,5,w/2-2.5,0,3,'polymer');
+    },
+    noTraseiro(g,w,d,h){
+      models.no(g,w,d,h);
+      box(g,18,7,4,85,25.5,d-4,'polymer');
+      for(let i=0;i<6;i++)box(g,.9,1.5,.9,88+i*2.3,28.3,d-.9,'gold');
     },
     no(g,w,d,h){
       projectBox(g,w,d,h,2.5,'shell');

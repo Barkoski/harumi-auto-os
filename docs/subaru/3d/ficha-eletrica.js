@@ -13,6 +13,7 @@ window.HarumiTech=(() => {
     minus:['Barramento negativo B−','Quatro retornos equivalentes e uma saída para o lado bateria do shunt.','Reservar o lado bateria para os retornos das quatro unidades.'],
     returns:['Barramento de retornos','Lado sistema do shunt · negativos das cargas, carregador e referência de massa.','Dimensionar retorno e ligação ao veículo antes de usar o chassi.'],
     shunt:['Shunt do banco','Bornes de potência BAT− e SYS−.','Confirmar corrente nominal, interface do monitor e instruções de ligação.'],
+    supervisao:['Interface de supervisão CAN','Módulo de referência · J1 telemetria de 4 vias, J2 aviso de 2 vias, J3 extensão de 6 vias.','Valide níveis, referência e proteção de entrada. Dimensione a alimentação pelo regulador do nó traseiro. Usar o F26.','https://www.victronenergy.com/media/pg/SmartShunt/en/interfacing.html'],
     shuntSystem:['Shunt do banco','Borne SYS− no lado das cargas.','O retorno do Orion e dos ramais passa pelo lado sistema.'],
     k01:['Contator de recarga','Contato de potência normalmente aberto · bobina conforme unidade.','Confirmar corrente em DC, supressão da bobina e comando fail-safe. ACC é sinal de chave. Para habilitar recarga, validar sinal de motor rodando.'],
     k20:['Contator das cargas','Contato de potência em DC.','Confirmar comando, corrente de partida e corte após desligamento ordenado da central.'],
@@ -55,6 +56,9 @@ window.HarumiTech=(() => {
     const a=from.key??from.wrapper?.userData.part[0];
     const b=to.key??to.wrapper?.userData.part[0];
     const has=(key)=>a===key||b===key;
+    if(type==='monitor')return '4 vias · VE.Direct no monitor compatível → J1 chaveado. Validar pinagem, níveis e referência conforme o fabricante.';
+    if(type==='aviso')return '2 vias · AVISO + retorno de sinal → J2 chaveado. Confirmar a interface elétrica da saída de aviso.';
+    if(type==='entradas')return '6 posições de referência · UART TX/RX, GPIO de aviso, 3,3 V, GND e reserva. Validar pinagem e corrente do regulador.';
     if(type==='can')return 'Par trançado automotivo de 120 Ω · CAN-H e CAN-L · bitola e conector conforme o chicote e os módulos';
     if(type==='twai')return 'Chicote local · TX/RX lógicos de 3,3 V e referência GND · VCC pelo regulador local conforme o transceptor';
     if(circuit==='can'&&type==='usb')return 'USB curto da interface CAN até a Orange Pi · plugue conforme adaptador';
@@ -90,6 +94,7 @@ window.HarumiTech=(() => {
     return 'Bitola e terminais a dimensionar no veículo';
   }
   function wire(route){
+    if(route.supervision==='proposta')return 'Chicote local de sinal. Dimensionar bitola e confirmar série do conector após selecionar o módulo. Manter o corte por subtensão independente.';
     if(route.type==='can')return 'CAN clássico a 250 kbit/s como ponto inicial de bancada. Terminação de 120 Ω apenas nas duas pontas físicas do tronco.';
     if(route.type==='twai')return 'O ESP32-S3 usa um transceptor externo próximo à placa. Confira TXD, RXD, referência, alimentação e pino de modo no componente escolhido.';
     if(route.circuit==='can'&&route.type==='usb')return 'Interface USB–CAN com suporte a SocketCAN. Confirmar reconhecimento no Linux e corrente da porta.';
