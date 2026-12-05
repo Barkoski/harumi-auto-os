@@ -307,12 +307,17 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
           <div class="bench-mode" role="group" aria-label="Conteúdo da Bancada">
             <button class="btn" id="benchShowParts" type="button" aria-pressed="true">Peças</button>
             <button class="btn" id="benchShowCables" type="button" aria-pressed="false">Fios e cabos</button>
+            <button class="btn" id="benchShowAssembly" type="button" aria-pressed="false">Chicote montado</button>
           </div>
           <label for="benchGroup">Conjunto<select id="benchGroup"><option value="">Todos os conjuntos</option></select></label>
           <label for="whichPart">Peça<select id="whichPart"><option value="">Todas na bancada</option></select></label>
           <div class="bench-wire-fields" id="benchWireFields" hidden>
             <label for="benchWireCircuit">Circuito<select id="benchWireCircuit"><option value="">Todos os circuitos</option></select></label>
             <label for="benchWire">Cabo<select id="benchWire"></select></label>
+          </div>
+          <div class="bench-wire-fields" id="benchAssemblyFields" hidden>
+            <label for="assemblyCircuit">Circuito<select id="assemblyCircuit"></select></label>
+            <label for="assemblyWire">Ligação<select id="assemblyWire"></select></label>
           </div>
         </div>
         <div id="xrayTools" class="card xray-tools" hidden>
@@ -1020,7 +1025,7 @@ async function loadPrintedCase(){
     }));
     printedCase=new THREE.Group();
     printedCase.add(...meshes);
-    const existing=[...partObjs,...benchModels,...(inspection?.children||[])];
+    const existing=[...partObjs,...benchModels,...(assembly?.children||[]),...(inspection?.children||[])];
     for(const wrapper of existing){
       if(wrapper.userData.part?.[0]==='cxcentral')setPartModel(wrapper,printedCase.clone());
     }
@@ -1615,6 +1620,12 @@ const benchShowCables=document.getElementById('benchShowCables');
 const benchWireCircuit=document.getElementById('benchWireCircuit');
 const benchWire=document.getElementById('benchWire');
 const benchWireFields=document.getElementById('benchWireFields');
+const benchShowAssembly=document.getElementById('benchShowAssembly');
+const benchAssemblyFields=document.getElementById('benchAssemblyFields');
+const assemblyCircuit=document.getElementById('assemblyCircuit');
+const assemblyWire=document.getElementById('assemblyWire');
+let assembly=null,assemblyMeshes=[];
+const onAssembly=()=>Boolean(assembly?.visible);
 let benchReturnPart=null;
 const visualCable=route=>!route.replaced&&route.type!=='rf'&&route.type!=='air';
 const benchSets={
@@ -1730,9 +1741,12 @@ whichPart.onchange=()=>inspectPart(partById.get(whichPart.value));
 function setBenchContent(content){
   benchShowParts.setAttribute('aria-pressed',content==='parts');
   benchShowCables.setAttribute('aria-pressed',content==='cables');
-  benchGroup.closest('label').hidden=content==='cables';
-  whichPart.closest('label').hidden=content==='cables';
-  benchWireFields.hidden=content==='parts';
+  benchShowAssembly.setAttribute('aria-pressed',content==='assembly');
+  benchGroup.closest('label').hidden=content!=='parts';
+  whichPart.closest('label').hidden=content!=='parts';
+  benchWireFields.hidden=content!=='cables';
+  benchAssemblyFields.hidden=content!=='assembly';
+  if(content!=='assembly'&&assembly)assembly.visible=false;
 }
 function updateBenchWires(selected){
   const circuit=benchWireCircuit.value;
@@ -1764,10 +1778,166 @@ benchShowParts.onclick=()=>{
   const returnPart=benchReturnPart;
   benchReturnPart=null;
   if(returnPart)inspectPart(returnPart);
-  else inspectPart();
+  else selectBenchGroup(benchGroup.value);
 };
 benchWireCircuit.onchange=()=>inspectBenchCable(updateBenchWires());
 benchWire.onchange=()=>inspectBenchCable(routes.find(route=>route.id===benchWire.value));
+
+function assemblyCableRoutes(circuit){
+  return routes.filter(route=>visualCable(route)&&(
+    route.circuit===circuit ||
+    (circuit==='bank'&&route.type==='ret'&&route.from.key==='bat')));
+}
+function selectAssemblyWire(route){
+  assemblyWire.value=route?.id??'';
+  for(const {wire,meshes} of assemblyMeshes){
+    for(const mesh of meshes)mesh.material.opacity=!route||route===wire?1:.18;
+  }
+  if(route){showBenchCable(route,true);return;}
+  pick.innerHTML='<div class="hint"><strong>'+assemblyMeshes.length+
+    ' ligações montadas</strong> · Toque num fio ou conector. Disposição e terminais de referência.</div>';
+}
+function openBenchAssembly(circuit='bank'){
+  clearInspection();
+  clearSel();
+  stopSpin();
+  setBenchContent('assembly');
+  bench.visible=false;
+  if(!Array.from(assemblyCircuit.options).some(option=>option.value===circuit))circuit='bank';
+  assemblyCircuit.value=circuit;
+  buildBenchAssembly(assemblyCableRoutes(circuit));
+  selectAssemblyWire();
+}
+benchShowAssembly.onclick=()=>openBenchAssembly(assemblyCircuit.value||'bank');
+assemblyCircuit.onchange=()=>openBenchAssembly(assemblyCircuit.value);
+assemblyWire.onchange=()=>selectAssemblyWire(routes.find(route=>route.id===assemblyWire.value));
+function buildBenchAssembly(selected){
+  if(assembly){
+    scene.remove(assembly);
+    assembly.traverse(object=>{
+      if(!object.userData.assemblyOwned)return;
+      object.geometry?.dispose();
+      object.material?.map?.dispose();
+      object.material?.dispose();
+    });
+  }
+  assembly=new THREE.Group();
+  assemblyMeshes=[];
+  scene.add(assembly);
+  const equipment=new Map(), contacts=new Map();
+  for(const route of selected){
+    for(const end of [route.from,route.to]){
+      const key=end.wrapper??end.name;
+      if(!equipment.has(key))equipment.set(key,{end,contacts:0});
+      equipment.get(key).contacts++;
+    }
+  }
+  const columns=equipment.size<=3?equipment.size:equipment.size<=8?3:5;
+  const cellWidth=Math.max(190,...Array.from(equipment.values(),({end})=>(end.wrapper?.userData.part[3][0]??42)+84));
+  const cellDepth=Math.max(180,...Array.from(equipment.values(),({end})=>(end.wrapper?.userData.part[3][1]??26)+100));
+  let i=0;
+  for(const [key,device] of equipment){
+    const {end}=device;
+    const cx=(i%columns-(columns-1)/2)*cellWidth;
+    const cz=Math.floor(i/columns)*cellDepth;
+    i++;
+    const part=end.wrapper?.userData.part;
+    const [w,d,h]=part?.[3]??[42,26,14];
+    const origin=point(cx-w/2,0,cz-d/2);
+    if(part){
+      const model=makePart(part,1);
+      model.position.copy(origin);
+      assembly.add(model);
+    }else{
+      const block=B(assembly,w,h,d,origin.x,0,origin.z,0x506763);
+      block.userData.assemblyOwned=true;
+      block.material=block.material.clone();
+    }
+    const title=label(end.wrapper?.userData.nodeName??end.name,14);
+    title.position.set(cx,h+24,cz-d/2);
+    title.userData.assemblyOwned=true;
+    assembly.add(title);
+    contacts.set(key,{origin,w,d,h,used:0,total:device.contacts});
+  }
+  const terminal=(end)=>{
+    const device=contacts.get(end.wrapper??end.name);
+    const {origin,w,d,h,used,total}=device;
+    device.used++;
+    const wrapper=end.wrapper;
+    const offset=wrapper&&end.terminal?end.point.clone().sub(wrapper.userData.anchor):null;
+    if(offset&&offset.lengthSq()>1){
+      return offset.add(wrapper.userData.localCenter).add(origin)
+        .add(wrapper.userData.wiringNode?point(w/2,h/2,d/2):point(0,0,0));
+    }
+    return origin.clone().add(point(w*(used+1)/(total+1),Math.max(5,h*.48),d));
+  };
+  const remember=(object,wire,meshes)=>{
+    object.userData.assemblyOwned=true;
+    object.userData.route=wire;
+    meshes.push(object);
+  };
+  for(const [index,wire] of selected.entries()){
+    const a=terminal(wire.from),b=terminal(wire.to);
+    const direction=Math.sign(b.z-a.z)||1;
+    const height=12+index%5*5;
+    // Leave slack at both connectors and fan the lines across the bench.
+    const curve=new THREE.CatmullRomCurve3([
+      a,a.clone().add(point(0,7,20)),
+      point(a.x+12+index%4*6,height,a.z+direction*43),
+      point(b.x-12-index%4*6,height,b.z-direction*43),
+      b.clone().add(point(0,7,20)),b
+    ],false,'centripetal');
+    const material=new THREE.MeshBasicMaterial({color:new THREE.Color(wire.color).convertSRGBToLinear(),
+      transparent:true,toneMapped:false});
+    const meshes=[];
+    if(wire.type==='can'){
+      const {primary,secondary}=addTwistedPair(curve,material,4.5);
+      assembly.add(primary);
+      remember(primary,wire,meshes);
+      remember(secondary,wire,meshes);
+    }else{
+      const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,48,wire.type==='pw'||wire.type==='ret'?3.6:2.8,8,false),material);
+      assembly.add(mesh);
+      remember(mesh,wire,meshes);
+    }
+    for(const port of [a,b]){
+      const power=wire.type==='pw'||wire.type==='ret';
+      const bodyColor=power?0xb6b5aa:0x334746;
+      const body=new THREE.MeshStandardMaterial({color:new THREE.Color(bodyColor).convertSRGBToLinear(),transparent:true,roughness:.55});
+      const boot=wire.type==='can'?18:power?13:wire.type==='usb'?16:15;
+      const connector=B(assembly,boot,8,17,port.x-boot/2,port.y-4,port.z-6,body);
+      remember(connector,wire,meshes);
+      if(wire.type==='can'||wire.type==='twai'){
+        const pins=wire.type==='can'?2:4;
+        for(let n=0;n<pins;n++){
+          const pin=B(assembly,2,2,4,port.x+(n-(pins-1)/2)*3.2-1,port.y+4,port.z-2,
+            new THREE.MeshStandardMaterial({color:0xbead79,transparent:true,metalness:.35}));
+          remember(pin,wire,meshes);
+        }
+      }
+      const collar=CY(assembly,power?4:3,10,'z',port.x,port.y,port.z+12,material.clone());
+      remember(collar,wire,meshes);
+    }
+    assemblyMeshes.push({wire,meshes});
+  }
+  assemblyWire.replaceChildren(new Option('Todas as ligações',''),...selected.map(route=>
+    new Option(wireId(route)+' · '+route.from.name+' → '+route.to.name,route.id)));
+  const bounds=new THREE.Box3().setFromObject(assembly);
+  const center=bounds.getCenter(point(0,0,0)),span=bounds.getSize(point(0,0,0));
+  const width=span.x+70,depth=span.z+95;
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(width,10,depth),benchSurface);
+  slab.position.set(center.x,-6,center.z);
+  slab.userData.assemblyOwned=true;
+  // The bench surface is shared with the table catalog.
+  slab.material=benchSurface.clone();
+  assembly.add(slab);
+  const distance=Math.max(width*1.3,depth*1.42,300);
+  const t=[center.x,18,center.z];
+  benchView={t,p:[t[0],distance*.92,t[2]+distance*.75]};
+  if(innerWidth<760){benchView.t=[center.x,-distance*.08,center.z+distance*.08];}
+  flyTo(fit(benchView.p,benchView.t),benchView.t);
+}
+
 function makeBenchCable(route){
   const group=new THREE.Group();
   const material=color=>new THREE.MeshStandardMaterial({color:new THREE.Color(color).convertSRGBToLinear(),roughness:.55});
@@ -1814,18 +1984,19 @@ function makeBenchCable(route){
   }
   return group;
 }
-function showBenchCable(route){
+function showBenchCable(route,assembled=false){
   pick.innerHTML='<div class="t" style="border-left:3px solid '+route.color+';padding-left:7px">'+wireId(route)+' · '+esc(route.category)+'</div>'+
     '<p class="tech-spec"><strong>Sai de</strong> '+esc(endpointLabel(route.from))+
     '<br><strong>Liga em</strong> '+esc(endpointLabel(route.to))+'</p>'+
     '<p class="tech-spec">'+esc(HarumiTech.connection(route))+'</p>'+
-    '<div class="m">Amostra do cabo. Comprimento e pontas a conferir na montagem.</div>';
+    '<div class="m">'+(assembled?'Montagem de referência. Confirme medidas e conectores na peça.':
+      'Amostra do cabo. Comprimento e pontas a conferir na montagem.')+'</div>';
   const actions=document.createElement('div');
   actions.className='pick-actions';
   const link=document.createElement('a');
   Object.assign(link,{className:'btn',href:'?modo=raio-x&ligacao='+wireId(route),textContent:'Seguir este cabo no Raio-X'});
   actions.append(link);
-  if(benchReturnPart){
+  if(benchReturnPart&&!assembled){
     const back=document.createElement('button');
     Object.assign(back,{type:'button',className:'btn',textContent:'Voltar à peça',onclick:benchShowParts.onclick});
     actions.append(back);
@@ -1896,7 +2067,10 @@ function buildBench(){
   }
   const wireCircuits=new Set(routes.filter(visualCable).map(route=>route.circuit));
   for(const [id,{name}] of Object.entries(HarumiWiring.circuits)){
-    if(wireCircuits.has(id))benchWireCircuit.add(new Option(name,id));
+    if(wireCircuits.has(id)){
+      benchWireCircuit.add(new Option(name,id));
+      assemblyCircuit.add(new Option(name,id));
+    }
   }
   allBenchView=view(maxWidth,z,[maxWidth/2,20,z/2]);
   benchLabels.forEach(label=>label.visible=document.getElementById('lab').checked);
@@ -1919,9 +2093,9 @@ const mBtns={car:document.getElementById('mCar'),xray:document.getElementById('m
 function setMode(m,noFly){const prev=mode;mode=m;document.body.dataset.mode=m;benchParts.hidden=m!=='ban';xrayTools.hidden=m!=='xray';
   clearInspection();lastX=-1;activeRoute=null;focusedPart=null;focusedGroup=null;refreshWires();for(const k in mBtns)mBtns[k].setAttribute('aria-pressed',k===m);
   clearSel();
-  if(m==='ban'){if(!bench)buildBench();setBenchContent('parts');benchReturnPart=null;bench.visible=true;car.visible=plat.visible=interior.visible=false;parts.visible=false;stopSpin();
+  if(m==='ban'){if(!bench)buildBench();setBenchContent('parts');benchReturnPart=null;selectBenchGroup(benchGroup.value,false);car.visible=plat.visible=interior.visible=false;parts.visible=false;stopSpin();
     if(!noFly)flyTo(fit(benchView.p,benchView.t),benchView.t);pickHint();}
-  else{if(bench)bench.visible=false;car.visible=plat.visible=true;xrT=m==='xray'?1:0;
+  else{if(bench)bench.visible=false;if(assembly)assembly.visible=false;car.visible=plat.visible=true;xrT=m==='xray'?1:0;
     if(prev!==m&&!noFly){
       if(m==='xray'){stopSpin();flyTo(fit(XRAY_HOME.p,XRAY_HOME.t),XRAY_HOME.t);}
       else if(prev==='ban')flyTo(fit(HOME.p,HOME.t),HOME.t);
@@ -2200,16 +2374,20 @@ const visDeep=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
 cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
 cv.addEventListener('pointerup',e=>{if(inspection||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const b=cv.getBoundingClientRect();
   mp.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(mp,cam);
-  const tg=mode==='ban'?[bench]:xrT>.5?[parts,interior]:[car];
+  const tg=mode==='ban'?[onAssembly()?assembly:bench]:xrT>.5?[parts,interior]:[car];
   const hits=ray.intersectObjects(tg.filter(Boolean),true).filter(h=>visDeep(h.object));
   const pickable=h=>h.object.userData.part&&!h.object.isSprite;
   const device=hits.find(h=>pickable(h)&&h.object.parent!==interior
     &&!(mode==='xray'&&h.object.userData.part[0]==='cxcentral'));
   const wire=hits.find(h=>h.object.userData.route);
   // Quando a área de toque de um cabo cobre a peça, prioriza a superfície próxima.
-  const hit=device&&(!wire||device.distance<=wire.distance+32)?device:wire||device||hits.find(pickable);
-  if(hit?.object.userData.route){selectRoute(hit.object.userData.route);return;}
-  if(!hit){clearPartFocus();return;}
+  const hit=onAssembly()?(wire||device):device&&(!wire||device.distance<=wire.distance+32)?device:wire||device||hits.find(pickable);
+  if(hit?.object.userData.route){
+    if(onAssembly())selectAssemblyWire(hit.object.userData.route);
+    else selectRoute(hit.object.userData.route);
+    return;
+  }
+  if(!hit){if(onAssembly())selectAssemblyWire();else clearPartFocus();return;}
   let wrapper=hit.object;
   while(wrapper.parent&&!wrapper.userData.wrap)wrapper=wrapper.parent;
   if(mode==='xray'&&partObjs.includes(wrapper)){selectElectricalPart(wrapper);return;}
@@ -2267,6 +2445,7 @@ sysButton.onclick=()=>toggleSystems(!sys.classList.contains('show'));
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   if(sys.classList.contains('show')){toggleSystems(false);sysButton.focus();}
+  else if(onAssembly()){selectAssemblyWire();assemblyWire.focus();}
   else if(inspection){benchShowParts.click();whichPart.focus();}
   else if(mode==='xray'&&(activeRoute||focusedPart||focusedGroup)){
     focusedPart=null;focusedGroup=null;selectRoute(null);wirePick.focus();
@@ -2322,6 +2501,9 @@ loadPrintedCase();
       const wrapper=partObjs.find(item=>item.userData.part[0]===params.get('peca'));
       if(wrapper)focusElectricalPart(wrapper);
     }
+  }
+  if(mode==='ban'&&params.get('bancada')==='chicote'){
+    openBenchAssembly(params.get('circuito')||'bank');
   }
   if(mode==='ban'&&params.has('ligacao')){
     const route=routes.find(item=>visualCable(item)&&wireId(item)===params.get('ligacao'));
