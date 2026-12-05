@@ -172,8 +172,10 @@ body:not([data-mode=car]) .paint { display:none; }
 .bench-mode .btn { flex:1; justify-content:center; min-height:32px; padding:4px 7px; }
 .bench-mode .btn[aria-pressed="true"] { color:#23342e; background:#dce6dd; }
 @media (min-width:1001px) and (min-height:630px) {
-  body[data-mode=ban][data-bench-content=assembly] .bottom { left:0; right:0; width:auto; transform:none; }
-  body[data-mode=ban][data-bench-content=assembly] .viewer-details {
+  body[data-mode=ban]:is([data-bench-content=assembly],[data-inspecting-part]) .bottom {
+    left:0; right:0; width:auto; transform:none;
+  }
+  body[data-mode=ban]:is([data-bench-content=assembly],[data-inspecting-part]) .viewer-details {
     position:fixed; left:clamp(14px,2.6vw,44px); bottom:24px; width:min(360px,29vw);
   }
 }
@@ -388,10 +390,10 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
-<script src="modelos-pecas.js"></script>
+<script src="modelos-pecas.js?v=modelos-reais-1"></script>
 <script src="fiacao-eletrica.js"></script>
 <script src="hardware-eletrico.js"></script>
-<script src="ficha-eletrica.js"></script>
+<script src="ficha-eletrica.js?v=modelos-reais-1"></script>
 <script>
 if(!window.THREE){document.getElementById('load').textContent='Sem internet: o three.js não carregou.';throw new Error('three');}
 // ===== primitivas da carroceria =====
@@ -413,14 +415,14 @@ const P=[
  ["tela",'Tela 13,3" Full HD touch (em cima do painel)',G.central,[322.6,26,200.6],true,1,"HDMI + USB do Orange Pi",[[-161,990,880]]],
  ["opi","Orange Pi 5 + NVMe",G.central,[100,62,20],false,1,"tudo passa por ele",[[270,425,880]]],
  ["case","Case de alumínio com fan",G.central,[104,66,27],true,1,"sobre o Orange Pi",[[268,440,878]]],
- ["conv","Conversor 12→5 V 10 A IP67",G.central,[66,60,22],false,1,"dentro da caixa da central; USB-C 90° até o Orange Pi",[[380,425,880]]],
+ ["conv","Conversor 12→5 V 10 A IP67",G.central,[66,60,22],true,1,"dentro da caixa da central; USB-C 90° até o Orange Pi",[[380,425,880]]],
  ["ina","Medidor INA226",G.central,[25,17,3],true,1,"I2C do Orange Pi + fio de 12 V",[[300,470,990]]],
  ["mpu","MPU6050 (opcional)",G.central,[21,16,3],true,1,"I2C do Orange Pi",[[330,470,990]]],
  ["fan80","Ventoinha 80 mm Noctua NF-A8 5V (tampa da central)",G.serv,[80,80,25],false,2,"ENTRADA sobre o Orange Pi e SAÍDA no canto oposto",[[284.5,496,865.5],[357.5,496,947.5]]],
- ["hub","Hub USB 7 portas",G.serv,[145,58,26],false,1,"cabo USB 3.0 curto até o Orange Pi",[[280,425,945]]],
+ ["hub","Hub USB 7 portas",G.serv,[145,58,26],true,1,"cabo USB 3.0 curto até o Orange Pi",[[280,425,945]]],
  ["hubpwr","Alimentação 12 V estável do hub",G.serv,[60,40,20],true,1,"distribuição da bateria auxiliar",[[420,425,1000]]],
  ["modem","Modem 4G Huawei E3372h",G.serv,[88,28,11.5],false,1,"hub (extensor curto) + chip",[[260,425,1005]]],
- ["bt","Bluetooth USB UB500",G.serv,[15,19,7],true,1,"hub; recebe o TPMS",[[300,452,950]]],
+ ["bt","Bluetooth USB UB500",G.serv,[14.8,18.9,6.8],false,1,"hub; recebe o TPMS",[[300,452,950]]],
  ["ftdi","Adaptador FT232RL (SSM1)",G.serv,[36,18,10],true,1,"hub ↔ conector do SSM1",[[330,452,950]]],
  ["cap","Placa de captura USB (vídeo 360)",G.serv,[60,25,12],true,1,"hub ← RCA do DVR",[[360,452,950]]],
  ["pc817","Optoacoplador PC817 4 canais",G.serv,[40,30,15],true,1,"ACC, ré, painel → GPIO",[[350,425,1005]]],
@@ -440,16 +442,16 @@ const P=[
  ["auxbus","Distribuição protegida da Harumi",G.vig,[226,54,24],true,1,"ramais da Harumi com proteção; dimensionar conforme cada carga",[[-238,350,-1584]]],
  ["dvr","DVR do kit 360",G.s360,[120,90,25],true,1,"4 câmeras → RCA → captura",[[-300,260,150]]],
  ["cam","Câmera do kit 360",G.s360,[30,30,25],true,4,"DVR",[[-15,600,2160],[-895,890,1150],[865,890,1150],[-15,640,-2215]]],
- ["us","Ultrassom JSN-SR04T (sonda + placa)",G.s360,[101,28.5,22],false,12,"nó do para-choque",
+ ["us","Ultrassom JSN-SR04T (sonda + placa)",G.s360,[101,28.5,22],true,12,"nó do para-choque",
   [[-560,500,2170],[-200,500,2170],[200,500,2170],[560,500,2170],[-560,500,-2200],[-200,500,-2200],[200,500,-2200],[560,500,-2200],[-845,500,1550],[845,500,1550],[-845,500,-1550],[845,500,-1550]]],
- ["radar","Radar HLK-LD2451",G.s360,[70,35,4],false,4,"nó do para-choque",[[-760,450,2100],[690,450,2100],[-760,450,-2130],[690,450,-2130]]],
- ["lidar","Lidar TFmini Plus",G.s360,[35,18.5,21],true,1,"nó dianteiro",[[-17,560,2150]]],
- ["no","Nó de sensores (caixa + ESP32-S3)",G.s360,[110,75,40],false,2,"CAN clássico proposto para os dois nós",[[-300,560,1950],[-55,700,-2050]]],
- ["canFront","Transceptor CAN dianteiro",G.s360,[33,22,12],true,1,"TWAI local e terminação de 120 Ω",[[234,575,1905]]],
+ ["radar","Radar HLK-LD2451",G.s360,[70,35,4],true,4,"nó do para-choque",[[-760,450,2100],[690,450,2100],[-760,450,-2130],[690,450,-2130]]],
+ ["lidar","Lidar TFmini Plus",G.s360,[35,21,18.5],false,1,"nó dianteiro",[[-17,560,2150]]],
+ ["no","Nó de sensores (caixa + ESP32-S3)",G.s360,[110,75,40],true,2,"CAN clássico proposto para os dois nós",[[-300,560,1950],[-55,700,-2050]]],
+ ["canFront","Transceptor CAN dianteiro",G.s360,[33,22,12],true,1,"TWAI local e terminação de 120 Ω",[[-318,575,1905]]],
  ["canRear","Transceptor CAN traseiro",G.s360,[33,22,12],true,1,"TWAI local e terminação de 120 Ω",[[-120,721,-2040]]],
  ["canTee","Derivação CAN no painel",G.s360,[43,19,14],true,1,"passagem do tronco e ramal curto para a interface",[[368,427,810]]],
  ["canAdapter","Interface USB–CAN da central",G.s360,[56,28,14],true,1,"USB para Orange Pi e ramal CAN sem terminação",[[288,451,823]]],
- ["esp","ESP32-S3 DevKitC-1",G.s360,[63,25,10],true,2,"dentro do nó",[]],
+ ["esp","ESP32-S3 DevKitC-1",G.s360,[62.74,25.4,10],true,2,"dentro do nó",[]],
  ["cxcentral","Caixa da central (impressa)",G.cx,[205,195,73.2],false,1,"embaixo do painel esquerdo do passageiro",[[250,420,850]]],
  ["bocal","Bocal do ar-condicionado (impresso)",G.cx,[80,80,66],false,1,"sobre a ventoinha de entrada; recebe a mangueira de 50 mm",[[284.5,521,865.5]]],
  ["suporte","Suporte da tela no tampo (impresso)",G.cx,[180,100,50],false,1,"tampo do painel; eixo M6",[[-90,940,850]]],
@@ -1684,6 +1686,7 @@ function selectBenchGroup(key,frame=true){
 benchGroup.onchange=()=>selectBenchGroup(benchGroup.value);
 let inspection=null, inspectionView=null;
 function clearInspection(){
+  delete document.body.dataset.inspectingPart;
   if(inspection){
     if(inspection.userData.benchCable){
       inspection.traverse(mesh=>{
@@ -1702,7 +1705,8 @@ function frameInspection(direction){
   const up=towardCamera.clone().cross(right);
   const cone=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));
   const compact=cam.aspect<.9;
-  const halfY=cone*(compact?.26:.47), halfX=cone*cam.aspect*(compact?.76:.83);
+  const part=!inspection.userData.benchCable;
+  const halfY=cone*(compact?(part?.22:.26):.47), halfX=cone*cam.aspect*(compact?.76:.83);
   let distance=0;
   for(const x of [bounds.min.x,bounds.max.x]){
     for(const y of [bounds.min.y,bounds.max.y]){
@@ -1728,6 +1732,7 @@ function inspectPart(part){
     return;
   }
   whichPart.value=part[0];
+  document.body.dataset.inspectingPart='';
   const model=makePart(part,1);
   mountInspection(model);
   frameInspection([-.62,.63,part[0]==='tela'?-1:1]);

@@ -13,7 +13,10 @@ window.HarumiParts = (() => {
   material('aluminum', 0xb9c1c3, .62, .36);
   material('steel', 0x777f85, .65, .43);
   material('white', 0xdbdcd6);
-  material('brown', 0x865841);
+  material('brown', 0x79503e);
+  material('beige', 0xd8c1a9);
+  material('yellow', 0xf2c329);
+  material('optic', 0x283136, .12, .22);
   material('sand', 0xc9ae87);
   material('red', 0xa44742);
   material('blue', 0x326695);
@@ -152,16 +155,37 @@ window.HarumiParts = (() => {
     });
   }
 
+  function faceText(g,lines,w,h,x,y,z,fg,bg){
+    const canvas=document.createElement('canvas');
+    canvas.width=512;canvas.height=128;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,512,128);
+    ctx.textAlign='center';ctx.fillStyle=fg;
+    lines.forEach((line,i)=>{
+      ctx.font=i?'600 29px sans-serif':'bold 54px sans-serif';
+      ctx.fillText(line,256,i?105:62,476);
+    });
+    const texture=new T.CanvasTexture(canvas);
+    texture.encoding=T.sRGBEncoding;
+    const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:texture,roughness:.64}));
+    mesh.position.set(x,y,z);
+    g.add(mesh);
+  }
   function serviceBattery(g,w,d,h){
-    panel(g,w-4,h-26,d-4,2,0,2,5,'black');
-    panel(g,w,17,d,0,h-26,0,5,'polymer');
-    box(g,w*.72,18,1.5,w*.14,h*.56,d-1,'gold');
-    box(g,w*.72,35,1.5,w*.14,h*.39,d-1,'white');
+    // F90CD. Contorno de catálogo, com zonas do rótulo e tampa modeladas.
+    panel(g,w-4,h-28,d-4,2,0,2,5,'black');
+    panel(g,w,10,d,0,0,0,6,'yellow');
+    panel(g,w-6,13,d-5,3,10,2.5,5,'yellow');
+    panel(g,w,13,d,0,h-29,0,6,'yellow');
+    panel(g,w-11,8,d-12,5.5,h-17,6,6,'yellow');
+    panel(g,w*.64,1.2,d*.22,w*.18,h-8.8,d*.40,3,'polymer');
+    box(g,w-8,18,1,4,15,d-1,'yellow');
+    faceText(g,['PIONEIRO','F90CD · 12 V · 90 Ah'],w*.68,h*.27,w/2,h*.48,d-.68,'#ffd62f','#232426');
     for(const [x,color] of [[25,'black'],[w-25,'red']]){
-      panel(g,25,2,27,x-12.5,h-9,10,2,color);
+      panel(g,27,2,32,x-13.5,h-9,8,2,color);
       cylinder(g,8,7,x,h-3.5,24,'aluminum','y',false,10);
     }
-    for(const x of [6,w-16])box(g,10,5,d*.5,x,h-24,d*.25,'steel');
+    for(const x of [4,w-9])box(g,5,7,18,x,h-28,d*.62,'black');
   }
   const models = {
     tela(g,w,d,h){
@@ -222,21 +246,33 @@ window.HarumiParts = (() => {
     ina:(g,w,d)=>sensorBoard(g,w,d,'purple',5.2,6),
     mpu:(g,w,d)=>sensorBoard(g,w,d,'blue',4.3,5),
     fan80(g,w,d,h){
-      const r=w*.465, screws=corners(w,d,5.2).map(([x,z])=>[x,z,2.15]);
-      for(const y of [0,h-3]) panel(g,w,3,d,0,y,0,4,'brown',[[w/2,d/2,r],...screws]);
-      profile(g,[[r,2.9],[r+2,2.9],[r+2,h-2.9],[r,h-2.9],[r,2.9]],w/2,0,d/2,'brown');
-      screws.forEach(([x,z])=>profile(g,[[2.15,2],[2.15,h-2],[3.6,h-2],[3.6,2],[2.15,2]],x,0,z,'sand'));
-      // As pás são curvas, com perfis separados e espaço livre entre elas.
+      const r=36.5, centers=corners(w,d,4.25), screws=centers.map(([x,z])=>[x,z,2.2]);
+      for(const y of [0,h-3])panel(g,w,3,d,0,y,0,4,'beige',[[w/2,d/2,r],...screws]);
+      profile(g,[[r,2.9],[r+2,2.9],[r+2,h-2.9],[r,h-2.9],[r,2.9]],w/2,0,d/2,'beige');
+      for(const [x,z] of centers){
+        profile(g,[[2.2,0],[2.2,h],[4.05,h],[4.05,0],[2.2,0]],x,0,z,'beige');
+      }
+      for(const [x,z] of corners(w,d,0))for(const y of [0,h-2]){
+        const ax=x===0?0:w-9,az=z===0?0:d-9;
+        panel(g,9,2,9,ax,y,az,1.6,'brown',[[x===0?4.25:4.75,z===0?4.25:4.75,2.2]]);
+      }
       const blade=new T.Shape();
-      blade.moveTo(10,-2); blade.quadraticCurveTo(22,-13,35,-6);
-      blade.quadraticCurveTo(38,-2,34,4); blade.quadraticCurveTo(19,2,11,8); blade.closePath();
+      blade.moveTo(10,-2);blade.quadraticCurveTo(22,-13,35,-6);
+      blade.quadraticCurveTo(38,-2,34,4);blade.quadraticCurveTo(19,2,11,8);blade.closePath();
       const geometry=new T.ExtrudeGeometry(blade,{depth:1.6,bevelEnabled:true,bevelSize:.5,bevelThickness:.4,bevelSegments:1,curveSegments:8});
       for(let i=0;i<7;i++){
-        const m=add(g,geometry,'sand',w/2,h*.56,d/2);
+        const m=add(g,geometry,'brown',w/2,h*.56,d/2);
         m.rotation.set(Math.PI/2,0,i*Math.PI*2/7);
       }
+      for(let i=0;i<4;i++){
+        const angle=Math.PI/8+i*Math.PI/2;
+        const strut=box(g,34,2.4,3,w/2-17,2,d/2-1.5,'beige');
+        strut.position.x+=Math.cos(angle)*21;
+        strut.position.z+=Math.sin(angle)*21;
+        strut.rotation.y=-angle;
+      }
       cylinder(g,12,10,w/2,13,d/2,'brown');
-      cylinder(g,8,.8,w/2,18.4,d/2,'sand');
+      cylinder(g,8,.8,w/2,18.4,d/2,'beige');
     },
     hub(g,w,d,h){
       enclosure(g,w,d,h*.68,'black','polymer');
@@ -266,9 +302,11 @@ window.HarumiParts = (() => {
       cylinder(g,1,.3,32,h,d*.28,'green');
     },
     bt(g,w,d,h){
-      enclosure(g,w,d*.57,h,'black');
-      box(g,w*.82,h*.55,d*.53,w*.09,h*.24,d*.47,'aluminum');
-      for(let i=0;i<4;i++) box(g,1.2,.2,3.3,3+i*2.8,h*.80,d-4,'gold');
+      panel(g,w,h,d*.48,0,0,0,1.5,'black');
+      box(g,12,4.5,d*.54,(w-12)/2,.82,d*.45,'aluminum');
+      box(g,10.2,3.25,.2,(w-10.2)/2,1.4,d-.2,'void');
+      for(let i=0;i<4;i++)box(g,1.2,.2,3.4,3+i*2.8,2,d-4,'gold');
+      box(g,w-2,.15,2,1,h-.12,3,'steel');
     },
     ftdi(g,w,d){
       board(g,w,d,'red');
@@ -354,23 +392,26 @@ window.HarumiParts = (() => {
       for(let i=0;i<3;i++) box(g,w*.27,1.3,.6,w*.22,h*.33+i*5,d,'steel');
     },
     charger(g,w,d,h){
-      // Envelope do Orion XS. Detalhes internos e conexões são representação externa.
-      panel(g,w,h,d-13,0,0,0,5,'blue');
-      for(let x=8;x<w-5;x+=6)box(g,2.1,h-14,4,x,7,1.4,'blue');
-      panel(g,w-14,h-34,11,7,28,d-11,3,'blue');
-      box(g,w-31,2.4,2,15,32,d-1,'gold');
-      box(g,w-49,19,.2,23,45,d-.35,'white');
-      for(let i=0;i<3;i++)box(g,27-i*5,1,.26,27,50+i*3,d-.19,'blue');
-      panel(g,w-24,22,12,12,2,d-18,2,'black');
-      for(const x of [w/2-23,w/2,w/2+23]){
-        jack(g,x,10.65,d-5,4.6,'aluminum');
+      // Orion XS, face traseira com furos do desenho ORI121217040.
+      const plate=roundPath(new T.Shape(),0,0,w,h,6);
+      for(const x of [6.9,w-6.9])for(const y of [(h-113)/2,(h+113)/2]){
+        const hole=new T.Path();
+        hole.absarc(x,y,2.15,0,2*Math.PI,true);
+        plate.holes.push(hole);
       }
-      panel(g,15,8,5,w/2-50,8,d-9,1,'green');
+      add(g,new T.ExtrudeGeometry(plate,{depth:5,bevelEnabled:false,curveSegments:12}),'blue',0,0,0);
+      bezel(g,w-16,h-25,7,8,18,5,'blue');
+      panel(g,w-18,h-39,d-13,9,26,5,4,'blue');
+      for(let x=15;x<w-14;x+=5)box(g,2,h-40,5,x,24,5,'blue');
+      panel(g,w-23,103,4,11.5,27,d-4,2.7,'blue');
+      faceText(g,['ORION XS','12/12-50 A · DC-DC'],w-37,25,w/2,84,d+.05,'#ecf3fc','#326695');
+      box(g,w-37,1.3,.3,18,65,d-.08,'white');
+      panel(g,w-17,22,12,8.5,1,d-18,2,'black');
+      for(const x of [w/2-23,w/2,w/2+23])jack(g,x,10.65,d-5,4.6,'aluminum');
+      box(g,15,8,3,w/2-50,8,d-9,'green');
       for(const x of [w/2-45,w/2-38])jack(g,x,12.65,d-5,1.4,'aluminum');
-      for(const x of [6.9,w-6.9])for(const y of [12.15,h-12.15]){
-        ring(g,3.2,.82,x,y,d-12,'aluminum','z');
-      }
-      for(let i=0;i<3;i++)box(g,2,1.5,.3,w-27+i*5,h-21,d-.3,'green');
+      usb(g,w-21,9,d-10,8,4,3,'white');
+      for(let i=0;i<3;i++)box(g,2,1.5,.3,w-29+i*4.3,h-22,d-.3,'green');
     },
     canTransceiver(g,w,d,h){
       board(g,w,d,'green',2);
@@ -431,36 +472,64 @@ window.HarumiParts = (() => {
       cable(g,[[37,3,13],[49,4,13],[64,4,17],[x,6,z-14]],1);
     },
     radar(g,w,d){
-      board(g,w,d,'green',1.1);
-      for(let i=0;i<4;i++) for(const z of [6,20]){
-        box(g,7.1,.15,6.2,8+i*14,1.1,z,'gold');
-        box(g,4,.15,.48,10+i*14,1.1,z+6,'gold');
+      panel(g,w,1.2,d,0,0,0,1,'blue',corners(w,d,2).map(([x,z])=>[x,z,1.1]));
+      for(const z of [5.7,11.7,23.3,29.3]){
+        box(g,47,.13,.42,17,1.2,z-.21,'gold');
+        [17,24,31,38,45,52,59,64].forEach((x,i)=>{
+          const pad=2.5+(4-Math.abs(4-i))*.35;
+          box(g,pad,.15,pad,x-pad/2,1.21,z-pad/2,'gold');
+        });
       }
-      ic(g,5.2,5.2,w-8,d*.43,1.1,1.45);
-      header(g,20,d-3,5,1.1);
+      ic(g,5,5,5,7,1.2,1.5);
+      ic(g,5,4,7,25,1.2,1.2);
+      for(let i=0;i<6;i++){
+        const z=d/2+(i-2.5)*2.54;
+        cylinder(g,.8,.15,w-1.8,1.25,z,'gold');
+        cylinder(g,.38,.16,w-1.8,1.34,z,'void');
+      }
+      for(let i=0;i<6;i++)box(g,1.17,.42,.65,13,1.2,5+i*4.5,'steel');
     },
     lidar(g,w,d,h){
-      enclosure(g,w,d,h,'black');
-      for(const x of [w*.29,w*.71]){
-        cylinder(g,4.8,.8,x,h*.49,d-.2,'steel','z');
-        cylinder(g,3.7,.35,x,h*.49,d+.25,'glass','z');
+      const frame=roundPath(new T.Shape(),0,0,w,h,2);
+      frame.holes.push(roundPath(new T.Path(),1,1,w-2,h-2,1.4));
+      add(g,new T.ExtrudeGeometry(frame,{depth:2,bevelEnabled:false,curveSegments:12}),'black',0,0,d-2);
+      panel(g,w,h,d-2,0,0,0,2,'black');
+      for(const x of [1.15,w/2+.2]){
+        const lens=roundPath(new T.Shape(),0,0,w/2-1.35,h-2.2,1.4);
+        add(g,new T.ExtrudeGeometry(lens,{depth:.72,bevelEnabled:false,curveSegments:10}),'optic',x,1.1,d-.83);
       }
-      box(g,9,4,.5,w*.37,3,0,'white');
+      box(g,.55,h-2,.4,w/2-.275,1,d-.75,'polymer');
+      for(const [x,y] of [[3.5,h/2+5.75],[w-3.5,h/2-5.75]]){
+        ring(g,1.05,.19,x,y,.16,'steel','z');
+        cylinder(g,.76,.3,x,y,.16,'void','z');
+      }
+      box(g,5,2,5,w/2-2.5,0,3,'polymer');
     },
     no(g,w,d,h){
       projectBox(g,w,d,h,2.5,'shell');
-      const board = new T.Group();
-      models.esp(board,63,25,10);
+      const board=new T.Group();
+      models.esp(board,62.74,25.4,10);
       board.position.set(20,5,19);
       g.add(board);
-      for(const x of [21,41,61,81]) jack(g,x,16,d-1,4.8,'black');
+      for(const x of [21,41,61,81])jack(g,x,16,d-1,4.8,'black');
     },
     esp(g,w,d){
-      board(g,w,d,'black');
-      panel(g,17,2.2,17,30,1.4,4,1,'aluminum');
-      for(let i=0;i<5;i++) box(g,2,.18,.65,53+i*1.3,1.45,7+i*1.6,'gold');
-      header(g,4,1.6,19); header(g,4,d-3.8,19);
-      usb(g,5,1.4,d-10,9,3.6,9.8,'white');
+      board(g,w,d,'black',1.6);
+      panel(g,20,2.2,18,w-20,1.6,3.7,1,'aluminum');
+      box(g,5,1.05,17,w-5,3.2,4.2,'black');
+      for(const z of [1.27,d-1.27])header(g,6.65,z-.9,22,1.6);
+      for(const z of [2.7,d-10.2]){
+        box(g,7.2,3.1,7,0,1.6,z,'aluminum');
+        box(g,.22,1.9,5.6,.02,2.2,z+.7,'void');
+      }
+      for(const z of [5.7,d-9.1]){
+        box(g,4.6,1.4,3.4,12,1.6,z,'polymer');
+        cylinder(g,1,.55,14.3,3.2,z+1.7,'steel');
+      }
+      ic(g,5,5,18,10,1.6,1.2);
+      ic(g,4,6,32,9,1.6,1.4);
+      for(let i=0;i<7;i++)box(g,1,.45,.8,20+i*2,1.6,6,'steel');
+      box(g,1.7,.8,1.7,31,1.6,16,'white');
     },
     cxcentral(g,w,d,h){
       projectBox(g,w,d,h,2.5,'case');
