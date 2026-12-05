@@ -4,19 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Motor EJ18 · Subaru Harumi</title>
-<link rel="stylesheet" href="ej18.css">
+<link rel="stylesheet" href="ej18.css?v=forja-2">
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script defer src="pecas.js"></script>
-<script defer src="motor.js"></script>
+<script defer src="pecas.js?v=forja-2"></script>
+<script defer src="motor.js?v=forja-2"></script>
 </head>
 <body>
 <main>
   <nav aria-label="Navegação do Subaru"><a href="../showroom.html">← Showroom Subaru</a><a href="relatorio.html">Relatório para o preparador ↗</a></nav>
   <header class="hero">
-    <div><p class="series">SUBARU IMPREZA / MOTOR</p><h1>EJ18 Boxer</h1><p>Projeto turbo para o 1.8 SOHC, com montagem em vista explodida.</p></div>
+    <div><p class="series">SUBARU IMPREZA / MOTOR</p><h1>EJ18 Boxer</h1><p>Impreza SW 1993: EJ18 1.8 SOHC aspirado e 5MT AWD de um Impreza 1.8 1994. A vista explodida mostra o projeto turbo, ainda não montado.</p></div>
     <dl class="goals"><div><dt>Mapa de uso</dt><dd>até 280 <small>cv</small></dd></div><div><dt>Margem de projeto</dt><dd>300 <small>cv</small></dd></div></dl>
   </header>
+  <section class="build-plan" aria-labelledby="build-title">
+    <div class="build-intro">
+      <h2 id="build-title">O que realmente precisa forjar?</h2>
+      <p>Pistões e bielas são a base desta proposta. Camisas dependem do laudo do bloco. Escolha um item para ver a peça no 3D e o que precisa ser medido antes de comprar.</p>
+    </div>
+    <div class="build-actions" aria-label="Atalhos de peças">
+      <button type="button" data-build-part="pistoes" aria-controls="ficha" aria-pressed="false"><span>Forjar</span>Pistões</button>
+      <button type="button" data-build-part="bielas" aria-controls="ficha" aria-pressed="false"><span>Forjar</span>Bielas</button>
+      <button type="button" data-build-part="camisas" aria-controls="ficha" aria-pressed="false"><span>Só com laudo</span>Camisas</button>
+      <button type="button" data-build-part="bronzinas" aria-controls="ficha" aria-pressed="false"><span>Renovar</span>Bronzinas</button>
+      <button type="button" data-build-part="virabrequim" aria-controls="ficha" aria-pressed="false"><span>Inspecionar</span>Virabrequim</button>
+      <a href="relatorio.html#ficha-compra">Ficha de cotação e medições ↗</a>
+    </div>
+    <noscript><p>Ative o JavaScript para manipular a vista 3D. A <a href="relatorio.html#ficha-compra">ficha de cotação</a> funciona sem ele.</p></noscript>
+  </section>
   <div class="workspace">
     <section class="stage" aria-label="Visualização 3D do motor">
       <div class="stagebar">
@@ -32,14 +47,14 @@
       <select id="peca" aria-label="Peça ou conjunto"></select>
       <section id="ficha" aria-live="polite">
         <p id="situacao" class="status"></p><h2 id="nome"></h2><p id="resumo"></p>
-        <dl><dt>Onde encaixa</dt><dd id="encaixe"></dd><dt>Dados de referência</dt><dd id="dados"></dd><dt>O que conferir</dt><dd id="validar"></dd></dl>
+        <dl><dt>Onde encaixa</dt><dd id="encaixe"></dd><dt>Dados de referência</dt><dd id="dados"></dd><dt>O que conferir</dt><dd id="validar"></dd><dt id="compra-titulo" hidden>Antes de encomendar</dt><dd id="compra" hidden></dd></dl>
         <div class="part-actions"><button id="detail" type="button">Enquadrar peça</button>
         <button id="isolate" type="button" aria-pressed="false">Isolar peça</button>
         <a id="fonte" href="relatorio.html">Ver no relatório</a></div>
       </section>
     </aside>
   </div>
-  <footer>Potência em cv no virabrequim. Geometria de referência para explicar a montagem. As medidas de fabricação e os limites do acerto dependem da montagem real.</footer>
+  <footer>Potência em cv no virabrequim. Geometria esquemática, não é desenho de fabricação. Toda ficha separa referência de fábrica, hipótese de projeto e dados ainda não medidos. As medidas de fabricação e os limites do acerto dependem da montagem real.</footer>
 </main>
 </body>
 </html>
