@@ -165,7 +165,14 @@ body:not([data-mode=car]) .paint { display:none; }
   .bottom { bottom:8px; }
   .sys.show { bottom:62px; }
 }
-.bench-parts { display:flex; gap:10px; align-items:center; padding:6px 11px; width:100%; }
+.bench-parts { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:8px; padding:8px 11px; width:100%; }
+.bench-parts label { display:grid; gap:4px; min-width:0; }
+.bench-parts select { width:100%; }
+.bench-ports { color:var(--muted); margin:.4rem 0; font-size:13px; line-height:1.4; }
+body[data-mode=ban] .pick:not(:has(.hint)) { max-height:35dvh; overflow:auto; overscroll-behavior:contain; }
+@media (max-width:760px) and (orientation:portrait) {
+  body[data-mode=ban] .pick:not(:has(.hint)) { max-height:27dvh; }
+}
 .bench-parts label { font-size:14px; color:var(--muted); }
 .bench-parts select { min-width:0; flex:1; padding:7px 9px; color:var(--fg); background:#292f2e;
   border:1px solid var(--line2); border-radius:5px; font:inherit; cursor:pointer; }
@@ -290,8 +297,8 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
   <div class="bottom">
     <div class="viewer-details">
       <div id="benchParts" class="card bench-parts" hidden>
-          <label for="whichPart">Peça</label>
-          <select id="whichPart"><option value="">Todas na bancada</option></select>
+          <label for="benchGroup">Conjunto<select id="benchGroup"><option value="">Todos os conjuntos</option></select></label>
+          <label for="whichPart">Peça<select id="whichPart"><option value="">Todas na bancada</option></select></label>
         </div>
         <div id="xrayTools" class="card xray-tools" hidden>
           <div class="wire-views" id="wireViews" role="group" aria-label="Vistas da fiação">
@@ -998,7 +1005,7 @@ async function loadPrintedCase(){
     }));
     printedCase=new THREE.Group();
     printedCase.add(...meshes);
-    const existing=[...partObjs,...(bench?.children||[]),...(inspection?.children||[])];
+    const existing=[...partObjs,...benchModels,...(inspection?.children||[])];
     for(const wrapper of existing){
       if(wrapper.userData.part?.[0]==='cxcentral')setPartModel(wrapper,printedCase.clone());
     }
@@ -1120,10 +1127,11 @@ function buildElectrical(){
   function addNode(key,name,kind,xyz,description){
     const [w,h,d]=HarumiHardware.sizes[kind];
     const anchor=point(...cockpit(xyz));
-    const part=[key,name,G.vig,[w,d,h],true,null,1,description];
+    const {group,pins}=HarumiHardware.make(key,kind,{B,CY,THREE});
+    const makeBenchModel=()=>group.clone().translateX(w/2).translateY(h/2).translateZ(d/2);
+    const part=[key,name,G.vig,[w,d,h],true,makeBenchModel,1,description];
     const wrapper=new THREE.Group();
     Object.assign(wrapper.userData,{part,wrap:true,anchor,localCenter:point(0,0,0),nodeName:name,wiringNode:true});
-    const {group,pins}=HarumiHardware.make(key,kind,{B,CY,THREE});
     setPartModel(wrapper,group);
     parts.add(wrapper);
     partObjs.push(wrapper);
@@ -1581,16 +1589,59 @@ function selectCircuit(id,shouldFrame){
 }
 
 // ===== bancada =====
-let bench=null;const benchLabels=[];
+let bench=null,benchView=null,allBenchView=null;
+const benchLabels=[],benchModels=[];
+const benchSections=new Map(),partById=new Map();
 const whichPart=document.getElementById('whichPart');
+const benchGroup=document.getElementById('benchGroup');
 const benchParts=document.getElementById('benchParts');
-const partById=new Map(P.map(p=>[p[0],p]));
-for(const group of new Set(P.map(p=>p[2]))){
-  const options=document.createElement('optgroup');
-  options.label=group;
-  for(const p of P.filter(p=>p[2]===group)) options.append(new Option(p[1],p[0]));
-  whichPart.append(options);
+const benchSets={
+  recarga:'Bateria e recarga',
+  distribuicao:'Fusíveis e distribuição',
+  termico:'Ventilação da bateria',
+  can:'Barramento CAN',
+  interfaces:'Interfaces elétricas'
+};
+const chargingParts=new Set(['bat','charger','alternator','starter','f01','f02','f11','k01','dry','engine']);
+const distributionParts=new Set(['plus','shunt','returns','mass','f20','s20','k20','cutoff','auxbus']);
+const thermalParts=new Set(['f30','thermal','fan','airflow','outside','intake','t0']);
+const canParts=new Set(['canFront','canRear','canTee','canAdapter']);
+function benchCategory([id,,group]){
+  if(chargingParts.has(id))return 'recarga';
+  if(distributionParts.has(id)||/^f2[1-9]$/.test(id))return 'distribuicao';
+  if(thermalParts.has(id))return 'termico';
+  if(canParts.has(id))return 'can';
+  if(id==='pioneer')return G.som;
+  return group===G.vig?'interfaces':group;
 }
+function syncBenchPicker(){
+  const current=benchGroup.value;
+  const options=[];
+  for(const [key,section] of benchSections){
+    if(current&&current!==key)continue;
+    const group=document.createElement('optgroup');
+    group.label=benchSets[key]||key;
+    for(const part of section.items)group.append(new Option(part[1],part[0]));
+    options.push(group);
+  }
+  whichPart.replaceChildren(new Option('Todas na bancada',''),...options);
+}
+function selectBenchGroup(key,frame=true){
+  if(key&&!benchSections.has(key))return;
+  clearInspection();
+  clearSel();
+  benchGroup.value=key;
+  for(const [id,section] of benchSections)section.model.visible=!key||key===id;
+  bench.visible=true;
+  benchView=key?benchSections.get(key).view:allBenchView;
+  syncBenchPicker();
+  if(frame){
+    stopSpin();
+    flyTo(fit(benchView.p,benchView.t),benchView.t);
+    pickHint();
+  }
+}
+benchGroup.onchange=()=>selectBenchGroup(benchGroup.value);
 let inspection=null, inspectionView=null;
 function clearInspection(){
   if(inspection) scene.remove(inspection);
@@ -1603,7 +1654,8 @@ function frameInspection(direction){
   const right=new THREE.Vector3(0,1,0).cross(towardCamera).normalize();
   const up=towardCamera.clone().cross(right);
   const cone=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));
-  const halfY=cone*(cam.aspect<.9?.32:.47), halfX=cone*cam.aspect*.83;
+  const compact=cam.aspect<.9;
+  const halfY=cone*(compact?.26:.47), halfX=cone*cam.aspect*(compact?.76:.83);
   let distance=0;
   for(const x of [bounds.min.x,bounds.max.x]){
     for(const y of [bounds.min.y,bounds.max.y]){
@@ -1614,7 +1666,8 @@ function frameInspection(direction){
       }
     }
   }
-  flyTo(towardCamera.multiplyScalar(distance).toArray(),[0,0,0],850);
+  const target=compact?up.multiplyScalar(-distance*.07):point(0,0,0);
+  flyTo(towardCamera.multiplyScalar(distance).add(target).toArray(),target.toArray(),850);
 }
 function inspectPart(part){
   clearSel();
@@ -1646,22 +1699,67 @@ function label(text,size){const c=document.createElement('canvas');const ctx=c.g
   const rr=c.height/2;ctx.beginPath();ctx.moveTo(rr,1.5);ctx.arcTo(w-1.5,1.5,w-1.5,c.height-1.5,rr-2);ctx.arcTo(w-1.5,c.height-1.5,1.5,c.height-1.5,rr-2);ctx.arcTo(1.5,c.height-1.5,1.5,1.5,rr-2);ctx.arcTo(1.5,1.5,w-1.5,1.5,rr-2);ctx.fill();ctx.stroke();
   ctx.fillStyle='#e9eefa';ctx.textBaseline='middle';ctx.fillText(text,20,c.height/2+2);
   const t=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(size*w/c.height,size,1);s.renderOrder=10;return s;}
-let benchView=null;
 function buildBench(){
-  bench=new THREE.Group();scene.add(bench);
-  const groups=[...new Set(P.map(p=>p[2]))];let z=0,maxX=0;
-  groups.forEach(gr=>{let x=0,maxD=0;
-    const t=label(gr,26);t.position.set(-70,60,z+20);t.center.set(1,.5);bench.add(t);benchLabels.push(t);
-    P.filter(p=>p[2]===gr).forEach(p=>{const [L,Pp,A]=p[3];const m=makePart(p,1);m.position.set(x,0,z);bench.add(m);
-      const l=label(p[1]+(p[6]>1?` ×${p[6]}`:""),13);l.position.set(x+L/2,A+20,z+Pp/2);bench.add(l);benchLabels.push(l);
-      x+=L+60;maxD=Math.max(maxD,Pp);});
-    maxX=Math.max(maxX,x);z+=maxD+110;});
-  const mesa=new THREE.Mesh(new THREE.BoxGeometry(maxX+500,8,z+80),new THREE.MeshStandardMaterial({color:0x323a38,metalness:.24,roughness:.68}));mesa.position.set(maxX/2-200,-4.5,z/2-40);bench.add(mesa);
-  const e=new THREE.LineSegments(new THREE.EdgesGeometry(mesa.geometry),new THREE.LineBasicMaterial({color:0x7b8883}));e.position.copy(mesa.position);bench.add(e);
-  const D=Math.max(maxX*1.02,z*1.64),t=[maxX/2-100,0,z/2];benchView={t,p:[t[0],D*.95,t[2]+D*.85]};
-  benchLabels.forEach(l=>l.visible=document.getElementById('lab').checked);
+  bench=new THREE.Group();
+  scene.add(bench);
+  for(const part of [...P,...partObjs.filter(o=>o.userData.wiringNode).map(o=>o.userData.part)]){
+    const key=benchCategory(part);
+    if(!benchSections.has(key))benchSections.set(key,{items:[],model:new THREE.Group()});
+    benchSections.get(key).items.push(part);
+    partById.set(part[0],part);
+  }
+  let z=0;
+  const view=(width,depth,t)=>{
+    const distance=Math.max(width*1.2,depth*1.35,320);
+    return {t,p:[t[0],distance*.85,t[2]+distance*.9]};
+  };
+  let maxWidth=0;
+  for(const [key,section] of benchSections){
+    const {items,model}=section;
+    let x=24,rowZ=55,rowDepth=0,width=0;
+    for(const item of items){
+      const [w,d,h]=item[3];
+      const name=item[1]+(item[6]>1?' ×'+item[6]:'');
+      const spacing=Math.max(w+42,Math.min(295,Math.max(135,name.length*6.8)));
+      if(x+spacing>1220&&x>24){
+        rowZ+=rowDepth+79;
+        x=24;
+        rowDepth=0;
+      }
+      const part=makePart(item,1);
+      part.position.set(x+(spacing-w)/2,0,rowZ);
+      benchModels.push(part);
+      model.add(part);
+      const tag=label(name,13);
+      tag.position.set(x+spacing/2,h+21,rowZ+d/2);
+      benchLabels.push(tag);
+      model.add(tag);
+      x+=spacing;
+      width=Math.max(width,x+24);
+      rowDepth=Math.max(rowDepth,d);
+    }
+    const depth=rowZ+rowDepth+35;
+    const base=new THREE.Mesh(new THREE.BoxGeometry(width,10,depth),benchSurface);
+    base.position.set(width/2,-5,depth/2);
+    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(base.geometry),benchEdge);
+    edge.position.copy(base.position);
+    const title=label(benchSets[key]||key,22);
+    title.position.set(width/2,22,19);
+    benchLabels.push(title);
+    model.add(base,edge,title);
+    model.position.z=z;
+    bench.add(model);
+    section.view=view(width,depth,[width/2,20,z+depth/2]);
+    z+=depth+60;
+    maxWidth=Math.max(maxWidth,width);
+    benchGroup.add(new Option(benchSets[key]||key,key));
+  }
+  allBenchView=view(maxWidth,z,[maxWidth/2,20,z/2]);
+  benchLabels.forEach(label=>label.visible=document.getElementById('lab').checked);
+  selectBenchGroup('',false);
 }
-
+const benchSurface=new THREE.MeshStandardMaterial({color:new THREE.Color(0x4e5d56).convertSRGBToLinear(),metalness:.20,roughness:.72});
+const benchEdge=new THREE.LineBasicMaterial({color:0x81908a});
 // ===== camera =====
 let fly=null;
 const XRAY_HOME={p:[-5500,4300,5400],t:[0,335,0]};
@@ -1707,8 +1805,13 @@ const grpUl=document.getElementById('grp');const hsl=document.getElementById('hs
   li.querySelector('.nm').onclick=()=>focusGroup(g);grpUl.appendChild(li);
   if(HS[g]){const b=document.createElement('button');b.className='hs';b.type='button';b.dataset.g=g;b.style.setProperty('--c',GC[g]);
     b.innerHTML=`<span class="d"></span><span class="l">${g}</span>`;b.setAttribute('aria-label',`Ver ${g}`);b.onclick=()=>focusGroup(g);hsl.appendChild(b);hsEls.push([b,new THREE.Vector3(...cockpit(HS[g].a))]);}});
-function focusGroup(g){stopSpin();if(mode==='ban'){clearInspection();bench.visible=true;const first=bench.children.find(o=>o.userData.part&&o.userData.part[2]===g);
-    if(first){const p=first.position;flyTo([p.x+500,900,p.z+1100],[p.x+300,0,p.z]);}showGroup(g);return;}
+function focusGroup(g){
+  stopSpin();
+  if(mode==='ban'){
+    const keys={ [G.vig]:'recarga' };
+    selectBenchGroup(keys[g]||g);
+    return;
+  }
   setMode('xray',true);
   if(g===G.vig){selectCircuit('bank',true);return;}
   selectWireView('todas',false);
@@ -1739,11 +1842,11 @@ function pickHint(){
     pick.innerHTML=`<div class="hint"><strong>${item.name}</strong> · ${count} ligações${detail}</div>`;
     return;
   }
-  pick.innerHTML=`<div class="hint">${mode==='ban'?'Selecione uma peça para girá-la de perto.':mode==='xray'?'Toque numa peça para ver seus fios ou num cabo para inspecioná-lo':'Arraste para girar · Use a roda ou dois dedos para aproximar'}</div>`;}
+  pick.innerHTML=`<div class="hint">${mode==='ban'?'Escolha um conjunto para comparar as peças na mesma escala.':mode==='xray'?'Toque numa peça para ver seus fios ou num cabo para inspecioná-lo':'Arraste para girar · Use a roda ou dois dedos para aproximar'}</div>`;}
 function showPart(p,name){const [id,n,gr,d,est,,q,liga]=p;const col=GC[gr]||'#9aa8c0';
   const med=d.length?`${d.map(v=>String(v).replace('.',',')).join(' × ')} mm`:'';
   pick.innerHTML=`<div class="t">${esc(name||n)}${!name&&q>1?` <span style="color:var(--muted);font-weight:500">×${q}</span>`:''}</div>
-   ${med?`<div class="m">${med}</div>`:''}
+   ${med?`<div class="m">${med}${mode==='ban'?' · L × P × A':''}</div>`:''}
    <div class="r"><span class="tag"><i style="background:${col}"></i>${esc(gr)}</span><span class="tag">liga: ${esc(liga)}</span>${est?'<span class="tag est">envelope de referência</span>':''}</div>${mode==='ban'&&!inspection?'<button type="button" class="btn" data-inspect>Inspecionar peça</button>':''}`;
   const spec=id==='bat'?HarumiTech.battery(batteryDesign):HarumiTech.get(id);
   if(spec){
@@ -1767,6 +1870,24 @@ function showPart(p,name){const [id,n,gr,d,est,,q,liga]=p;const col=GC[gr]||'#9a
     link.href='caixa/';
     link.textContent='Abrir modelo de impressão e STLs';
     pick.append(link);
+  }
+  if(mode==='ban'){
+    const hardware=partObjs.find(wrapper=>wrapper.userData.part[0]===id);
+    if(hardware){
+      const endpoints=routes.filter(route=>!route.replaced).flatMap(route=>[route.from,route.to]);
+      const ports=[...new Set(endpoints.filter(end=>end.wrapper===hardware&&end.terminal).map(end=>end.terminal))];
+      if(ports.length){
+        const portList=document.createElement('p');
+        portList.className='bench-ports';
+        portList.textContent='Terminais no esquema · '+ports.join(' · ');
+        pick.append(portList);
+      }
+      if(endpoints.some(end=>end.wrapper===hardware)){
+        const link=document.createElement('a');
+        Object.assign(link,{className:'btn',href:'?modo=raio-x&peca='+encodeURIComponent(id),textContent:'Ver ligações no Raio-X'});
+        pick.append(link);
+      }
+    }
   }
   pick.querySelector('[data-inspect]')?.addEventListener('click',()=>inspectPart(p));}
 function appendPartButton(container,caption,wrapper,action){
@@ -2007,7 +2128,10 @@ loadPrintedCase();
 {
   const params=new URLSearchParams(location.search);
   const initial=params.get('modo');
-  if(initial==='bancada')setMode('ban',true);
+  if(initial==='bancada'){
+    setMode('ban',true);
+    if(params.has('conjunto'))selectBenchGroup(params.get('conjunto'),false);
+  }
   if(initial==='raio-x')setMode('xray',true);
   const start=mode==='ban'?benchView:mode==='xray'?XRAY_HOME:HOME;
   cam.position.set(...fit(start.p,start.t));
@@ -2019,6 +2143,17 @@ loadPrintedCase();
       canScope.value=params.get('can');
     }
     if(params.has('circuito'))selectCircuit(params.get('circuito'),true);
+    if(params.has('peca')){
+      const wrapper=partObjs.find(item=>item.userData.part[0]===params.get('peca'));
+      if(wrapper)focusElectricalPart(wrapper);
+    }
+  }
+  if(mode==='ban'&&params.has('peca')){
+    const part=partById.get(params.get('peca'));
+    if(part){
+      selectBenchGroup(benchCategory(part),false);
+      inspectPart(part);
+    }
   }
 }
 let first=true;
