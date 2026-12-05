@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motor EJ18 · Subaru Harumi</title>
+<link rel="stylesheet" href="ej18.css">
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script defer src="pecas.js"></script>
+<script defer src="motor.js"></script>
+</head>
+<body>
+<main>
+  <nav aria-label="Navegação do Subaru"><a href="../showroom.html">← Showroom Subaru</a><a href="relatorio.html">Relatório para o preparador ↗</a></nav>
+  <header class="hero">
+    <div><p class="series">SUBARU IMPREZA / MOTOR</p><h1>EJ18 Boxer</h1><p>Projeto turbo para o 1.8 SOHC, com montagem em vista explodida.</p></div>
+    <dl class="goals"><div><dt>Mapa de uso</dt><dd>até 280 <small>cv</small></dd></div><div><dt>Margem de projeto</dt><dd>300 <small>cv</small></dd></div></dl>
+  </header>
+  <div class="workspace">
+    <section class="stage" aria-label="Visualização 3D do motor">
+      <div class="stagebar">
+        <div class="tabs" aria-label="Sistema"><button type="button" data-system="interno" aria-pressed="true">Motor</button><button type="button" data-system="turbo" aria-pressed="false">Turbo e ar</button><button type="button" data-system="sistemas" aria-pressed="false">Alimentação e controle</button></div>
+        <button id="reset" type="button" aria-label="Restaurar posição da câmera">Reenquadrar</button>
+      </div>
+      <canvas id="motor" aria-label="Motor boxer em três dimensões"></canvas>
+      <p id="estado" role="status">Carregando visualizador</p>
+      <div class="stagefoot"><label for="explode">Vista explodida</label><input id="explode" type="range" min="0" max="100" value="60"><output id="nivel" for="explode">60%</output></div>
+    </section>
+    <aside class="details">
+      <label for="peca">Peça ou conjunto</label>
+      <select id="peca" aria-label="Peça ou conjunto"></select>
+      <section id="ficha" aria-live="polite">
+        <p id="situacao" class="status"></p><h2 id="nome"></h2><p id="resumo"></p>
+        <dl><dt>Onde encaixa</dt><dd id="encaixe"></dd><dt>Dados de referência</dt><dd id="dados"></dd><dt>O que conferir</dt><dd id="validar"></dd></dl>
+        <div class="part-actions"><button id="detail" type="button">Enquadrar peça</button>
+        <button id="isolate" type="button" aria-pressed="false">Isolar peça</button>
+        <a id="fonte" href="relatorio.html">Ver no relatório</a></div>
+      </section>
+    </aside>
+  </div>
+  <footer>Potência em cv no virabrequim. Geometria de referência para explicar a montagem. As medidas de fabricação e os limites do acerto dependem da montagem real.</footer>
+</main>
+</body>
+</html>
