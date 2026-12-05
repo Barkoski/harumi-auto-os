@@ -122,7 +122,7 @@
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = .84;
+  renderer.toneMappingExposure = .93;
   const scene = new THREE.Scene();
   renderer.setClearColor(0x202526,0);
   const v = (x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -131,12 +131,28 @@
   controls.enableDamping = true;
   controls.minDistance = 100;
   controls.maxDistance = 4300;
-  scene.add(new THREE.HemisphereLight(0xeaf6ff,0x526354,1.12));
-  for (const [x,y,z,color,power] of [[420,600,350,0xffe5c2,1.36],[-520,240,-330,0xabc8ff,.93]]) {
+  scene.add(new THREE.HemisphereLight(0xe5ebf0,0x3d443e,.48));
+  for (const [x,y,z,color,power] of [[420,600,350,0xffefd9,1.04],[-520,240,-330,0xbccfff,.74]]) {
     const light = new THREE.DirectionalLight(color,power);
     light.position.set(x,y,z);
     scene.add(light);
   }
+  // Small overhead reflection panels give the steel and rubber different responses.
+  const lightCard=document.createElement('canvas');
+  lightCard.width=256;lightCard.height=128;
+  const reflection=lightCard.getContext('2d');
+  reflection.fillStyle='#383d40';
+  reflection.fillRect(0,0,256,128);
+  for(const [x,y,w,h,color] of [[17,28,62,27,'#e0e6eb'],[146,19,78,35,'#fff5e6'],[100,54,29,15,'#939fa6']]){
+    reflection.fillStyle=color;reflection.fillRect(x,y,w,h);
+  }
+  const roomMap=new THREE.CanvasTexture(lightCard);
+  roomMap.mapping=THREE.EquirectangularReflectionMapping;
+  roomMap.encoding=THREE.sRGBEncoding;
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  scene.environment=pmrem.fromEquirectangular(roomMap).texture;
+  roomMap.dispose();
+  pmrem.dispose();
   const grid=new THREE.GridHelper(2200,44,0x5f756a,0x334541);
   grid.position.y=-170;
   grid.material.transparent=true;
@@ -345,18 +361,16 @@
     for(const {node,id,origin,travel} of objects) {
       node.position.copy(origin).addScaledVector(travel,t);
       node.visible=(view==='acessorios'?id===selected:view!=='comparar'&&sets[system].includes(id))&&
-        (isolated?id===selected:(!cut||!covered.has(id))&&(id!=='camisas'||(view==='explodido'&&id===selected))&&
+        (isolated?id===selected:(!cut||!covered.has(id))&&(id!=='camisas'||t>.06)&&
           (system!=='interno'||id!=='admissao'||view==='montado'||selected==='admissao'));
     }
-    if(cut&&!isolated){
-      for(const {node,id} of objects)if(id==='cabecotes'){
-        node.traverse(mesh=>{if(mesh.userData.cutHousing){mesh.material.transparent=true;mesh.material.opacity=.25;mesh.material.depthWrite=false;}});
-      }
-    }else{
-      for(const {node,id} of objects)if(id==='cabecotes')node.traverse(mesh=>{
-        if(mesh.isMesh){mesh.material.transparent=false;mesh.material.opacity=1;mesh.material.depthWrite=true;}
-      });
-    }
+    for(const {node,id} of objects)if(id==='cabecotes'||id==='bloco')node.traverse(mesh=>{
+      if(!mesh.userData.cutHousing)return;
+      const transparent=!isolated&&((cut&&id==='cabecotes')||(t>.12&&t<.8&&id==='bloco'&&selected!=='bloco'));
+      mesh.material.transparent=transparent;
+      mesh.material.opacity=transparent?(id==='bloco'?.52:.25):1;
+      mesh.material.depthWrite=!transparent;
+    });
     drawCycle(view==='ciclo'?angle:0);
     traceTravel();
     refreshDimensions();
@@ -371,7 +385,7 @@
       return;
     }
     for(const {node,id:key} of objects)node.traverse(object=>{
-      if(object.isMesh)object.material.emissive.setHex(key===id&&view!=='acessorios'?0x322607:0x000000);
+      if(object.isMesh)object.material.emissive.setHex(key===id&&view!=='acessorios'?0x140d05:0x000000);
     });
     if(view==='acessorios'){applyPositions();frame();}
     else if(isolated||id==='camisas'||view==='explodido'){applyPositions();if(isolated)frame({preserve:true});}
