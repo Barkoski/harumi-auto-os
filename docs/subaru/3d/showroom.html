@@ -322,7 +322,7 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
             <label for="benchWire">Cabo<select id="benchWire"></select></label>
           </div>
           <div class="bench-wire-fields" id="benchAssemblyFields" hidden>
-            <label for="assemblyCircuit">Circuito<select id="assemblyCircuit"></select></label>
+            <label for="assemblyCircuit">Circuito<select id="assemblyCircuit"><option value="all">Chicote inteiro</option></select></label>
             <label for="assemblyWire">Ligação<select id="assemblyWire"></select></label>
           </div>
         </div>
@@ -1792,7 +1792,7 @@ benchWire.onchange=()=>inspectBenchCable(routes.find(route=>route.id===benchWire
 
 function assemblyCableRoutes(circuit){
   return routes.filter(route=>visualCable(route)&&(
-    route.circuit===circuit ||
+    circuit==='all'||route.circuit===circuit ||
     (circuit==='bank'&&route.type==='ret'&&route.from.key==='bat')));
 }
 function selectAssemblyWire(route){
@@ -1801,21 +1801,24 @@ function selectAssemblyWire(route){
     for(const mesh of meshes)mesh.material.opacity=!route||route===wire?1:.18;
   }
   if(route){showBenchCable(route,true);return;}
+  const description=assemblyCircuit.value==='all'
+    ? 'Chicote inteiro · Toque num fio ou escolha uma ligação para destacá-la.'
+    : 'Toque num fio ou conector. Disposição e terminais de referência.';
   pick.innerHTML='<div class="hint"><strong>'+assemblyMeshes.length+
-    ' ligações montadas</strong> · Toque num fio ou conector. Disposição e terminais de referência.</div>';
+    ' ligações montadas</strong> · '+description+'</div>';
 }
-function openBenchAssembly(circuit='bank'){
+function openBenchAssembly(circuit='all'){
   clearInspection();
   clearSel();
   stopSpin();
   setBenchContent('assembly');
   bench.visible=false;
-  if(!Array.from(assemblyCircuit.options).some(option=>option.value===circuit))circuit='bank';
+  if(!Array.from(assemblyCircuit.options).some(option=>option.value===circuit))circuit='all';
   assemblyCircuit.value=circuit;
   buildBenchAssembly(assemblyCableRoutes(circuit));
   selectAssemblyWire();
 }
-benchShowAssembly.onclick=()=>openBenchAssembly(assemblyCircuit.value||'bank');
+benchShowAssembly.onclick=()=>openBenchAssembly(assemblyCircuit.value||'all');
 assemblyCircuit.onchange=()=>openBenchAssembly(assemblyCircuit.value);
 assemblyWire.onchange=()=>selectAssemblyWire(routes.find(route=>route.id===assemblyWire.value));
 function buildBenchAssembly(selected){
@@ -1839,13 +1842,25 @@ function buildBenchAssembly(selected){
       equipment.get(key).contacts++;
     }
   }
-  const columns=equipment.size<=3?equipment.size:equipment.size<=8?3:5;
+  const full=assemblyCircuit.value==='all';
+  const columns=full?Math.ceil(Math.sqrt(equipment.size*1.15)):
+    equipment.size<=3?equipment.size:equipment.size<=8?3:5;
   const cellWidth=Math.max(190,...Array.from(equipment.values(),({end})=>(end.wrapper?.userData.part[3][0]??42)+84));
   const cellDepth=Math.max(180,...Array.from(equipment.values(),({end})=>(end.wrapper?.userData.part[3][1]??26)+100));
   const bank=assemblyCircuit.value==='bank';
   const bankPositions={shunt:-234,bat:0,f11:207,plus:340};
+  const positions=Array.from(equipment);
+  if(full){
+    // Keep devices from the same region together, front to rear across the table.
+    const position=({end})=>end.wrapper?.userData.anchor??end.point;
+    positions.sort(([,a],[,b])=>{
+      const pa=position(a),pb=position(b);
+      const row=p=>Math.floor(p.z/650);
+      return row(pb)-row(pa)||pa.x-pb.x;
+    });
+  }
   let i=0;
-  for(const [key,device] of equipment){
+  for(const [key,device] of positions){
     const {end}=device;
     const cx=bank?(bankPositions[end.key]??0):(i%columns-(columns-1)/2)*cellWidth;
     const cz=bank?0:Math.floor(i/columns)*cellDepth;
@@ -1916,7 +1931,8 @@ function buildBenchAssembly(selected){
     const laneA=a.aisle.clone().add(lanes);
     const laneB=b.aisle.clone().add(lanes);
     if(!sameRow){
-      const edge=(columns-1)/2*cellWidth+cellWidth*.55+index%4*8;
+      const side=full&&a.aisle.x+b.aisle.x<0?-1:1;
+      const edge=side*((columns-1)/2*cellWidth+cellWidth*.55+(full?index%13:index%4)*8);
       laneA.x=edge;
       laneB.x=edge;
     }
@@ -1967,7 +1983,8 @@ function buildBenchAssembly(selected){
 
   }
   assemblyWire.replaceChildren(new Option('Todas as ligações',''),...selected.map(route=>
-    new Option(wireId(route)+' · '+route.from.name+' → '+route.to.name,route.id)));
+    new Option(wireId(route)+' · '+(full?HarumiWiring.circuits[route.circuit].name+' · ':'')+
+      route.from.name+' → '+route.to.name,route.id)));
   const bounds=new THREE.Box3().setFromObject(assembly);
   const center=bounds.getCenter(point(0,0,0)),span=bounds.getSize(point(0,0,0));
   const width=span.x+70,depth=span.z+95;
@@ -2556,7 +2573,7 @@ loadPrintedCase();
     }
   }
   if(mode==='ban'&&params.get('bancada')==='chicote'){
-    openBenchAssembly(params.get('circuito')||'bank');
+    openBenchAssembly(params.get('circuito')||'all');
   }
   if(mode==='ban'&&params.has('ligacao')){
     const route=routes.find(item=>visualCable(item)&&wireId(item)===params.get('ligacao'));
