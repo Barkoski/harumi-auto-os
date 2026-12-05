@@ -1835,11 +1835,13 @@ function buildBenchAssembly(selected){
   const columns=equipment.size<=3?equipment.size:equipment.size<=8?3:5;
   const cellWidth=Math.max(190,...Array.from(equipment.values(),({end})=>(end.wrapper?.userData.part[3][0]??42)+84));
   const cellDepth=Math.max(180,...Array.from(equipment.values(),({end})=>(end.wrapper?.userData.part[3][1]??26)+100));
+  const bank=assemblyCircuit.value==='bank';
+  const bankPositions={shunt:-234,bat:0,f11:207,plus:340};
   let i=0;
   for(const [key,device] of equipment){
     const {end}=device;
-    const cx=(i%columns-(columns-1)/2)*cellWidth;
-    const cz=Math.floor(i/columns)*cellDepth;
+    const cx=bank?(bankPositions[end.key]??0):(i%columns-(columns-1)/2)*cellWidth;
+    const cz=bank?0:Math.floor(i/columns)*cellDepth;
     i++;
     const part=end.wrapper?.userData.part;
     const [w,d,h]=part?.[3]??[42,26,14];
@@ -1859,17 +1861,41 @@ function buildBenchAssembly(selected){
     assembly.add(title);
     contacts.set(key,{origin,w,d,h,used:0,total:device.contacts});
   }
-  const terminal=(end)=>{
-    const device=contacts.get(end.wrapper??end.name);
-    const {origin,w,d,h,used,total}=device;
-    device.used++;
+  const terminal=(end,wire)=>{
+    const {origin,w,d,h,used,total}=contacts.get(end.wrapper??end.name);
+    contacts.get(end.wrapper??end.name).used++;
     const wrapper=end.wrapper;
     const offset=wrapper&&end.terminal?end.point.clone().sub(wrapper.userData.anchor):null;
+    let local=point(w*(used+1)/(total+1),Math.max(5,h*.48),d);
+    let axis=point(0,0,1);
     if(offset&&offset.lengthSq()>1){
-      return offset.add(wrapper.userData.localCenter).add(origin)
-        .add(wrapper.userData.wiringNode?point(w/2,h/2,d/2):point(0,0,0));
+      local=offset.add(wrapper.userData.localCenter);
+      if(wrapper.userData.wiringNode)local.add(point(w/2,h/2,d/2));
+      if(local.y>=h*.55&&local.z<d-5)axis=point(0,1,0);
     }
-    return origin.clone().add(point(w*(used+1)/(total+1),Math.max(5,h*.48),d));
+    // Snap to the mating face drawn in the component model.
+    if(end.key==='bat'){
+      local=point(end.terminal==='+'?w-25:25,h,24);
+      axis=point(0,1,0);
+    }else if(end.key==='canFront'||end.key==='canRear'){
+      local=wire.type==='can'?point(w-6,4.5,d-1):point(8,6.5,10);
+      axis=point(0,0,1);
+    }else if(end.key==='canTee'){
+      const x={'Tronco · dianteira':7,'Tronco · traseira':w-6,'Derivação curta':w/2};
+      local=point(x[end.terminal],5,d+2);
+      axis=point(0,0,1);
+    }else if(end.key==='canAdapter'){
+      local=wire.type==='can'?point(w-9,5.5,d-1):point(5,h*.38+2,d*.45+6);
+      axis=point(0,0,1);
+    }else if(end.key==='opi'&&wire.circuit==='can'){
+      local=point(26.5,5.1,d);
+      axis=point(0,0,1);
+    }
+    const face=local.add(origin);
+    const entry=face.clone().addScaledVector(axis,16);
+    const straight=entry.clone().addScaledVector(axis,12);
+    const aisle=point(straight.x,straight.y,Math.max(straight.z,origin.z+d+25));
+    return {face,entry,straight,aisle,axis};
   };
   const remember=(object,wire,meshes)=>{
     object.userData.assemblyOwned=true;
@@ -1877,16 +1903,19 @@ function buildBenchAssembly(selected){
     meshes.push(object);
   };
   for(const [index,wire] of selected.entries()){
-    const a=terminal(wire.from),b=terminal(wire.to);
-    const direction=Math.sign(b.z-a.z)||1;
-    const height=12+index%5*5;
-    // Leave slack at both connectors and fan the lines across the bench.
+    const a=terminal(wire.from,wire),b=terminal(wire.to,wire);
+    const sameRow=bank||Math.abs(a.aisle.z-b.aisle.z)<cellDepth*.45;
+    const lanes=point(0,6+index%4*5,13+index%4*6);
+    const laneA=a.aisle.clone().add(lanes);
+    const laneB=b.aisle.clone().add(lanes);
+    if(!sameRow){
+      const edge=(columns-1)/2*cellWidth+cellWidth*.55+index%4*8;
+      laneA.x=edge;
+      laneB.x=edge;
+    }
     const curve=new THREE.CatmullRomCurve3([
-      a,a.clone().add(point(0,7,20)),
-      point(a.x+12+index%4*6,height,a.z+direction*43),
-      point(b.x-12-index%4*6,height,b.z-direction*43),
-      b.clone().add(point(0,7,20)),b
-    ],false,'centripetal');
+      a.entry,a.straight,a.aisle,laneA,laneB,b.aisle,b.straight,b.entry
+    ].filter((p,i,points)=>!i||p.distanceToSquared(points[i-1])>1),false,'centripetal');
     const material=new THREE.MeshBasicMaterial({color:new THREE.Color(wire.color).convertSRGBToLinear(),
       transparent:true,toneMapped:false});
     const meshes=[];
@@ -1900,25 +1929,35 @@ function buildBenchAssembly(selected){
       assembly.add(mesh);
       remember(mesh,wire,meshes);
     }
-    for(const port of [a,b]){
+    for(const {face,axis} of [a,b]){
       const power=wire.type==='pw'||wire.type==='ret';
       const bodyColor=power?0xb6b5aa:0x334746;
       const body=new THREE.MeshStandardMaterial({color:new THREE.Color(bodyColor).convertSRGBToLinear(),transparent:true,roughness:.55});
-      const boot=wire.type==='can'?18:power?13:wire.type==='usb'?16:15;
-      const connector=B(assembly,boot,8,17,port.x-boot/2,port.y-4,port.z-6,body);
+      const width=wire.type==='can'?12:power?10:wire.type==='usb'?13:11;
+      const center=face.clone().addScaledVector(axis,5);
+      const connector=new THREE.Mesh(new THREE.BoxGeometry(width,7,12),body);
+      connector.position.copy(center);
+      connector.quaternion.setFromUnitVectors(point(0,0,1),axis);
+      assembly.add(connector);
       remember(connector,wire,meshes);
+      const bootCenter=face.clone().addScaledVector(axis,13);
+      const boot=new THREE.Mesh(new THREE.CylinderGeometry(power?4:3.5,power?4:3.5,8,12),
+        material.clone());
+      boot.position.copy(bootCenter);
+      boot.quaternion.setFromUnitVectors(point(0,1,0),axis);
+      assembly.add(boot);
+      remember(boot,wire,meshes);
       if(wire.type==='can'||wire.type==='twai'){
         const pins=wire.type==='can'?2:4;
         for(let n=0;n<pins;n++){
-          const pin=B(assembly,2,2,4,port.x+(n-(pins-1)/2)*3.2-1,port.y+4,port.z-2,
+          const pin=B(assembly,1.4,1.5,3,center.x+(n-(pins-1)/2)*2.3-.7,center.y+3,center.z-1.5,
             new THREE.MeshStandardMaterial({color:0xbead79,transparent:true,metalness:.35}));
           remember(pin,wire,meshes);
         }
       }
-      const collar=CY(assembly,power?4:3,10,'z',port.x,port.y,port.z+12,material.clone());
-      remember(collar,wire,meshes);
     }
-    assemblyMeshes.push({wire,meshes});
+    assemblyMeshes.push({wire,meshes,ports:[a,b],curve});
+
   }
   assemblyWire.replaceChildren(new Option('Todas as ligações',''),...selected.map(route=>
     new Option(wireId(route)+' · '+route.from.name+' → '+route.to.name,route.id)));
@@ -1931,10 +1970,13 @@ function buildBenchAssembly(selected){
   // The bench surface is shared with the table catalog.
   slab.material=benchSurface.clone();
   assembly.add(slab);
-  const distance=Math.max(width*1.3,depth*1.42,300);
+  const distance=Math.max(width*1.35,depth*1.85,300);
   const t=[center.x,18,center.z];
   benchView={t,p:[t[0],distance*.92,t[2]+distance*.75]};
-  if(innerWidth<760){benchView.t=[center.x,-distance*.08,center.z+distance*.08];}
+  if(innerWidth<760){
+    benchView={t:[center.x,-distance*.035,center.z+distance*.07],
+      p:[center.x,distance*1.26,center.z+distance*.75]};
+  }
   flyTo(fit(benchView.p,benchView.t),benchView.t);
 }
 
