@@ -27,9 +27,6 @@ main{max-width:1560px;margin:auto;padding:clamp(14px,3.2vw,48px)}nav{display:fle
 .cycle-list span{padding:.4rem .45rem;font-size:.78rem;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
 .cycle-list .expansao{border-color:#c39857;color:#f0ca8d}.cycle-list .admissao{border-color:#729db6;color:#b4d8ef}
 .cycle-list .compressao{border-color:#899377;color:#d9e5bd}.cycle-list .escape{border-color:#ad8677;color:#e4b7a6}
+#accessory-note{width:100%;margin:.1rem 0 0;color:var(--muted);font-size:.84rem}
+#cylinders[hidden]{display:none}
 @media(max-width:470px){.cycle-list{grid-template-columns:repeat(2,minmax(0,1fr))}.viewbar button{font-size:.79rem;padding:.42rem .48rem}}
-.cost-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:1.25rem 0}
-.cost-summary div{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:.75rem}
-.cost-summary dt{color:var(--muted);font-size:.85rem}.cost-summary dd{margin:0;color:var(--green);font-weight:750;font-size:clamp(1.23rem,2.5vw,1.85rem);letter-spacing:-.03em}
-.shopping tfoot td,.shopping tfoot th{background:var(--field);font-weight:700}
-@media(max-width:600px){.cost-summary{grid-template-columns:1fr}}

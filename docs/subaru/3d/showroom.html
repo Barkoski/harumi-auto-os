@@ -267,6 +267,18 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
 .wire-footer .btn { padding:5px 7px; font-size:12px; }
 .wire-footer a { color:var(--accent2); font-size:12px; text-underline-offset:3px; }
 .wire-footer .part-scale { font-size:12px; }
+body[data-cofre=ej18] .hsl { visibility:hidden; }
+body[data-cofre=ej18] #vSys { display:none; }
+#engineBayTools label { min-width:0; display:grid; gap:4px; color:var(--muted); }
+#engineBayTools select { width:100%; min-width:0; padding:6px 8px; border:1px solid var(--line2); border-radius:6px; background:#292f2e; color:var(--fg); font:inherit; }
+#engineBayTools .engine-bay-head { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; gap:6px; }
+#engineBayTools .engine-bay-head .btn { font-size:12px; }
+#engineBayTools > button { grid-row:3; }
+#pick .engine-flow { display:grid; gap:4px; margin:.45em 0; }
+#pick .engine-route-color { display:inline-block; width:.72em; height:.72em; border-radius:50%; margin-right:.38em; }
+@media (max-width:760px) and (orientation:portrait) {
+  body[data-cofre=ej18] .pick { max-height:26dvh; overflow:auto; }
+}
 </style>
 </head>
 <body data-mode="car">
@@ -282,6 +294,7 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
       <button class="btn" id="goBench" type="button">Peças na bancada</button>
       <a class="btn" id="goPrintCase" href="caixa/">Caixa 3D e STLs</a>
       <a class="btn" href="ej18/">Motor EJ18 em 3D</a>
+      <button class="btn" type="button" id="goEngineBay">EJ18 no cofre</button>
     </div>
   </section>
 
@@ -328,6 +341,17 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
             <label for="assemblyCircuit">Circuito<select id="assemblyCircuit"><option value="all">Chicote inteiro</option></select></label>
             <label for="assemblyWire">Ligação<select id="assemblyWire"></select></label>
           </div>
+        </div>
+        <div id="engineBayTools" class="card xray-tools" hidden>
+          <div class="engine-bay-head"><strong>EJ18 turbo no cofre</strong><button class="btn" type="button" id="exitEngineBay">Ver fiação</button></div>
+          <label for="engineSystem">Circuito
+            <select id="engineSystem"></select>
+          </label>
+          <button class="btn" id="frameEngineBay" type="button">Enquadrar</button>
+          <label for="engineItem">Peça ou tubo
+            <select id="engineItem"></select>
+          </label>
+          <button class="btn" id="runEngineBay" type="button" aria-pressed="false">Animar fluxo e rotores</button>
         </div>
         <div id="xrayTools" class="card xray-tools" hidden>
           <div class="wire-views" id="wireViews" role="group" aria-label="Vistas da fiação">
@@ -397,6 +421,9 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
 <script src="fiacao-eletrica.js"></script>
 <script src="hardware-eletrico.js?v=supervisao-can-1"></script>
 <script src="ficha-eletrica.js?v=supervisao-can-1"></script>
+<script src="ej18/ciclo.js"></script>
+<script src="ej18/geometria.js?v=acabamento-1"></script>
+<script src="cofre-ej18.js?v=acabamento-1"></script>
 <script>
 if(!window.THREE){document.getElementById('load').textContent='Sem internet: o three.js não carregou.';throw new Error('three');}
 // ===== primitivas da carroceria =====
@@ -2264,14 +2291,123 @@ ctl.addEventListener('start',()=>{fly=null;stopSpin();});
 
 // ===== modos =====
 let mode='car',xr=0,xrT=0,lastX=-1;
+let engineBay=null,engineBayActive=false;
+const engineBayTools=document.getElementById('engineBayTools');
+const engineSystem=document.getElementById('engineSystem');
+const engineItem=document.getElementById('engineItem');
+const enginePlay=document.getElementById('runEngineBay');
+let engineElapsed=0,engineLastFrame=0;
+
+function setEnginePlayback(running){
+  enginePlay.setAttribute('aria-pressed',String(running));
+  enginePlay.textContent=running?'Pausar animação':'Animar fluxo e rotores';
+  if(engineBay)engineBay.flow.visible=running;
+  engineLastFrame=performance.now();
+}
+enginePlay.onclick=()=>setEnginePlayback(enginePlay.getAttribute('aria-pressed')!=='true');
+
+function closeEngineBay(){
+  engineBayActive=false;
+  delete document.body.dataset.cofre;
+  engineBayTools.hidden=true;
+  setEnginePlayback(false);
+  if(engineBay)engineBay.root.visible=false;
+}
+function openEngineBay(initialItem){
+  setMode('xray',true);
+  if(!engineBay){
+    engineBay=makeHarumiEngineBay();
+    scene.add(engineBay.root);
+    engineSystem.replaceChildren(new Option('Todos os circuitos','all'),
+      ...Object.entries(engineBay.systems).map(([id,name])=>new Option(name,id)));
+  }
+  engineBayActive=true;
+  document.body.dataset.cofre='ej18';
+  engineBayTools.hidden=false;
+  xrayTools.hidden=true;
+  document.getElementById('sys').classList.remove('show');
+  engineBay.root.visible=true;
+  engineSystem.value='all';
+  lastX=-1;
+  updateEngineChoices();
+  selectEngineItem(initialItem||'');
+  frameEngineBay();
+}
+function updateEngineChoices(){
+  const eligible=[...engineBay.pipes.values()].filter(item=>engineSystem.value==='all'||item.system===engineSystem.value);
+  engineItem.replaceChildren(new Option('Conjunto completo',''),
+    ...[...engineBay.parts.values(),...eligible].map(({id,name})=>new Option(name,id)));
+}
+function selectEngineItem(id){
+  const item=engineBay.parts.get(id)||engineBay.pipes.get(id);
+  engineItem.value=item?id:'';
+  engineBay.pipes.forEach(pipe=>{
+    pipe.model.visible=engineSystem.value==='all'||pipe.system===engineSystem.value;
+    const opacity=!item||!item.curve||item===pipe?1:.20;
+    pipe.model.traverse(child=>{if(child.isMesh){child.material.opacity=opacity;child.material.depthWrite=opacity===1;}});
+  });
+  if(!item){
+    pick.innerHTML='<div class="t">EJ18 forjado no cofre</div><p class="m">Selecione uma ligação para ver as pontas. Os pontos animados indicam o sentido do fluxo. Confirme a montagem no carro medido.</p>'+
+      '<div class="pick-actions"><a class="btn" href="ej18/?vista=explodido">Ver motor na bancada</a><a class="btn" href="ej18/relatorio.html#turbo-economico">Ficha do projeto</a></div>';
+    pick.scrollTop=0;
+    return;
+  }
+  const chip=item.curve?'<i class="engine-route-color" style="background:#'+item.color.toString(16).padStart(6,'0')+'"></i>':'';
+  const flow=item.curve?'<div class="engine-flow"><div><strong>Sai de</strong> '+esc(item.from.label)+
+    '</div><div><strong>Liga em</strong> '+esc(item.to.label)+'</div></div>':'';
+  pick.innerHTML='<div class="t">'+chip+esc(item.name)+'</div>'+flow+'<p class="m">'+esc(item.details)+'</p>';
+  const actions=document.createElement('div');
+  actions.className='pick-actions';
+  const frameButton=document.createElement('button');
+  Object.assign(frameButton,{className:'btn',type:'button',textContent:'Enquadrar no cofre',onclick:()=>frameEngineBay(item)});
+  actions.append(frameButton);
+  if(item.id==='engine'||item.id==='turbo'){
+    const link=document.createElement('a');
+    Object.assign(link,{className:'btn',href:'ej18/?'+(item.id==='turbo'?'peca=turbo':'vista=explodido'),textContent:'Ver na bancada 3D'});
+    actions.append(link);
+  }
+  pick.append(actions);
+  pick.scrollTop=0;
+}
+function frameEngineBay(item,direction){
+  const focus=item?new THREE.Box3().setFromObject(item.model):new THREE.Box3(
+    point(-628,270,1000),point(590,755,2085));
+  if(item&&focus.isEmpty())return;
+  const center=focus.getCenter(point(0,0,0));
+  const mobile=innerWidth<760;
+  const toward=(direction||point(-.42,1.13,.92)).normalize();
+  const right=point(0,1,0).cross(toward).normalize();
+  const up=toward.clone().cross(right);
+  const tan=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));
+  let distance=item?390:1300;
+  for(const x of [focus.min.x,focus.max.x])for(const y of [focus.min.y,focus.max.y])for(const z of [focus.min.z,focus.max.z]){
+    const delta=point(x,y,z).sub(center);
+    distance=Math.max(distance,delta.dot(toward)+Math.max(
+      Math.abs(delta.dot(right))/(tan*cam.aspect*(mobile?.9:.76)),
+      Math.abs(delta.dot(up))/(tan*(mobile?.65:.82))
+    ));
+  }
+  if(mobile)center.addScaledVector(up,-distance*.072);
+  else center.addScaledVector(right,-distance*.065);
+  stopSpin();
+  flyTo(center.clone().addScaledVector(toward,distance).toArray(),center.toArray(),900);
+}
+engineSystem.onchange=()=>{
+  updateEngineChoices();
+  selectEngineItem('');
+};
+engineItem.onchange=()=>selectEngineItem(engineItem.value);
+document.getElementById('goEngineBay').onclick=()=>openEngineBay();
+document.getElementById('exitEngineBay').onclick=()=>setMode('xray');
+document.getElementById('frameEngineBay').onclick=()=>frameEngineBay(engineBay.parts.get(engineItem.value)||engineBay.pipes.get(engineItem.value));
 const mBtns={car:document.getElementById('mCar'),xray:document.getElementById('mX'),ban:document.getElementById('mBan')};
-function setMode(m,noFly){const prev=mode;mode=m;document.body.dataset.mode=m;benchParts.hidden=m!=='ban';xrayTools.hidden=m!=='xray';
+function setMode(m,noFly){const prev=mode,fromEngineBay=engineBayActive;closeEngineBay();mode=m;document.body.dataset.mode=m;benchParts.hidden=m!=='ban';xrayTools.hidden=m!=='xray';
   clearInspection();lastX=-1;activeRoute=null;focusedPart=null;focusedGroup=null;refreshWires();for(const k in mBtns)mBtns[k].setAttribute('aria-pressed',k===m);
   clearSel();
   if(m==='ban'){if(!bench)buildBench();setBenchContent('parts');benchReturnPart=null;selectBenchGroup(benchGroup.value,false);car.visible=plat.visible=interior.visible=false;parts.visible=false;stopSpin();
     if(!noFly)flyTo(fit(benchView.p,benchView.t),benchView.t);pickHint();}
   else{if(bench)bench.visible=false;if(assembly)assembly.visible=false;car.visible=plat.visible=true;xrT=m==='xray'?1:0;
-    if(prev!==m&&!noFly){
+    if((prev!==m||fromEngineBay)&&!noFly){
       if(m==='xray'){stopSpin();flyTo(fit(XRAY_HOME.p,XRAY_HOME.t),XRAY_HOME.t);}
       else if(prev==='ban')flyTo(fit(HOME.p,HOME.t),HOME.t);
     }
@@ -2280,7 +2416,7 @@ function setMode(m,noFly){const prev=mode;mode=m;document.body.dataset.mode=m;be
 function applyXray(x){if(Math.abs(x-lastX)<.002)return;lastX=x;const tr=x>.003;
   carMats.forEach(m=>{const b=m.userData.base??1,t0=!!m.userData.tr;m.opacity=b*(1-.93*x);if(m.transparent!==(tr||t0)){m.transparent=tr||t0;m.needsUpdate=true;}m.depthWrite=!tr&&!t0;});
   edgeMat.opacity=.40*x;intM.opacity=.12*x;interior.visible=x>.03&&mode!=='ban';
-  if(parts)parts.visible=x>.03&&mode!=='ban';
+  if(parts)parts.visible=x>.03&&mode!=='ban'&&!engineBayActive;
   if(cables)cables.visible=x>.38&&wireLayer.value!=='parts';}
 mBtns.car.onclick=()=>setMode('car');mBtns.xray.onclick=()=>setMode('xray');mBtns.ban.onclick=()=>setMode('ban');
 
@@ -2560,8 +2696,12 @@ const visDeep=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
 cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
 cv.addEventListener('pointerup',e=>{if(inspection||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const b=cv.getBoundingClientRect();
   mp.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(mp,cam);
-  const tg=mode==='ban'?[onAssembly()?assembly:bench]:xrT>.5?[parts,interior]:[car];
+  const tg=engineBayActive?[engineBay.root]:mode==='ban'?[onAssembly()?assembly:bench]:xrT>.5?[parts,interior]:[car];
   const hits=ray.intersectObjects(tg.filter(Boolean),true).filter(h=>visDeep(h.object));
+  if(engineBayActive){
+    selectEngineItem(hits.find(hit=>hit.object.userData.engineBay)?.object.userData.engineBay||'');
+    return;
+  }
   const pickable=h=>h.object.userData.part&&!h.object.isSprite;
   const device=hits.find(h=>pickable(h)&&h.object.parent!==interior
     &&!(mode==='xray'&&h.object.userData.part[0]==='cxcentral'));
@@ -2588,10 +2728,10 @@ cv.addEventListener('pointerup',e=>{if(inspection||!down||Math.hypot(e.clientX-d
 });
 
 // ===== botoes =====
-document.getElementById('vHome').onclick=()=>{stopSpin();if(inspection)frameInspection(inspection.userData.benchCable?[-.29,.91,1]:[-.62,.63,whichPart.value==='tela'?-1:1]);else if(mode==='ban')flyTo(fit(benchView.p,benchView.t),benchView.t);else{const home=mode==='xray'?XRAY_HOME:HOME;flyTo(fit(home.p,home.t),home.t);}};
-document.getElementById('vFront').onclick=()=>{stopSpin();if(inspection){frameInspection([0,.05,whichPart.value==='tela'?-1:1]);return;}if(mode==='ban')setMode('car',true);flyTo(fit([300,1500,8800],[0,600,0]),[0,600,0]);};
-document.getElementById('vSide').onclick=()=>{stopSpin();if(inspection){frameInspection([-1,.05,0]);return;}if(mode==='ban')setMode('car',true);flyTo(fit([-9200,1300,0],[0,600,0]),[0,600,0]);};
-document.getElementById('vTop').onclick=()=>{stopSpin();if(inspection){frameInspection([0,1,.01]);return;}const t=mode==='ban'?benchView.t:[0,500,0];flyTo([t[0],mode==='ban'?benchView.p[1]*1.6:12500,t[2]+10],t);};
+document.getElementById('vHome').onclick=()=>{stopSpin();if(engineBayActive){frameEngineBay(null);return;}if(inspection)frameInspection(inspection.userData.benchCable?[-.29,.91,1]:[-.62,.63,whichPart.value==='tela'?-1:1]);else if(mode==='ban')flyTo(fit(benchView.p,benchView.t),benchView.t);else{const home=mode==='xray'?XRAY_HOME:HOME;flyTo(fit(home.p,home.t),home.t);}};
+document.getElementById('vFront').onclick=()=>{stopSpin();if(engineBayActive){frameEngineBay(null,point(.01,.32,1));return;}if(inspection){frameInspection([0,.05,whichPart.value==='tela'?-1:1]);return;}if(mode==='ban')setMode('car',true);flyTo(fit([300,1500,8800],[0,600,0]),[0,600,0]);};
+document.getElementById('vSide').onclick=()=>{stopSpin();if(engineBayActive){frameEngineBay(null,point(-1,.3,.1));return;}if(inspection){frameInspection([-1,.05,0]);return;}if(mode==='ban')setMode('car',true);flyTo(fit([-9200,1300,0],[0,600,0]),[0,600,0]);};
+document.getElementById('vTop').onclick=()=>{stopSpin();if(engineBayActive){frameEngineBay(null,point(0,1,.015));return;}if(inspection){frameInspection([0,1,.01]);return;}const t=mode==='ban'?benchView.t:[0,500,0];flyTo([t[0],mode==='ban'?benchView.p[1]*1.6:12500,t[2]+10],t);};
 document.getElementById('vSpin').onclick=e=>{ctl.autoRotate=!ctl.autoRotate;e.currentTarget.setAttribute('aria-pressed',ctl.autoRotate);};
 document.getElementById('goCentral').onclick=()=>{stopSpin();setMode('xray',true);selectWireView('todas',false);focusedGroup=G.central;refreshWires();flyTo([350,1800,-250],[-150,750,1000]);showGroup(G.central);};
 document.getElementById('goBench').onclick=()=>setMode('ban');
@@ -2693,6 +2833,7 @@ loadPrintedCase();
       if(wrapper)focusElectricalPart(wrapper);
     }
   }
+  if(initial==='raio-x'&&params.get('cofre')==='ej18')openEngineBay(params.get('item'));
   if(mode==='ban'&&params.get('bancada')==='chicote'){
     openBenchAssembly(params.get('circuito')||'all');
   }
@@ -2713,6 +2854,12 @@ let first=true;
   if(fly){let k=Math.min(1,(performance.now()-fly.s)/fly.ms);const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1)fly=null;}
   xr+=(xrT-xr)*.08;if(Math.abs(xrT-xr)<.002)xr=xrT;applyXray(xr);
+  if(engineBayActive&&engineBay.flow.visible){
+    const now=performance.now();
+    engineElapsed+=Math.min(.06,(now-engineLastFrame)/1000);
+    engineLastFrame=now;
+    engineBay.animate(engineElapsed,engineBay.pipes.has(engineItem.value)?engineItem.value:'');
+  }
   if(selBox)selBox.update();
   ctl.update();updateHotspots();
   R.render(scene,cam);
