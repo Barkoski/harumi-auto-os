@@ -6,12 +6,13 @@
   const output = document.getElementById('nivel');
   const catalog = window.EJ18Parts;
   const sets = {
-    interno:['bloco','virabrequim','bronzinas','bielas','pistoes','aneis','juntas','cabecotes','tampas','sincronismo','oleo','transmissao'],
+    interno:['bloco','camisas','virabrequim','bronzinas','bielas','pistoes','aneis','juntas','cabecotes','tampas','sincronismo','oleo','transmissao'],
     turbo:['bloco','cabecotes','admissao','coleta','turbo','ar','arrefecimento','oleo'],
     sistemas:['bloco','admissao','injetores','bomba','ecu','arrefecimento','oleo','transmissao']
   };
   let system = 'interno', selected = 'pistoes', isolated = false;
   const tabs = [...document.querySelectorAll('[data-system]')];
+  const shortcuts = [...document.querySelectorAll('[data-build-part]')];
   function showDetails(id) {
     selected = id;
     field.value = id;
@@ -20,6 +21,9 @@
       nome:'name',situacao:'status',resumo:'summary',encaixe:'fit',dados:'data',validar:'check'
     })) document.getElementById(element).textContent = part[key];
     document.getElementById('fonte').href = 'relatorio.html#'+part.section;
+    for (const id of ['compra-titulo','compra']) document.getElementById(id).hidden = !part.order;
+    document.getElementById('compra').textContent = part.order;
+    shortcuts.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.buildPart===id)));
   }
   function setChoices(id) {
     system=id;
@@ -31,6 +35,12 @@
   let focus = showDetails;
   let setSystem = setChoices;
   field.addEventListener('change',()=>focus(field.value));
+  shortcuts.forEach(button=>button.addEventListener('click',()=>{
+    if(system!=='interno')setSystem('interno');
+    focus(button.dataset.buildPart);
+    field.focus({preventScroll:true});
+    field.scrollIntoView({block:'nearest'});
+  }));
   tabs.forEach(tab=>tab.addEventListener('click',()=>setSystem(tab.dataset.system)));
   let renderer;
   try { renderer = new THREE.WebGLRenderer({canvas,antialias:true}); }
@@ -156,6 +166,17 @@
       extrude(block,saddle,14,'alloy',-105*side,0,z-middle,{axis:'z'});
       box(block,47,16,13,-45*side,37,z-middle,'alloy');
       box(block,47,16,13,-45*side,-37,z-middle,'alloy');
+    }
+
+    // A seleção separa as quatro paredes de cilindro. Dimensões externas são ilustrativas.
+    // No conjunto, só mostramos as camisas quando selecionadas, para não cobrir pistões/deck.
+    for (const z of stations) {
+      const sleeve=group('camisas',[side*142,0,z],[side*171,39,0]);
+      const ring=new THREE.Shape();
+      ring.absarc(0,0,boreRadius+3.8,0,Math.PI*2,false);
+      hole(ring,0,0,boreRadius);
+      extrude(sleeve,ring,84,'bronze',0,0,0);
+      bore(sleeve,boreRadius+2,.8,42*side,0,0,'machined');
     }
 
     const gasket=group('juntas',[side*195,0,middle],[side*210,0,0]);
@@ -385,16 +406,17 @@
     output.value=slider.value+'%';
     for(const {node,id,origin,travel} of objects) {
       node.position.copy(origin).addScaledVector(travel,t);
-      node.visible=sets[system].includes(id)&&(!isolated||id===selected);
+      node.visible=sets[system].includes(id)&&(!isolated||id===selected)&&(id!=='camisas'||id===selected);
     }
     traceTravel();
   }
   focus=id=>{
+    const changedSleeve = (selected==='camisas') !== (id==='camisas');
     showDetails(id);
     for(const {node,id:key} of objects)node.traverse(object=>{
       if(object.isMesh)object.material.emissive.setHex(key===id?0x322607:0x000000);
     });
-    if(isolated){applyPositions();frame({preserve:true});}else traceTravel();
+    if(isolated||changedSleeve){applyPositions();frame({preserve:true});}else traceTravel();
   };
   function frame({detail=false,preserve=false}={}) {
     scene.updateMatrixWorld(true);

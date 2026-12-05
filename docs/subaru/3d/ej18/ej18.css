@@ -14,4 +14,10 @@ main{max-width:1560px;margin:auto;padding:clamp(14px,3.2vw,48px)}nav{display:fle
 
 .part-actions{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.part-actions button{font-size:.9rem}
 
+.build-plan{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:1rem;margin:0 0 1rem}
+.build-intro h2{font-size:1.24rem;margin:0 0 .22rem}.build-intro p{margin:0 0 .7rem;color:var(--muted);max-width:85ch}
+.build-actions{display:flex;align-items:stretch;gap:.5rem;flex-wrap:wrap}
+.build-actions button{text-align:left;flex:1 0 7.8rem;font-weight:700}.build-actions button span{display:block;font-size:.71rem;font-weight:500;color:var(--gold)}
+.build-actions button[aria-pressed=true] span{color:inherit}.build-actions a{display:flex;align-items:center;padding:.42rem .65rem}
+.report .quote-summary{display:flex;flex-wrap:wrap;gap:.5rem 1.15rem;padding:.55rem 0;color:var(--muted)}
 @media print{.report table{font-size:9.6pt;line-height:1.36}.report th,.report td{padding:.43rem .55rem}.report .table{overflow:visible}.report h2{margin-top:1.25rem}}
