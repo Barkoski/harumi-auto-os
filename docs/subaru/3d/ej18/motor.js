@@ -29,6 +29,10 @@
   const play=document.getElementById('play');
   const cylinders=document.getElementById('cylinders');
   const accessoryNote=document.getElementById('accessory-note');
+  const benchFlowNote=document.getElementById('bench-flow-note');
+  const benchFlowPanel=document.getElementById('bench-flow-panel');
+  const benchFlowItem=document.getElementById('bench-flow-item');
+  const benchGate=document.getElementById('bench-gate');
   const angleLabel=document.getElementById('angle-label');
   const phaseColors=['expansao','escape','admissao','compressao'];
   const indicators = new Map(cycle.fire.map(number=>{
@@ -38,6 +42,7 @@
     return [number,label];
   }));
   let view='explodido', running=false, angle=0, accessoryTime=0, showDimensions=false, officialECU=false, ecuRequested=false, ecuFailed=false;
+  let flowBench,benchFlowTime=0,benchGateMode='auto',benchGateOutput=null;
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   function showDetails(id) {
     selected = id;
@@ -137,7 +142,7 @@
   grid.material.transparent=true;
   grid.material.opacity=.28;
   scene.add(grid);
-  const {root,objects,rig,crank,computer,timingCover,moving,sprockets,beltMap,moveAccessories,mesh,box,cyl,bore,extrude,hole}=makeEJ18Geometry();
+  const {root,objects,rig,computer,timingCover,moveEngine,moveAccessories,mesh,box,cyl,bore,extrude,hole}=makeEJ18Geometry();
   scene.add(root,rig);
 
   async function loadOfficialECU(){
@@ -374,17 +379,24 @@
   };
   function frame({detail=false,preserve=false,axis=null}={}) {
     scene.updateMatrixWorld(true);
-    const visible=objects.filter(({node})=>node.visible);
+    const isFlow=view==='fluxos';
+    const flowItem=isFlow&&(flowBench.parts.get(benchFlowItem.value)||flowBench.pipes.get(benchFlowItem.value));
+    const visible=isFlow?[]:objects.filter(({node})=>node.visible);
     const selection=detail?visible.filter(({id})=>id===selected):visible;
     const boxes=(selection.length?selection:visible).map(({node})=>new THREE.Box3().setFromObject(node));
     if(rig.visible&&!detail)boxes.push(new THREE.Box3().setFromObject(rig));
     if(view==='comparar'&&sideBySide.userData.bounds)boxes.push(sideBySide.userData.bounds);
+    if(isFlow){
+      if(flowItem)boxes.push(new THREE.Box3().setFromObject(flowItem.model));
+      else boxes.push(new THREE.Box3(v(-628,-230,-500),v(590,255,585)));
+    }
     const bounds=new THREE.Box3().makeEmpty();
     for(const box of boxes)bounds.union(box);
     const center=bounds.getCenter(v());
     const direction=axis||(preserve
       ? camera.position.clone().sub(controls.target).normalize()
-      : (view==='comparar'?v(.15,.51,1.68):view==='acessorios'?v(.40,.42,-1.65):v(.86,.94,system==='interno'?1.69:1.35)).normalize());
+      : (flowItem?.id==='gate'?v(-1,.22,.8):flowItem?.id==='turbo'||flowItem?.id==='radiator'||view==='acessorios'?v(.4,.42,-1.65):
+        isFlow?v(-.42,1.13,.92):view==='comparar'?v(.15,.51,1.68):v(.86,.94,system==='interno'?1.69:1.35)).normalize());
     const right=v(0,1,0).cross(direction).normalize();
     const up=direction.clone().cross(right);
     const tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
@@ -409,45 +421,76 @@
     frame();
   }
   function drawCycle(value){
-    const radians=cycle.radians(value);
-    crank.rotation.z=radians;
-    beltMap.offset.x=value/360*24/beltMap.repeat.x;
-    for(const {node,ratio} of sprockets)node.rotation.z=radians*ratio;
-    for(const [number,{side,piston,rings,rod,shell,valves}] of moving){
-      const motion=cycle.pose(number,side,value);
-      const spread=view==='explodido'?Number(slider.value)/100:0;
-      piston.position.x=motion.smallEnd+side*(7+91*spread);
-      rings.position.x=motion.smallEnd+side*(10+142*spread);
-      rod.position.x=motion.pinX+side*46*spread;
-      rod.position.y=motion.pinY-34*spread;
-      rod.rotation.z=motion.rodAngle;
-      shell.position.x=motion.pinX+side*32*spread;
-      shell.position.y=motion.pinY-73*spread;
-      const phase=Math.floor(motion.phase/180);
-      for(const {valve,intake} of valves)valve.position.x=-side*(intake?motion.intake:motion.exhaust);
-      if(view==='ciclo'){
-        const indicator=indicators.get(number);
-        if(indicator.dataset.phase!==String(phase)){
-          indicator.dataset.phase=phase;
-          indicator.className=phaseColors[phase];
-          indicator.textContent='Cil. '+number+' · '+motion.name;
-        }
-        piston.traverse(mesh=>{if(mesh.isMesh)mesh.material.emissive.setHex(phase===0&&motion.phase<40?0x74320f:0x000000);});
-      }
-    }
+    const spread=view==='explodido'?Number(slider.value)/100:0;
+    moveEngine(value,spread,view==='ciclo'?showCylinderPhase:undefined);
     if(view==='ciclo'){
       angleInput.value=Math.round(value);
       degrees.value=Math.round(value)+'°';
     }
   }
+  function showCylinderPhase(number,motion,piston){
+    const phase=Math.floor(motion.phase/180),indicator=indicators.get(number);
+    if(indicator.dataset.phase!==String(phase)){
+      indicator.dataset.phase=phase;
+      indicator.className=phaseColors[phase];
+      indicator.textContent='Cil. '+number+' · '+motion.name;
+    }
+    piston.traverse(mesh=>{if(mesh.isMesh)mesh.material.emissive.setHex(phase===0&&motion.phase<40?0x74320f:0x000000);});
+  }
+  function setupBenchFlow(){
+    if(flowBench)return;
+    flowBench=makeHarumiEngineBay();
+    flowBench.root.position.set(0,-500,-1500);
+    scene.add(flowBench.root);
+    const partsGroup=document.createElement('optgroup'),pipesGroup=document.createElement('optgroup');
+    partsGroup.label='Peças';pipesGroup.label='Tubos e mangueiras';
+    for(const item of flowBench.parts.values())partsGroup.append(new Option(item.name,item.id));
+    for(const item of flowBench.pipes.values())pipesGroup.append(new Option(item.name,item.id));
+    benchFlowItem.replaceChildren(new Option('Conjunto completo',''),partsGroup,pipesGroup);
+    document.getElementById('bench-flow-legend').append(flowBench.legend());
+  }
+  function selectBenchFlow(id){
+    const item=flowBench.parts.get(id)||flowBench.pipes.get(id);
+    benchFlowItem.value=item?.id||'';
+    flowBench.select(benchFlowItem.value);
+    document.getElementById('bench-flow-title').textContent=item?.name||'Fluxos do EJ18';
+    document.getElementById('bench-flow-details').textContent=item?.curve?
+      item.from.label+' → '+item.to.label+'. '+item.details:item?.details||'Toque em uma peça ou tubo para enquadrar e inspecionar.';
+    document.getElementById('bench-flow-cofre').href='../showroom.html?modo=raio-x&cofre=ej18'+(item?'&item='+encodeURIComponent(item.id):'');
+    benchGate.replaceChildren();
+    benchGateOutput=null;
+    if(item?.id==='gate'){
+      const gate=flowBench.gateControls(benchGateMode,value=>{
+        benchGateMode=value;
+        flowBench.flow.visible=true;
+        updateBenchFlow();
+      });
+      benchGateOutput=gate.querySelector('output');
+      benchGate.append(gate);
+    }
+    updateBenchFlow();
+    frame();
+  }
+  function updateBenchFlow(){
+    flowBench.updateGateState(benchGateOutput,flowBench.animate(benchFlowTime,benchGateMode));
+  }
+  benchFlowItem.onchange=()=>selectBenchFlow(benchFlowItem.value);
   function setRunning(value){
     running=value;
     play.textContent=value?'Pausar':'Rodar';
+    if(view==='fluxos'&&value)flowBench.flow.visible=true;
   }
-  function setView(next){
+  function setView(next,flowItem=''){
     const leavingAccessories=view==='acessorios'&&next!=='acessorios';
     const previousPart=selected;
     view=next;
+    const isFlow=next==='fluxos';
+    if(isFlow)setupBenchFlow();
+    if(flowBench)flowBench.root.visible=isFlow;
+    root.visible=!isFlow;
+    grid.position.y=isFlow?-277:-170;
+    document.getElementById('motor-parts').hidden=isFlow;
+    benchFlowPanel.hidden=!isFlow;
     document.querySelector('.motor-showroom').dataset.view=next;
     const compare=next==='comparar';
     document.getElementById('compare-labels').hidden=!compare;
@@ -464,12 +507,17 @@
     }
     setIsolation(false);
     views.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view===next)));
-    cyclePanel.hidden=next!=='ciclo'&&next!=='acessorios';
+    cyclePanel.hidden=next!=='ciclo'&&next!=='acessorios'&&!isFlow;
     angleLabel.hidden=angleInput.hidden=degrees.hidden=cylinders.hidden=next!=='ciclo';
     accessoryNote.hidden=next!=='acessorios';
+    benchFlowNote.hidden=!isFlow;
     explodePanel.hidden=next!=='explodido';
     setRunning(!cyclePanel.hidden&&!reducedMotion.matches);
     applyPositions();
+    if(isFlow){
+      selectBenchFlow(flowItem);
+      return;
+    }
     focus(selected);
     frame();
   }
@@ -515,12 +563,21 @@
     const rect=canvas.getBoundingClientRect();
     const ray=new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2),camera);
+    if(view==='fluxos'){
+      const hit=ray.intersectObjects(flowBench.root.children.filter(node=>node.visible&&node!==flowBench.flow),true).find(({object})=>{
+        for(let node=object;node!==flowBench.root;node=node.parent)if(!node.visible)return false;
+        return object.userData.engineBay;
+      });
+      selectBenchFlow(hit?.object.userData.engineBay||'');
+      if(hit&&!reducedMotion.matches)setRunning(true);
+      return;
+    }
     const hit=ray.intersectObjects(objects.filter(o=>o.node.visible).map(o=>o.node),true)[0];
     if(!hit)return;
     let object=hit.object;
     while(object.parent!==root)object=object.parent;
     const match=objects.find(item=>item.node===object);
-    if(match)focus(match.id);
+    if(match){focus(match.id);frame({detail:true,preserve:true});}
   });
   const initial=new URLSearchParams(location.search);
   const startPart=initial.get('peca');
@@ -529,9 +586,8 @@
     showDetails(startPart);
   }
   const startView=initial.get('vista');
-  if(views.some(button=>button.dataset.view===startView))setView(startView);
-  applyPositions();
-  focus(selected);
+  if(views.some(button=>button.dataset.view===startView))setView(startView,initial.get('item')||'');
+  if(view!=='fluxos'){applyPositions();focus(selected);}
   if(initial.get('cotas')==='1'&&dimensionIds.has(selected))dimensionsButton.click();
   new ResizeObserver(resize).observe(canvas);
   status.hidden=true;
@@ -547,6 +603,10 @@
     if(running&&view==='acessorios'){
       accessoryTime+=seconds*Number(speed.value);
       moveAccessories(accessoryTime);
+    }
+    if(running&&view==='fluxos'){
+      benchFlowTime+=seconds*Number(speed.value);
+      updateBenchFlow();
     }
     controls.update();
     renderer.render(scene,camera);

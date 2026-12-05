@@ -1,0 +1,40 @@
+.ej18-flow-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .24rem .75rem;
+  margin: .5rem 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: .82rem;
+  list-style: none;
+}
+.ej18-flow-legend li {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+.ej18-flow-legend i {
+  width: .72em;
+  height: .72em;
+  border-radius: 50%;
+  border: 1px solid #fff4;
+}
+.ej18-gate-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .55rem;
+  margin: .55rem 0;
+}
+.ej18-gate-controls output {
+  color: var(--fg);
+  font-weight: 650;
+}
+.ej18-gate-controls select {
+  padding: .26rem .4rem;
+  border: 1px solid var(--line2);
+  border-radius: 5px;
+  background: #2a312f;
+  color: var(--fg);
+  font: inherit;
+}

@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Motor EJ18 · Subaru Harumi</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="showroom-motor.css?v=forjado-1">
+<link rel="stylesheet" href="showroom-motor.css?v=fluxos-1">
+<link rel="stylesheet" href="fluxos.css?v=1">
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
@@ -14,8 +15,9 @@
 <script defer src="dados-oem.js?v=forjado-1"></script>
 <script defer src="ciclo.js"></script>
 <script defer src="comparacao.js"></script>
-<script defer src="geometria.js?v=acabamento-1"></script>
-<script defer src="motor.js?v=acabamento-1"></script>
+<script defer src="geometria.js?v=fluxos-1"></script>
+<script defer src="../cofre-ej18.js?v=fluxos-1"></script>
+<script defer src="motor.js?v=fluxos-1"></script>
 </head>
 <body>
 <main class="motor-showroom">
@@ -46,6 +48,7 @@
   </aside>
 
   <aside class="card pick" aria-label="Ficha da peça">
+    <div id="motor-parts">
     <div class="system-picker">
       <label for="sistema">Conjunto</label>
       <select id="sistema"><option value="interno">Motor original SOHC</option><option value="turbo">Projeto turbo e ar</option><option value="sistemas">Alimentação e controle</option><option value="todos">Tudo</option></select>
@@ -76,6 +79,18 @@
         <p id="compare-action"></p><p id="compare-spec"></p>
       </section>
     </section>
+    </div>
+    <section id="bench-flow-panel" hidden>
+      <div class="system-picker">
+        <label for="bench-flow-item">Peça ou tubo</label>
+        <select id="bench-flow-item"></select>
+      </div>
+      <h2 id="bench-flow-title">Fluxos do EJ18</h2>
+      <div id="bench-gate"></div>
+      <p id="bench-flow-details"></p>
+      <div id="bench-flow-legend"></div>
+      <a id="bench-flow-cofre" class="btn" href="../showroom.html?modo=raio-x&amp;cofre=ej18">Ver no Raio-X do Subaru</a>
+    </section>
   </aside>
 
   <div class="bottom">
@@ -86,6 +101,7 @@
         <label for="cycle-speed">Velocidade</label><select id="cycle-speed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
         <div id="cylinders" class="cycle-list" role="list" aria-label="Tempos na ordem de ignição 1, 3, 2, 4"></div>
         <p id="accessory-note" hidden>Troque a peça para ver os rotores do turbo ou as ventoinhas em rotação desacelerada.</p>
+        <p id="bench-flow-note" hidden>Selecione uma peça no 3D. As partículas indicam o sentido do fluxo em uma demonstração desacelerada.</p>
       </div>
 
     <p class="card compare-note" id="compare-note" hidden>Peças na mesma escala de exibição. Cotas finais dos forjados dependem da medição e do desenho aprovado.</p>
@@ -96,6 +112,7 @@
       <button type="button" data-view="comparar" aria-pressed="false">Original × Forjado</button>
       <button type="button" data-view="ciclo" aria-pressed="false">Funcionando</button>
       <button type="button" data-view="acessorios" aria-pressed="false">Turbo e ventoinhas</button>
+      <button type="button" data-view="fluxos" aria-pressed="false">Wastegate e fluxos</button>
     </div>
   </div>
   <noscript><p class="no-js">O 3D requer JavaScript. <a href="manuais.html">Consultar os manuais</a>.</p></noscript>

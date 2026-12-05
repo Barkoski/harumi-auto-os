@@ -422,8 +422,9 @@ body[data-cofre=ej18] #vSys { display:none; }
 <script src="hardware-eletrico.js?v=supervisao-can-1"></script>
 <script src="ficha-eletrica.js?v=supervisao-can-1"></script>
 <script src="ej18/ciclo.js"></script>
-<script src="ej18/geometria.js?v=acabamento-1"></script>
-<script src="cofre-ej18.js?v=acabamento-1"></script>
+<script src="ej18/geometria.js?v=fluxos-1"></script>
+<script src="cofre-ej18.js?v=fluxos-1"></script>
+<link rel="stylesheet" href="ej18/fluxos.css?v=1">
 <script>
 if(!window.THREE){document.getElementById('load').textContent='Sem internet: o three.js não carregou.';throw new Error('three');}
 // ===== primitivas da carroceria =====
@@ -2296,22 +2297,23 @@ const engineBayTools=document.getElementById('engineBayTools');
 const engineSystem=document.getElementById('engineSystem');
 const engineItem=document.getElementById('engineItem');
 const enginePlay=document.getElementById('runEngineBay');
-let engineElapsed=0,engineLastFrame=0;
+let engineElapsed=0,engineLastFrame=0,engineRunning=false,engineGateMode='auto',engineGateOutput=null;
 
 function setEnginePlayback(running){
+  engineRunning=running;
   enginePlay.setAttribute('aria-pressed',String(running));
   enginePlay.textContent=running?'Pausar animação':'Animar fluxo e rotores';
-  if(engineBay)engineBay.flow.visible=running;
+  if(engineBay&&running)engineBay.flow.visible=true;
   engineLastFrame=performance.now();
 }
-enginePlay.onclick=()=>setEnginePlayback(enginePlay.getAttribute('aria-pressed')!=='true');
+enginePlay.onclick=()=>setEnginePlayback(!engineRunning);
 
 function closeEngineBay(){
   engineBayActive=false;
   delete document.body.dataset.cofre;
   engineBayTools.hidden=true;
   setEnginePlayback(false);
-  if(engineBay)engineBay.root.visible=false;
+  if(engineBay){engineBay.root.visible=false;engineBay.flow.visible=false;}
 }
 function openEngineBay(initialItem){
   setMode('xray',true);
@@ -2328,46 +2330,68 @@ function openEngineBay(initialItem){
   document.getElementById('sys').classList.remove('show');
   engineBay.root.visible=true;
   engineSystem.value='all';
+  engineGateMode='auto';
+  engineElapsed=0;
   lastX=-1;
   updateEngineChoices();
-  selectEngineItem(initialItem||'');
-  frameEngineBay();
+  selectEngineItem(initialItem||'',true);
 }
 function updateEngineChoices(){
   const eligible=[...engineBay.pipes.values()].filter(item=>engineSystem.value==='all'||item.system===engineSystem.value);
   engineItem.replaceChildren(new Option('Conjunto completo',''),
     ...[...engineBay.parts.values(),...eligible].map(({id,name})=>new Option(name,id)));
 }
-function selectEngineItem(id){
+function selectEngineItem(id,zoom=false){
   const item=engineBay.parts.get(id)||engineBay.pipes.get(id);
+  if(engineBay.parts.has(id)&&engineSystem.value!=='all'){
+    engineSystem.value='all';
+    updateEngineChoices();
+  }
   engineItem.value=item?id:'';
-  engineBay.pipes.forEach(pipe=>{
-    pipe.model.visible=engineSystem.value==='all'||pipe.system===engineSystem.value;
-    const opacity=!item||!item.curve||item===pipe?1:.20;
-    pipe.model.traverse(child=>{if(child.isMesh){child.material.opacity=opacity;child.material.depthWrite=opacity===1;}});
-  });
+  engineBay.select(engineItem.value,engineSystem.value);
+  engineGateOutput=null;
+  if(zoom){
+    frameEngineBay(item);
+    if(item&&!matchMedia('(prefers-reduced-motion: reduce)').matches)setEnginePlayback(true);
+  }
   if(!item){
-    pick.innerHTML='<div class="t">EJ18 forjado no cofre</div><p class="m">Selecione uma ligação para ver as pontas. Os pontos animados indicam o sentido do fluxo. Confirme a montagem no carro medido.</p>'+
-      '<div class="pick-actions"><a class="btn" href="ej18/?vista=explodido">Ver motor na bancada</a><a class="btn" href="ej18/relatorio.html#turbo-economico">Ficha do projeto</a></div>';
+    pick.innerHTML='<div class="t">EJ18 forjado no cofre</div><p class="m">Toque numa peça para ver de perto. Os pontos mostram o sentido do fluxo.</p>'+
+      '<div class="pick-actions"><a class="btn" href="ej18/?vista=fluxos">Ver fluxos na bancada</a><a class="btn" href="ej18/relatorio.html#turbo-economico">Ficha do projeto</a></div>';
+    pick.insertBefore(engineBay.legend(),pick.querySelector('.pick-actions'));
     pick.scrollTop=0;
+    updateEngineAnimation();
     return;
   }
   const chip=item.curve?'<i class="engine-route-color" style="background:#'+item.color.toString(16).padStart(6,'0')+'"></i>':'';
   const flow=item.curve?'<div class="engine-flow"><div><strong>Sai de</strong> '+esc(item.from.label)+
     '</div><div><strong>Liga em</strong> '+esc(item.to.label)+'</div></div>':'';
   pick.innerHTML='<div class="t">'+chip+esc(item.name)+'</div>'+flow+'<p class="m">'+esc(item.details)+'</p>';
+  if(item.id==='gate'){
+    const gate=engineBay.gateControls(engineGateMode,value=>{
+      engineGateMode=value;
+      engineBay.flow.visible=true;
+      updateEngineAnimation();
+    });
+    engineGateOutput=gate.querySelector('output');
+    pick.querySelector('.t').after(gate);
+  }
   const actions=document.createElement('div');
   actions.className='pick-actions';
   const frameButton=document.createElement('button');
   Object.assign(frameButton,{className:'btn',type:'button',textContent:'Enquadrar no cofre',onclick:()=>frameEngineBay(item)});
   actions.append(frameButton);
-  if(item.id==='engine'||item.id==='turbo'){
-    const link=document.createElement('a');
-    Object.assign(link,{className:'btn',href:'ej18/?'+(item.id==='turbo'?'peca=turbo':'vista=explodido'),textContent:'Ver na bancada 3D'});
-    actions.append(link);
-  }
+  const link=document.createElement('a');
+  Object.assign(link,{className:'btn',href:'ej18/?vista=fluxos&item='+encodeURIComponent(item.id),textContent:'Ver na bancada 3D'});
+  actions.append(link);
   pick.append(actions);
+  if(item.id!=='gate'){
+    const colors=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent='Cores dos fluxos';
+    colors.append(summary,engineBay.legend());
+    pick.append(colors);
+  }
   pick.scrollTop=0;
+  updateEngineAnimation();
 }
 function frameEngineBay(item,direction){
   const focus=item?new THREE.Box3().setFromObject(item.model):new THREE.Box3(
@@ -2375,16 +2399,17 @@ function frameEngineBay(item,direction){
   if(item&&focus.isEmpty())return;
   const center=focus.getCenter(point(0,0,0));
   const mobile=innerWidth<760;
-  const toward=(direction||point(-.42,1.13,.92)).normalize();
+  const toward=(direction||(item?.id==='gate'?point(-1,.28,.8):item?.id==='turbo'?point(-.5,.38,-1):item?.id==='radiator'?point(-.4,.4,-1):point(-.42,1.13,.92))).normalize();
   const right=point(0,1,0).cross(toward).normalize();
   const up=toward.clone().cross(right);
   const tan=Math.tan(THREE.MathUtils.degToRad(cam.fov/2));
-  let distance=item?390:1300;
+  let distance=item?151:1300;
+  const verticalSpace=mobile?(item?.id==='gate'?.265:.65):.82;
   for(const x of [focus.min.x,focus.max.x])for(const y of [focus.min.y,focus.max.y])for(const z of [focus.min.z,focus.max.z]){
     const delta=point(x,y,z).sub(center);
     distance=Math.max(distance,delta.dot(toward)+Math.max(
       Math.abs(delta.dot(right))/(tan*cam.aspect*(mobile?.9:.76)),
-      Math.abs(delta.dot(up))/(tan*(mobile?.65:.82))
+      Math.abs(delta.dot(up))/(tan*verticalSpace)
     ));
   }
   if(mobile)center.addScaledVector(up,-distance*.072);
@@ -2396,7 +2421,7 @@ engineSystem.onchange=()=>{
   updateEngineChoices();
   selectEngineItem('');
 };
-engineItem.onchange=()=>selectEngineItem(engineItem.value);
+engineItem.onchange=()=>selectEngineItem(engineItem.value,true);
 document.getElementById('goEngineBay').onclick=()=>openEngineBay();
 document.getElementById('exitEngineBay').onclick=()=>setMode('xray');
 document.getElementById('frameEngineBay').onclick=()=>frameEngineBay(engineBay.parts.get(engineItem.value)||engineBay.pipes.get(engineItem.value));
@@ -2699,7 +2724,7 @@ cv.addEventListener('pointerup',e=>{if(inspection||!down||Math.hypot(e.clientX-d
   const tg=engineBayActive?[engineBay.root]:mode==='ban'?[onAssembly()?assembly:bench]:xrT>.5?[parts,interior]:[car];
   const hits=ray.intersectObjects(tg.filter(Boolean),true).filter(h=>visDeep(h.object));
   if(engineBayActive){
-    selectEngineItem(hits.find(hit=>hit.object.userData.engineBay)?.object.userData.engineBay||'');
+    selectEngineItem(hits.find(hit=>hit.object.userData.engineBay)?.object.userData.engineBay||'',true);
     return;
   }
   const pickable=h=>h.object.userData.part&&!h.object.isSprite;
@@ -2850,15 +2875,19 @@ loadPrintedCase();
   }
 }
 let first=true;
+function updateEngineAnimation(){
+  const opening=engineBay.animate(engineElapsed,engineGateMode);
+  engineBay.updateGateState(engineGateOutput,opening);
+}
 (function loop(){requestAnimationFrame(loop);
   if(fly){let k=Math.min(1,(performance.now()-fly.s)/fly.ms);const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1)fly=null;}
   xr+=(xrT-xr)*.08;if(Math.abs(xrT-xr)<.002)xr=xrT;applyXray(xr);
-  if(engineBayActive&&engineBay.flow.visible){
+  if(engineBayActive&&engineRunning){
     const now=performance.now();
     engineElapsed+=Math.min(.06,(now-engineLastFrame)/1000);
     engineLastFrame=now;
-    engineBay.animate(engineElapsed,engineBay.pipes.has(engineItem.value)?engineItem.value:'');
+    updateEngineAnimation();
   }
   if(selBox)selBox.update();
   ctl.update();updateHotspots();

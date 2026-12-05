@@ -607,5 +607,23 @@ window.makeEJ18Geometry = () => {
     for(const rotor of turboRotors)rotor.rotation.z=seconds*12;
     for(const fan of fans)fan.rotation.z=seconds*3.2;
   }
-  return {root,objects,rig,crank,computer,timingCover,moving,sprockets,beltMap,moveAccessories,mesh,box,cyl,bore,extrude,hole,plate,tube};
+  function moveEngine(value,spread=0,showPhase){
+    const radians=cycle.radians(value);
+    crank.rotation.z=radians;
+    beltMap.offset.x=value/360*24/beltMap.repeat.x;
+    for(const {node,ratio} of sprockets)node.rotation.z=radians*ratio;
+    for(const [number,{side,piston,rings,rod,shell,valves}] of moving){
+      const motion=cycle.pose(number,side,value);
+      piston.position.x=motion.smallEnd+side*(7+91*spread);
+      rings.position.x=motion.smallEnd+side*(10+142*spread);
+      rod.position.x=motion.pinX+side*46*spread;
+      rod.position.y=motion.pinY-34*spread;
+      rod.rotation.z=motion.rodAngle;
+      shell.position.x=motion.pinX+side*32*spread;
+      shell.position.y=motion.pinY-73*spread;
+      for(const {valve,intake} of valves)valve.position.x=-side*(intake?motion.intake:motion.exhaust);
+      if(showPhase)showPhase(number,motion,piston);
+    }
+  }
+  return {root,objects,rig,computer,timingCover,moveEngine,moveAccessories,mesh,box,cyl,bore,extrude,hole,plate,tube};
 };

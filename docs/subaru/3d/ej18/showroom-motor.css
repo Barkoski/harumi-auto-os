@@ -23,6 +23,9 @@ select{min-width:0;max-width:100%;color:var(--fg);background:#2a312f;border:1px 
 .stagefoot{width:100%;background:var(--glass);border:1px solid var(--line);border-radius:9px;display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center;padding:6px 10px;font-size:13px}.stagefoot input{flex:1;min-width:72px;accent-color:var(--accent)}.stagefoot output{min-width:3ch;text-align:right;font-family:var(--mono)}.stagefoot button{border:1px solid var(--line2);border-radius:5px;background:#ffffff09;padding:4px 8px}
 .cycle-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;margin:1px 0}.cycle-list span{font-size:11px;padding:4px 5px;border:1px solid var(--line);border-radius:5px;color:var(--muted)}.cycle-list .expansao{border-color:#c39857;color:#f0ca8d}.cycle-list .admissao{border-color:#729db6;color:#b4d8ef}.cycle-list .compressao{border-color:#899377;color:#d9e5bd}.cycle-list .escape{border-color:#ad8677;color:#e4b7a6}
 .no-js{position:absolute;top:55%;left:10%;right:10%;text-align:center}
+#bench-flow-title{font-size:19px;margin:.45rem 0}
+#bench-flow-details{margin:.5rem 0}
+#bench-flow-note{margin:.15rem 0;color:var(--muted)}
 @media(max-width:900px),(max-height:650px){
  .motor-showroom{min-height:100dvh;height:auto;display:grid;gap:8px;padding:15px;overflow:visible;grid-template-columns:minmax(0,1fr) auto}
  .head,.stage,.tools,.bottom,.pick{position:relative;inset:auto;transform:none;width:auto}
