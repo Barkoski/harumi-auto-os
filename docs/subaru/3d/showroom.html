@@ -172,6 +172,7 @@ body:not([data-mode=car]) .paint { display:none; }
 .bench-mode .btn { flex:1; justify-content:center; min-height:32px; padding:4px 7px; }
 .bench-mode .btn[aria-pressed="true"] { color:#23342e; background:#dce6dd; }
 @media (min-width:1001px) and (min-height:630px) {
+  body[data-mode=ban][data-bench-content=assembly] .bottom { left:0; right:0; width:auto; transform:none; }
   body[data-mode=ban][data-bench-content=assembly] .viewer-details {
     position:fixed; left:clamp(14px,2.6vw,44px); bottom:24px; width:min(360px,29vw);
   }
