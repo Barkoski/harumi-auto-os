@@ -213,6 +213,20 @@ body[data-mode=xray] .hs:hover .l, body[data-mode=xray] .hs:focus-visible .l { o
 .wire-views { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
 .wire-views .btn { justify-content:center; min-height:44px; padding:5px 6px; font-size:12px; line-height:1.2; text-wrap:balance; }
 .wire-views .btn[aria-pressed="true"] { color:#23342e; background:#dce6dd; border-color:#dce6dd; }
+body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; overscroll-behavior:contain; }
+.part-wires { margin-top:.55rem; }
+.part-wires h3 { margin:.6rem 0 .35rem; font-size:15px; }
+.part-wires ul { padding:0; margin:0; list-style:none; display:grid; gap:5px; }
+.part-wire { display:grid; width:100%; gap:3px; text-align:left; line-height:1.35; padding:7px 9px;
+  color:var(--fg); background:#2b3431; border:1px solid var(--line2); border-left:3px solid var(--wire-color); border-radius:5px; cursor:pointer; }
+.part-wire:hover,.part-wire:focus-visible { background:#394741; }
+.part-wire span { color:var(--muted); }
+.part-wire .wire-port { color:var(--fg); font-size:13px; }
+.part-wire .wire-port b { color:var(--muted); font-weight:550; }
+@media (max-width:760px), (max-height:630px) {
+  body[data-mode=xray] .pick:has(.part-wires) { max-height:31dvh; }
+  .xray-tools[data-isolated="true"] > :not(.wire-views) { display:none; }
+}
 .circuit-panel { display:grid; grid-column:1/-1; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:7px; }
 .circuit-panel select { font-size:14px; font-weight:650; background:#32413c; }
 .circuit-panel .btn { min-height:30px; padding:4px 7px; font-size:12px; }
@@ -1050,7 +1064,7 @@ function buildElectrical(){
     const anchor=point(...cockpit(xyz));
     const part=[key,name,G.vig,[w,d,h],true,null,1,description];
     const wrapper=new THREE.Group();
-    Object.assign(wrapper.userData,{part,wrap:true,anchor,localCenter:point(0,0,0),wiringNode:true});
+    Object.assign(wrapper.userData,{part,wrap:true,anchor,localCenter:point(0,0,0),nodeName:name,wiringNode:true});
     const {group,pins}=HarumiHardware.make(key,kind,{B,CY,THREE});
     setPartModel(wrapper,group);
     parts.add(wrapper);
@@ -1257,7 +1271,9 @@ function buildParts(){
       partObjs.push(wrapper);
       parts.add(wrapper);
       const suffix=positions.length<=1?'':p[0]==='no'?i===0?' dianteiro':' traseiro':` ${i+1}`;
-      return {key:p[0],name:(ROUTE_NAMES[p[0]]||p[1])+suffix,point:anchor,wrapper};
+      const name=(ROUTE_NAMES[p[0]]||p[1])+suffix;
+      wrapper.userData.nodeName=name;
+      return {key:p[0],name,point:anchor,wrapper};
     }));
   }
   scaleXrayParts();
@@ -1328,6 +1344,7 @@ function selectWireView(view,shouldFrame){
   selectCircuit('all',shouldFrame);
 }
 function routeMatches(route){
+  if(focusedPart)return connectedRoute(route);
   const visible=({wrapper})=>!wrapper||!hidden.has(wrapper.userData.part[2]);
   const circuit=wireCircuit.value;
   const inCircuit=circuit==='all'||route.circuit===circuit;
@@ -1341,6 +1358,20 @@ function connectedRoute(route){
   };
   return (!focusedPart&&!focusedGroup)||contains(route.from)||contains(route.to);
 }
+const alternateWireColors=['#ffc574','#8dddaf','#f7a1c9','#9ed2fa','#e2df7f','#d2b4fb','#f0a87f',
+  '#82e0dc','#f4929d','#bde190','#a6baf6','#e2b6a1','#fbdb9a','#97cba6','#eb95b7','#a5dbea'];
+function wireColors(selection){
+  if(!focusedPart)return new Map();
+  const reserved=new Set(selection.map(route=>route.color));
+  const used=new Set();
+  return new Map(selection.map(route=>{
+    const color=used.has(route.color)
+      ? alternateWireColors.find(candidate=>!used.has(candidate)&&!reserved.has(candidate))??route.color
+      : route.color;
+    used.add(color);
+    return [route,color];
+  }));
+}
 function refreshWires(){
   if(!cables)return;
   if(activeRoute&&!routeMatches(activeRoute))activeRoute=null;
@@ -1350,12 +1381,20 @@ function refreshWires(){
   wirePick.replaceChildren(new Option('Todas as ligações visíveis',''),...options);
   wirePick.value=activeRoute?.id??'';
   wirePick.disabled=wireLayer.value==='parts'||!available.length;
-  wireType.disabled=wireLayer.value==='parts';
+  xrayTools.dataset.isolated=Boolean(focusedPart);
+  wireType.disabled=Boolean(focusedPart)||wireLayer.value==='parts';
   circuitFrame.disabled=wireLayer.value==='parts'||!available.length;
   wireSwatch.style.background=ROUTE_TYPES[wireType.value]?.[1]??
     HarumiWiring.circuits[wireCircuit.value]?.color??'#b9c7c1';
   const local=new Set();
+  if(focusedPart)local.add(focusedPart);
+  const colors=wireColors(available);
   for(const route of routes){
+    const color=colors.get(route)??route.color;
+    if(route.displayColor!==color){
+      route.displayColor=color;
+      route.mesh.material.color.set(color).convertSRGBToLinear();
+    }
     route.mesh.visible=routeMatches(route);
     if(route.mesh.visible){
       local.add(route.from.wrapper);
@@ -1366,12 +1405,12 @@ function refreshWires(){
     route.mesh.renderOrder=route===activeRoute?8:5;
     if(route.sheath)route.sheath.material.opacity=dimmed?.08:.45;
   }
-  const narrowed=wireView!=='todas'||wireCircuit.value!=='all';
+  const narrowed=Boolean(focusedPart)||wireView!=='todas'||wireCircuit.value!=='all';
   const partsOn=wireLayer.value!=='wires';
   const showOnlyCircuit=narrowed&&wireLayer.value==='both';
   for(const wrapper of partObjs){
     const group=wrapper.userData.part[2];
-    const batteryContext=wireCircuit.value==='thermal'&&wrapper.userData.part[0]==='bat';
+    const batteryContext=!focusedPart&&wireCircuit.value==='thermal'&&wrapper.userData.part[0]==='bat';
     wrapper.visible=partsOn&&!hidden.has(group)&&(!showOnlyCircuit||local.has(wrapper)||batteryContext);
   }
   batteryTags.forEach((tag,i)=>{
@@ -1380,7 +1419,7 @@ function refreshWires(){
   });
   endpoints.visible=Boolean(activeRoute);
   if(activeRoute){
-    terminalMaterial.color.set(activeRoute.color).convertSRGBToLinear();
+    terminalMaterial.color.set(activeRoute.displayColor).convertSRGBToLinear();
     endpoints.children[0].position.copy(activeRoute.from.point);
     endpoints.children[1].position.copy(activeRoute.to.point);
   }
@@ -1390,7 +1429,7 @@ function selectRoute(route){
   clearSel();
   activeRoute=route;
   refreshWires();
-  if(!activeRoute){pickHint();return;}
+  if(!activeRoute){if(focusedPart)showPartWires();else pickHint();return;}
   stopSpin();
   showRoute(activeRoute);
 }
@@ -1588,10 +1627,10 @@ function pickHint(){
     pick.innerHTML=`<div class="hint"><strong>${item.name}</strong> · ${count} ligações${detail}</div>`;
     return;
   }
-  pick.innerHTML=`<div class="hint">${mode==='ban'?'Selecione uma peça para girá-la de perto.':mode==='xray'?'Filtre por circuito e toque num cabo · Trajetos ilustrativos':'Arraste para girar · Use a roda ou dois dedos para aproximar'}</div>`;}
-function showPart(p){const [id,n,gr,d,est,,q,liga]=p;const col=GC[gr]||'#9aa8c0';
+  pick.innerHTML=`<div class="hint">${mode==='ban'?'Selecione uma peça para girá-la de perto.':mode==='xray'?'Toque numa peça para ver seus fios ou num cabo para inspecioná-lo':'Arraste para girar · Use a roda ou dois dedos para aproximar'}</div>`;}
+function showPart(p,name){const [id,n,gr,d,est,,q,liga]=p;const col=GC[gr]||'#9aa8c0';
   const med=d.length?`${d.map(v=>String(v).replace('.',',')).join(' × ')} mm`:'';
-  pick.innerHTML=`<div class="t">${esc(n)}${q>1?` <span style="color:var(--muted);font-weight:500">×${q}</span>`:''}</div>
+  pick.innerHTML=`<div class="t">${esc(name||n)}${!name&&q>1?` <span style="color:var(--muted);font-weight:500">×${q}</span>`:''}</div>
    ${med?`<div class="m">${med}</div>`:''}
    <div class="r"><span class="tag"><i style="background:${col}"></i>${esc(gr)}</span><span class="tag">liga: ${esc(liga)}</span>${est?'<span class="tag est">envelope de referência</span>':''}</div>${mode==='ban'&&!inspection?'<button type="button" class="btn" data-inspect>Inspecionar peça</button>':''}`;
   const spec=HarumiTech.get(id);
@@ -1625,13 +1664,30 @@ function appendPartButton(container,caption,wrapper,action){
   button.onclick=action;
   container.append(button);
 }
-function focusElectricalPart(wrapper){
+function clearPartFocus(){
+  clearSel();
+  focusedPart=null;
+  focusedGroup=null;
+  activeRoute=null;
+  refreshWires();
+  pickHint();
+}
+function selectElectricalPart(wrapper){
   clearSel();
   focusedPart=wrapper;
   focusedGroup=null;
   activeRoute=null;
+  if(wireLayer.value==='parts'){wireLayer.value='both';lastX=-1;}
+  selBox=new THREE.BoxHelper(wrapper,0x7cf0ff);
+  selBox.material.depthTest=false;
+  selBox.renderOrder=20;
+  scene.add(selBox);
   refreshWires();
-  showPart(wrapper.userData.part);
+  stopSpin();
+  showPartWires();
+}
+function focusElectricalPart(wrapper){
+  selectElectricalPart(wrapper);
   const bounds=new THREE.Box3().setFromObject(wrapper);
   const center=bounds.getCenter(point(0,0,0));
   const distance=Math.max(310,bounds.getSize(point(0,0,0)).length()*2.8);
@@ -1645,11 +1701,66 @@ function focusElectricalPart(wrapper){
 }
 const endpointLabel=e=>e.terminal?e.name+' ['+e.terminal+']':e.name;
 const wireId=route=>'L-'+String(Number(route.id)+1).padStart(3,'0');
+function showPartWires(){
+  const {part,nodeName}=focusedPart.userData;
+  const selected=routes.filter(connectedRoute);
+  const wrap=document.createElement('section');
+  wrap.className='part-wires';
+  const name=document.createElement('div');
+  name.className='t';
+  name.textContent=nodeName||part[1];
+  const actions=document.createElement('div');
+  actions.className='pick-actions';
+  appendPartButton(actions,'Aproximar peça',focusedPart,()=>focusElectricalPart(focusedPart));
+  const clear=document.createElement('button');
+  Object.assign(clear,{type:'button',className:'btn',textContent:'Limpar seleção',onclick:clearPartFocus});
+  actions.append(clear);
+  const heading=document.createElement('h3');
+  heading.textContent=selected.length+' '+(selected.length===1?'ligação':'ligações')+' da peça';
+  wrap.append(name,actions,heading);
+  if(selected.length){
+    const list=document.createElement('ul');
+    for(const route of selected){
+      const row=document.createElement('li');
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='part-wire';
+      button.dataset.wire=wireId(route);
+      button.style.setProperty('--wire-color',route.displayColor);
+      const tag=document.createElement('strong');
+      tag.textContent=wireId(route)+' · '+route.category;
+      button.append(tag);
+      for(const [label,endpoint] of [['Sai de',route.from],['Liga em',route.to]]){
+        const line=document.createElement('span');
+        const field=document.createElement('b');
+        field.textContent=label+' ';
+        line.className='wire-port';
+        line.append(field,endpointLabel(endpoint));
+        button.append(line);
+      }
+      const spec=document.createElement('span');
+      spec.textContent=HarumiTech.connection(route);
+      button.append(spec);
+      button.onclick=()=>selectRoute(route);
+      row.append(button);
+      list.append(row);
+    }
+    wrap.append(list);
+  }
+  const details=document.createElement('details');
+  const summary=document.createElement('summary');
+  summary.textContent='Ficha da peça';
+  showPart(part,nodeName);
+  details.append(summary,...pick.childNodes);
+  wrap.append(details);
+  pick.replaceChildren(wrap);
+  pick.scrollTop=0;
+}
 document.getElementById('wireExport').onclick=()=>{
   const headings=['ID','Circuito','Tipo','Origem','Destino','Função','Especificação de referência',
     'Comprimento medido (m)','Seção (mm²)','Corrente (A)','Fusível (A)','Conector / pino confirmado'];
   const rows=routes.map(route=>[wireId(route),HarumiWiring.circuits[route.circuit].name,ROUTE_TYPES[route.type][0],
-    endpointLabel(route.from),endpointLabel(route.to),route.details,HarumiTech.wire(route),'','','','','']);
+    endpointLabel(route.from),endpointLabel(route.to),route.details,HarumiTech.connection(route)+' · '+HarumiTech.wire(route),'','','','','']);
   const csv=[headings,...rows].map(row=>row.map(cell=>'"'+String(cell).replace(/"/g,'""')+'"').join(';')).join('\r\n');
   const url=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
   const link=document.createElement('a');
@@ -1662,13 +1773,18 @@ function showRoute(route){
   const circuit=HarumiWiring.circuits[route.circuit].name;
   const connection=route.type==='rf'?'Comunicação sem fio':'Trajeto aproximado';
   pick.innerHTML=`<div class="route-endpoints">${wireId(route)} · ${esc(endpointLabel(route.from))} → ${esc(endpointLabel(route.to))}</div>
-    <div class="r"><span class="tag"><i style="background:${route.color}"></i>${circuit}</span><span class="tag">${connection}</span></div>
+    <div class="r"><span class="tag"><i style="background:${route.displayColor}"></i>${circuit}</span><span class="tag">${connection}</span></div>
     ${route.details?`<div class="route-detail">${esc(route.details)}</div>`:''}
-    <p class="tech-spec">${esc(HarumiTech.wire(route))}</p>
+    <p class="tech-spec"><strong>${esc(HarumiTech.connection(route))}</strong><br>${esc(HarumiTech.wire(route))}</p>
     <button type="button" class="btn" data-frame>Enquadrar ligação</button>`;
   pick.querySelector('[data-frame]').onclick=()=>frameRoute(route);
   const links=document.createElement('div');
   links.className='pick-actions';
+  if(focusedPart){
+    const back=document.createElement('button');
+    Object.assign(back,{type:'button',className:'btn',textContent:'Voltar aos fios da peça',onclick:()=>selectRoute(null)});
+    links.append(back);
+  }
   appendPartButton(links,'Ver origem',route.from.wrapper,()=>focusElectricalPart(route.from.wrapper));
   appendPartButton(links,'Ver destino',route.to.wrapper,()=>focusElectricalPart(route.to.wrapper));
   if(links.childElementCount)pick.append(links);
@@ -1687,26 +1803,24 @@ cv.addEventListener('pointerup',e=>{if(inspection||!down||Math.hypot(e.clientX-d
   const tg=mode==='ban'?[bench]:xrT>.5?[parts,interior]:[car];
   const hits=ray.intersectObjects(tg.filter(Boolean),true).filter(h=>visDeep(h.object));
   const pickable=h=>h.object.userData.part&&!h.object.isSprite;
-  const hit=hits.find(h=>h.object.userData.route||
-    (pickable(h)&&h.object.parent!==interior&&!(mode==='xray'&&h.object.userData.part[0]==='cxcentral')))
-    ||hits.find(h=>pickable(h));
+  const device=hits.find(h=>pickable(h)&&h.object.parent!==interior
+    &&!(mode==='xray'&&h.object.userData.part[0]==='cxcentral'));
+  const wire=hits.find(h=>h.object.userData.route);
+  // Quando a área de toque de um cabo cobre a peça, prioriza a superfície próxima.
+  const hit=device&&(!wire||device.distance<=wire.distance+32)?device:wire||device||hits.find(pickable);
   if(hit?.object.userData.route){selectRoute(hit.object.userData.route);return;}
-  clearSel();
-  if(!hit){focusedPart=null;focusedGroup=null;activeRoute=null;refreshWires();pickHint();return;}
+  if(!hit){clearPartFocus();return;}
   let wrapper=hit.object;
   while(wrapper.parent&&!wrapper.userData.wrap)wrapper=wrapper.parent;
+  if(mode==='xray'&&partObjs.includes(wrapper)){selectElectricalPart(wrapper);return;}
+  clearSel();
   if(wrapper.userData.wrap){
     selBox=new THREE.BoxHelper(wrapper,0x7cf0ff);
-    selBox.material.depthTest=false;selBox.renderOrder=20;scene.add(selBox);
-    if(mode==='xray'){focusedPart=wrapper;focusedGroup=null;activeRoute=null;refreshWires();}
+    selBox.material.depthTest=false;
+    selBox.renderOrder=20;
+    scene.add(selBox);
   }
   showPart(hit.object.userData.part);
-  if(mode==='xray'&&wrapper.userData.wrap){
-    const actions=document.createElement('div');
-    actions.className='pick-actions';
-    appendPartButton(actions,'Aproximar peça',wrapper,()=>focusElectricalPart(wrapper));
-    pick.append(actions);
-  }
 });
 
 // ===== botoes =====

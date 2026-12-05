@@ -44,6 +44,42 @@ window.HarumiTech=(() => {
     air:'Duto. Medir diâmetro, comprimento, curvas, fixação e sentido de fluxo.'
   };
   const get=id=>items[id]||(/^f\d+$/.test(id)?fuse:null);
+  function connection(route){
+    const {type,circuit,from,to}=route;
+    const a=from.key??from.wrapper?.userData.part[0];
+    const b=to.key??to.wrapper?.userData.part[0];
+    const has=(key)=>a===key||b===key;
+    if(type==='rf')return has('tpms')?'Bluetooth · sem cabo':'ESP-NOW · sem cabo';
+    if(type==='air')return route.details==='Mangueira de 50 mm'?'Mangueira Ø 50 mm da central':'Duto · verificar diâmetro e encaixe';
+    if(type==='usb'){
+      if(has('tela'))return 'HDMI para imagem + USB para toque · confirmar o plugue da tela';
+      if(has('opi')&&has('hub'))return 'USB 3.0 · USB-A na Orange Pi, plugue do hub conforme modelo';
+      return 'USB · conferir tipo de plugue no periférico e no hub';
+    }
+    if(type==='vid')return has('cap')?'RCA de vídeo composto (CVBS)':'Conector do chicote de câmera do kit 360 · conferir pinagem';
+    if(type==='aud'){
+      if(has('falante'))return 'Par de alto-falante · bitola e terminais a dimensionar';
+      if(has('opi'))return 'P2 (3,5 mm) conforme o esquema · conferir saída da central';
+      return 'Cabo de áudio blindado · confirmar P2 / RCA nas duas pontas';
+    }
+    if(type==='sig'){
+      if(has('charger'))return 'Conector remoto de 2 vias do Orion · terminal '+(a==='charger'?from.terminal:to.terminal);
+      if(has('us')||has('radar')||has('lidar'))return 'Chicote do sensor · bitola, conector e pinagem conforme revisão';
+      if(has('ssm'))return 'Conector SSM1 do Subaru · confirmar pinos no veículo';
+      return 'Chicote de sinal · bitola e conector a confirmar';
+    }
+    if(has('fan80'))return 'Conector Noctua de 4 vias · +5 V e GND nas ligações de energia';
+    if(has('opi')&&has('conv'))return 'USB-C de alimentação · 5 V / 4 A · verificar queda sob carga';
+    if(has('cam'))return 'Alimentação pelo chicote do kit 360 · bitola e conector conforme versão';
+    if(has('tela'))return 'Alimentação da tela · confirmar etiqueta, plugue e corrente';
+    if(circuit==='charge'&&!has('alternator')){
+      return 'Referência Victron: 16 mm² ou 6 AWG em trecho <5 m, 4 AWG entre 5 e 10 m. Validar o trecho.';
+    }
+    if(has('charger'))return 'Borne de parafuso GND do Orion · dimensionar o retorno pela corrente e pelo percurso';
+    if(has('alternator'))return 'Chicote original Subaru · dados a confirmar no veículo';
+    if(has('bat'))return 'Cobre automotivo flexível · bitola e terminal conforme lote e dimensionamento';
+    return 'Bitola e terminais a dimensionar no veículo';
+  }
   function wire(route){
     if(route.type==='rf')return 'Sem cabo. Validar alcance e recepção na montagem.';
     if(route.type==='air')return references.air;
@@ -53,5 +89,5 @@ window.HarumiTech=(() => {
     if(keys.includes('charger')&&route.type==='ret')return 'GND comum do Orion → lado sistema do shunt via barramento de retornos. Dimensionar para a corrente do carregador.';
     return references[route.circuit];
   }
-  return {items,get,wire,orion,bikelete};
+  return {items,get,connection,wire,orion,bikelete};
 })();
