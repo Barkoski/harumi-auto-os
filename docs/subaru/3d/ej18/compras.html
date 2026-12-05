@@ -4,56 +4,96 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lista de compras do EJ18 · Kuro Sakura</title>
-<link rel="stylesheet" href="ej18.css?v=bancada-1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="caderno.css?v=1">
 </head>
 <body>
-<main class="report shopping">
-<nav aria-label="Projeto"><a href="index.html">← Bancada do EJ18</a><a href="relatorio.html">Relatório técnico</a><a href="manuais.html">Manuais e peças Subaru</a><a href="ficha-medicoes-ej18.csv" download>Baixar ficha de medições</a></nav>
-<header>
-<h1>Lista de compras do EJ18</h1>
-<p class="lead">Kuro Sakura · Dimensionamento para 300 cv e mapa de uso de até 280 cv no virabrequim. Preços anunciados no Brasil consultados em <time datetime="2026-12-05">5 de dezembro de 2026</time>. Confirme preço, estoque, frete e aplicação com cada fornecedor antes de pagar.</p>
+<a class="skip" href="#conteudo">Ir ao conteúdo</a>
+<div class="workspace shop">
+<aside class="rail">
+  <a class="project" href="index.html"><span class="project-mark" aria-hidden="true">EJ</span><span>Kuro Sakura<small>Subaru Impreza SW</small></span></a>
+  <nav class="project-nav" aria-label="Projeto">
+    <a href="relatorio.html">Relatório técnico</a>
+    <a href="compras.html" aria-current="page">Lista de compras</a>
+    <a href="index.html">Bancada 3D <span aria-hidden="true">↗</span></a>
+    <a href="manuais.html">Manuais Subaru <span aria-hidden="true">↗</span></a>
+    <a href="../showroom.html">Showroom <span aria-hidden="true">↗</span></a>
+  </nav>
+  <nav class="contents" aria-label="Seções desta página"><span class="nav-title">Nesta página</span><a href="#cotados">Peças cotadas</a><a href="#medir">Depois de medir</a><a href="#oficinas">Oficinas e serviços</a></nav>
+</aside>
+<main id="conteudo" tabindex="-1">
+<header class="hero shop-hero">
+  <div class="hero-copy">
+    <p class="eyebrow">EJ18 forjado</p>
+    <h1>Lista de compras</h1>
+    <p class="lede">Peças, preços e fornecedores para a preparação do Subaru.</p>
+    <p class="small">Anúncios no Brasil consultados em <time datetime="2026-12-05">5 de dezembro de 2026</time>. Confira frete, estoque e aplicação com o fornecedor.</p>
+  </div>
+  <aside class="shop-shortcut">
+    <h2>O que depende da retífica</h2>
+    <p>Pistões, bielas e outras peças só podem ser especificados depois da medição do conjunto.</p>
+    <a class="action inverse" href="#medir">Ver o que medir <span aria-hidden="true">↓</span></a>
+  </aside>
 </header>
-<nav class="contents" aria-label="Seções"><a href="#cotados">Peças cotadas</a><a href="#medir">Depois de medir</a><a href="#oficinas">Oficinas e serviços</a></nav>
-
 <section id="cotados">
-<h2>Peças com preço anunciado no Brasil</h2>
+<h2>Peças cotadas</h2>
 <p>Confira o sincronismo e as entradas da ECU, os encaixes da flauta e o espaço no cofre antes de comprar. A opção de turbo abaixo serve para cotar. Confirme o código, os flanges e o controle de pressão. Para uso em rua, valide a regularização antes da compra.</p>
-<div class="table" tabindex="0" role="region" aria-label="Peças cotadas e lojas">
-<table>
-<thead><tr><th scope="col">Peça</th><th scope="col">Qde.</th><th scope="col">Preço anunciado</th><th scope="col">Condição e link</th></tr></thead>
-<tbody>
-<tr><th scope="row">Master Power R4449-2</th><td>1</td><td>R$ 2.450,00</td><td>Carcaça quente 0,48 monofluxo na cotação. A loja anuncia R$ 2.327,50 à vista. Confirmar gravado, flanges e contrapressão para decidir entre 0,48 e 0,63. <a href="https://www.fullturbos.com.br/turbina-r4449-master-power-apl-42-48.html">FullTurbos</a> · <a href="https://www.fuscasbr.com.br/p-5464073-TURBINA-MASTERPOWER-R4449-2-CAIXA-QUENTE-48">Segunda cotação · R$ 2.548</a></td></tr>
-<tr><th scope="row">Wastegate externa SPA USA</th><td>1</td><td>R$ 1.106,56</td><td>Preço à vista da válvula de referência. Confirmar modelo, diâmetro e montagem no coletor conforme o controle necessário. <a href="https://www.spaturbo.com.br/wastegate-usa-regulagem-mecanica/p">SPA Turbo</a></td></tr>
-<tr><th scope="row">ECU FuelTech FT470</th><td>1</td><td>R$ 4.990,00</td><td>Módulo. Wideband integrada, sonda separada. Verificar firmware de detonação, sensor, sincronismo e número de entradas. <a href="https://www.fueltech.com.br/products/ft470">FuelTech</a> · <a href="https://www.fueltech.com.br/blogs/news/ft470-fueltech-vision-3-0-mapas-ve-controle-detonacao">Detonação no Vision 3.0</a></td></tr>
-<tr><th scope="row">Chicote universal FT470 4 cilindros</th><td>1</td><td>R$ 2.399,00</td><td>Confirmar conectores, EV1, bobinas e adaptação ao EJ18. <a href="https://www.fueltech.com.br/collections/all/products/chicote-pronto-ft470-4-cilindros">FuelTech</a></td></tr>
-<tr><th scope="row">Sonda Bosch LSU 4.2</th><td>1</td><td>R$ 599,00</td><td>Verificar versão da sonda, ligação do chicote e local da rosca no escape. <a href="https://www.fueltech.com.br/products/sonda-lambda-banda-larga-original-bosch-lsu-4-2">FuelTech</a></td></tr>
-<tr><th scope="row">Sensores de pressão PS-10B</th><td>2</td><td>R$ 539,00 cada</td><td> Óleo e combustível. Validar faixa, rosca e cablagem. <a href="https://www.fueltech.com.br/collections/all-products/products/sensor-de-pressao-ps-10b-fueltech-0-10-bar">FuelTech</a></td></tr>
-<tr><th scope="row">FT Injector 120 lb/h</th><td>4</td><td>R$ 999,00 cada</td><td> 1.260 mL/min a 3 bar, EV1, altura total 74 mm e anéis de 14,5 mm. Candidato com margem para etanol. Medir flauta e assentos e validar atuação em baixa. <a href="https://www.fueltech.com.br/products/ft-injector-120-lb-h">FuelTech</a></td></tr>
-<tr><th scope="row">Bomba TI Automotive F90000274</th><td>1</td><td>R$ 1.597,00</td><td>R$ 1.517,15 à vista no anúncio. A URL menciona 267 e a ficha menciona 274. Exigir confirmação do código gravado e da procedência. <a href="https://www.karparts.com.br/produto/bomba-de-combustivel-externa-walbro-450lph-f90000267.html">KarParts</a> · <a href="https://aftermarket.tiautomotive.com/wp-content/uploads/2024/06/F90000274-Flow-Curve.pdf">Curva TI</a></td></tr>
-<tr><th scope="row">Dosador RGTX 1:1</th><td>1</td><td>R$ 359,90</td><td>Confirmar combustível, vazão de retorno e conexões. <a href="https://www.turborace.com.br/dosador-de-combustivel-1-1-rgtx.html">TurboRace</a></td></tr>
-<tr><th scope="row">Intercooler Street 2½″</th><td>1</td><td>R$ 1.249,00</td><td>Referência de 710 × 190 × 63,5 mm. Medir suportes, bocais e espaço do radiador antes de pagar. <a href="https://www.turborace.com.br/intercooler.html">TurboRace</a></td></tr>
-<tr><th scope="row">Kit de sincronismo ContiTech CT792K2</th><td>1</td><td>R$ 1.999,00</td><td>Loja lista EJ18. Confirmar chassi, tensor, roletes e a correia de 211 dentes. Bomba d’água separada. <a href="https://regicarautopecas.com.br/produto/kit-correia-dentada-subaru-impreza-1-6-1-8-2-0-16v-aspirado-92-00-motores-ej16e-ej161-ej18-ej20/13741?cat=1341">Regicar</a></td></tr>
+<div class="table quoted" tabindex="0" role="region" aria-label="Peças cotadas e lojas">
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col">Peça</th><th scope="col">Qde.</th><th scope="col">Preço anunciado</th><th scope="col">Condição e link</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader">Master Power R4449-2</th><td class="quantity" role="cell"><span class="mobile-label">Qtd. </span>1</td><td class="price" role="cell">R$ 2.450,00</td><td class="conditions" role="cell">Carcaça quente 0,48 monofluxo na cotação. A loja anuncia R$ 2.327,50 à vista. Confirmar gravado, flanges e contrapressão para decidir entre 0,48 e 0,63. <a href="https://www.fullturbos.com.br/turbina-r4449-master-power-apl-42-48.html">FullTurbos</a> · <a href="https://www.fuscasbr.com.br/p-5464073-TURBINA-MASTERPOWER-R4449-2-CAIXA-QUENTE-48">Segunda cotação · R$ 2.548</a></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Wastegate externa SPA USA</th><td class="quantity" role="cell"><span class="mobile-label">Qtd. </span>1</td><td class="price" role="cell">R$ 1.106,56</td><td class="conditions" role="cell">Preço à vista da válvula de referência. Confirmar modelo, diâmetro e montagem no coletor conforme o controle necessário. <a href="https://www.spaturbo.com.br/wastegate-usa-regulagem-mecanica/p">SPA Turbo</a></td></tr>
+<tr role="row"><th scope="row" role="rowheader">ECU FuelTech FT470</th><td class="quantity" role="cell"><span class="mobile-label">Qtd. </span>1</td><td class="price" role="cell">R$ 4.990,00</td><td class="conditions" role="cell">Módulo. Wideband integrada, sonda separada. Verificar firmware de detonação, sensor, sincronismo e número de entradas. <a href="https://www.fueltech.com.br/products/ft470">FuelTech</a> · <a href="https://www.fueltech.com.br/blogs/news/ft470-fueltech-vision-3-0-mapas-ve-controle-detonacao">Detonação no Vision 3.0</a></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Chicote universal FT470 4 cilindros</th><td class="quantity" role="cell"><span class="mobile-label">Qtd. </span>1</td><td class="price" role="cell">R$ 2.399,00</td><td class="conditions" role="cell">Confirmar conectores, EV1, bobinas e adaptação ao EJ18. <a href="https://www.fueltech.com.br/collections/all/products/chicote-pronto-ft470-4-cilindros">FuelTech</a></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Sonda Bosch LSU 4.2</th><td class="quantity" role="cell"><span class="mobile-label">Qtd. </span>1</td><td class="price" role="cell">R$ 599,00</td><td class="conditions" role="cell">Verificar versão da sonda, ligação do chicote e local da rosca no escape. <a href="https://www.fueltech.com.br/products/sonda-lambda-banda-larga-original-bosch-lsu-4-2">FuelTech</a></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Sensores de pressão PS-10B</th><td class="quantity" role="cell"><span class="mobile-label">Qtd. </span>2</td><td class="price" role="cell">R$ 539,00 cada</td><td class="conditions" role="cell"> Óleo e combustível. Validar faixa, rosca e cablagem. <a href="https://www.fueltech.com.br/collections/all-products/products/sensor-de-pressao-ps-10b-fueltech-0-10-bar">FuelTech</a></td></tr>
+<tr role="row"><th scope="row" role="rowheader">FT Injector 120 lb/h</th><td class="quantity" role="cell"><span class="mobile-label">Qtd. </span>4</td><td class="price" role="cell">R$ 999,00 cada</td><td class="conditions" role="cell"> 1.260 mL/min a 3 bar, EV1, altura total 74 mm e anéis de 14,5 mm. Candidato com margem para etanol. Medir flauta e assentos e validar atuação em baixa. <a href="https://www.fueltech.com.br/products/ft-injector-120-lb-h">FuelTech</a></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Bomba TI Automotive F90000274</th><td class="quantity" role="cell"><span class="mobile-label">Qtd. </span>1</td><td class="price" role="cell">R$ 1.597,00</td><td class="conditions" role="cell">R$ 1.517,15 à vista no anúncio. A URL menciona 267 e a ficha menciona 274. Exigir confirmação do código gravado e da procedência. <a href="https://www.karparts.com.br/produto/bomba-de-combustivel-externa-walbro-450lph-f90000267.html">KarParts</a> · <a href="https://aftermarket.tiautomotive.com/wp-content/uploads/2024/06/F90000274-Flow-Curve.pdf">Curva TI</a></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Dosador RGTX 1:1</th><td class="quantity" role="cell"><span class="mobile-label">Qtd. </span>1</td><td class="price" role="cell">R$ 359,90</td><td class="conditions" role="cell">Confirmar combustível, vazão de retorno e conexões. <a href="https://www.turborace.com.br/dosador-de-combustivel-1-1-rgtx.html">TurboRace</a></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Intercooler Street 2½″</th><td class="quantity" role="cell"><span class="mobile-label">Qtd. </span>1</td><td class="price" role="cell">R$ 1.249,00</td><td class="conditions" role="cell">Referência de 710 × 190 × 63,5 mm. Medir suportes, bocais e espaço do radiador antes de pagar. <a href="https://www.turborace.com.br/intercooler.html">TurboRace</a></td></tr>
+<tr role="row"><th scope="row" role="rowheader">Kit de sincronismo ContiTech CT792K2</th><td class="quantity" role="cell"><span class="mobile-label">Qtd. </span>1</td><td class="price" role="cell">R$ 1.999,00</td><td class="conditions" role="cell">Loja lista EJ18. Confirmar chassi, tensor, roletes e a correia de 211 dentes. Bomba d’água separada. <a href="https://regicarautopecas.com.br/produto/kit-correia-dentada-subaru-impreza-1-6-1-8-2-0-16v-aspirado-92-00-motores-ej16e-ej161-ej18-ej20/13741?cat=1341">Regicar</a></td></tr>
 </tbody>
 </table></div>
 <p>Na versão para gasolina, o FT Injector 80 lb/h, de 840 mL/min a 3 bar, aparece por <strong>R$ 969 por bico</strong>. Para etanol, a vazão nominal fica perto do limite superior do cálculo de pré-dimensionamento. Confirme combustível, pressão diferencial e dados de pulso antes de escolher. <a href="https://www.fueltech.com.br/products/ft-injector-80-lb-h">FuelTech 80 lb/h</a></p>
 </section>
 
-<section id="medir">
-<h2>O que só encomendar depois de medir</h2>
-<div class="table" tabindex="0" role="region" aria-label="Itens condicionados à metrologia">
-<table>
-<thead><tr><th scope="col">Peça</th><th scope="col">Valor de referência</th><th scope="col">Medida ou decisão que libera o pedido</th></tr></thead>
-<tbody>
-<tr><th scope="row">4 pistões forjados e pinos</th><td>R$ 3.960,00 no caderno, cotação histórica</td><td>Diâmetro final por cilindro, saia, pino, deck, volume da câmara e da coroa, espessura comprimida da junta e cavas. Fechar anéis e travas por escrito. <a href="https://romaqindustria.com.br/index.php/produtos/pistoes-forjados">Romaq</a> · <a href="https://afpracing.com.br/pages/formulario-special-order">AFP sob medida</a></td></tr>
-<tr><th scope="row">4 bielas forjadas e parafusos</th><td>R$ 6.640,00 no caderno, cotação histórica</td><td>Entre-centros, pino, largura das duas pontas, moente, alojamento, chanfros, folga lateral e interferências no bloco/virabrequim. <a href="https://romaqindustria.com.br/index.php/produtos/bielas-forjadas/bielas-forjadas-para-carros">Romaq</a></td></tr>
-<tr><th scope="row">Anéis, bronzinas e axial</th><td>Sob cotação</td><td>Anéis casados aos canais e ao brunimento. Bronzinas pelos alojamentos apertados, colos medidos e posição axial. A ACL indica 4B8296H/5M8297H no catálogo. Confirmar faixa e aplicação. <a href="https://www.acl.co.nz/wp-content/uploads/56646_acl_race-series_brochure_AustralianMar17.pdf#page=10">Catálogo ACL</a></td></tr>
-<tr><th scope="row">Camisas, se necessárias</th><td>R$ 2.060,00 no caderno, cotação histórica</td><td>Laudo de desgaste, ovalização, trincas e parede remanescente. Se precisar, fechar material, diâmetros, comprimento, flange e mão de obra de instalação.</td></tr>
-<tr><th scope="row">Juntas de cabeçote e fixação</th><td>Sob cotação</td><td>Abertura, passagens, espessura comprimida, acabamento dos decks, rosca e engate dos fixadores. Jogo aspirado de grafite aparece por R$ 1.215 como referência de reposição. <a href="https://motorsharp.com/products/jogo-junta-completo-subaru-impreza-legacy-1-8-16v-ej18-93-99">MotorSharp</a> · <a href="https://www.cometic.com/tech-support">Cometic</a></td></tr>
-<tr><th scope="row">Bombas de água e óleo, termostática, retentores</th><td>Sob cotação por revisão</td><td>Validar carcaças e passagens. Bomba d’água Starke 4160 aparece por R$ 196,51 (R$ 176,86 no Pix), como candidata. Reaproveitar bomba de óleo somente se aprovada. <a href="https://www.aletaonline.com.br/produto/bomba-dagua-subaru-legacy-impreza-forester-ej16e-ej18e-ej20.html">Aleta</a></td></tr>
-<tr><th scope="row">Embreagem do 5MT AWD</th><td>Sob cotação por torque</td><td>Código da caixa, volante/degrau, diâmetro, estrias, rolamento, acionamento e torque. Kit de reposição 225 mm/24 estrias anunciado a R$ 1.578,99, sem capacidade de torque publicada. <a href="https://nextgear.com.br/products/kit-embreagem-subaru-impreza-legacy-1-8-2-0-2-2-89-02">NextGear</a></td></tr>
-</tbody>
-</table></div>
-<p>Os preços de forja acima vêm da página 5 do caderno Kuro Sakura, de <strong>24/11/2026</strong>. A disponibilidade e a validade comercial dessa cotação seguem pendentes. Use a ficha para registrar a medição em dois eixos e várias alturas, no ponto definido pela retífica para cada cilindro. <a href="ficha-medicoes-ej18.csv" download>Baixar ficha de medições</a></p>
+<section id="medir" class="measure-section">
+  <header class="measure-head">
+    <div><h2>Depois de medir</h2><p>Registre as cotas do motor antes de fechar estes pedidos com os fornecedores.</p></div>
+    <a class="action primary" href="ficha-medicoes-ej18.csv" download>Baixar ficha de medições <span aria-hidden="true">↓</span></a>
+  </header>
+  <ul class="measure-list">
+    <li class="measure-line">
+      <div><h3>4 pistões forjados e pinos</h3><p class="measure-price">R$ 3.960,00 <span class="historical">Cotação histórica</span></p></div>
+      <p>Diâmetro final por cilindro, saia, pino, deck, volume da câmara e da coroa, espessura comprimida da junta e cavas. Fechar anéis e travas por escrito. <a href="https://romaqindustria.com.br/index.php/produtos/pistoes-forjados">Romaq</a> · <a href="https://afpracing.com.br/pages/formulario-special-order">AFP sob medida</a></p>
+    </li>
+    <li class="measure-line">
+      <div><h3>4 bielas forjadas e parafusos</h3><p class="measure-price">R$ 6.640,00 <span class="historical">Cotação histórica</span></p></div>
+      <p>Entre-centros, pino, largura das duas pontas, moente, alojamento, chanfros, folga lateral e interferências no bloco/virabrequim. <a href="https://romaqindustria.com.br/index.php/produtos/bielas-forjadas/bielas-forjadas-para-carros">Romaq</a></p>
+    </li>
+    <li class="measure-line">
+      <div><h3>Anéis, bronzinas e axial</h3><p class="measure-price">Sob cotação</p></div>
+      <p>Anéis casados aos canais e ao brunimento. Bronzinas pelos alojamentos apertados, colos medidos e posição axial. A ACL indica 4B8296H/5M8297H no catálogo. Confirmar faixa e aplicação. <a href="https://www.acl.co.nz/wp-content/uploads/56646_acl_race-series_brochure_AustralianMar17.pdf#page=10">Catálogo ACL</a></p>
+    </li>
+    <li class="measure-line">
+      <div><h3>Camisas, se necessárias</h3><p class="measure-price">R$ 2.060,00 <span class="historical">Cotação histórica</span></p></div>
+      <p>Laudo de desgaste, ovalização, trincas e parede remanescente. Se precisar, fechar material, diâmetros, comprimento, flange e mão de obra de instalação.</p>
+    </li>
+    <li class="measure-line">
+      <div><h3>Juntas de cabeçote e fixação</h3><p class="measure-price">Sob cotação</p></div>
+      <p>Abertura, passagens, espessura comprimida, acabamento dos decks, rosca e engate dos fixadores. Jogo aspirado de grafite aparece por R$ 1.215 como referência de reposição. <a href="https://motorsharp.com/products/jogo-junta-completo-subaru-impreza-legacy-1-8-16v-ej18-93-99">MotorSharp</a> · <a href="https://www.cometic.com/tech-support">Cometic</a></p>
+    </li>
+    <li class="measure-line">
+      <div><h3>Bombas de água e óleo, termostática, retentores</h3><p class="measure-price">Sob cotação por revisão</p></div>
+      <p>Validar carcaças e passagens. Bomba d’água Starke 4160 aparece por R$ 196,51 (R$ 176,86 no Pix), como candidata. Reaproveitar bomba de óleo somente se aprovada. <a href="https://www.aletaonline.com.br/produto/bomba-dagua-subaru-legacy-impreza-forester-ej16e-ej18e-ej20.html">Aleta</a></p>
+    </li>
+    <li class="measure-line">
+      <div><h3>Embreagem do 5MT AWD</h3><p class="measure-price">Sob cotação por torque</p></div>
+      <p>Código da caixa, volante/degrau, diâmetro, estrias, rolamento, acionamento e torque. Kit de reposição 225 mm/24 estrias anunciado a R$ 1.578,99, sem capacidade de torque publicada. <a href="https://nextgear.com.br/products/kit-embreagem-subaru-impreza-legacy-1-8-2-0-2-2-89-02">NextGear</a></p>
+    </li>
+  </ul>
+  <p class="measure-note">As cotações históricas vieram da página 5 do caderno Kuro Sakura, de 24/11/2026. Confirme a validade com o fornecedor. Para os cilindros, registre dois eixos e várias alturas nos pontos definidos pela retífica.</p>
 </section>
 
 <section id="oficinas">
@@ -67,5 +107,6 @@
 </section>
 <footer><a href="index.html">Voltar à bancada do EJ18</a></footer>
 </main>
+</div>
 </body>
 </html>

@@ -1,0 +1,175 @@
+:root {
+  color-scheme: light;
+  --frame: #d6d6d3;
+  --paper: #f9f9f7;
+  --panel: #fff;
+  --ink: #222322;
+  --muted: #535653;
+  --line: #d8dad6;
+  --graphite: #252725;
+  font: 16px/1.55 Geist, system-ui, sans-serif;
+  color: var(--ink);
+  background: #e5e5e2;
+}
+
+*, *::before, *::after { box-sizing: border-box }
+body { margin: 0 }
+a { color: inherit; text-underline-offset: .18em }
+a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 2px solid #585f58; outline-offset: 3px }
+.skip { position: absolute; z-index: 10; top: 12px; left: 12px; padding: 12px; background: var(--panel); transform: translateY(-160%) }
+.skip:focus { transform: none }
+
+.workspace {
+  display: grid;
+  grid-template-columns: 208px minmax(0,1fr);
+  align-items: start;
+  gap: 12px;
+  max-width: 1460px;
+  margin: 28px auto;
+  width: calc(100% - 48px);
+  padding: 12px;
+  border-radius: 24px;
+  background: var(--frame);
+}
+.rail { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow: auto; background: var(--panel); border-radius: 14px; padding: 20px 12px 16px }
+.project { display: flex; align-items: center; font-weight: 700; gap: 10px; padding: 2px 4px 20px; text-decoration: none; line-height: 1.2 }
+.project small { display: block; font-weight: 400; font-size: .77rem; color: var(--muted); margin-top: 4px }
+.project-mark { display: grid; place-items: center; width: 36px; height: 36px; background: var(--graphite); color: #fff; border-radius: 8px; font-size: .82rem }
+.rail nav { display: grid; gap: 2px; margin: 0 }
+.rail nav a { display: flex; align-items: center; justify-content: space-between; gap: 4px; border-radius: 7px; padding: 7px 9px; line-height: 1.3; color: var(--muted); font-size: .86rem; text-decoration: none }
+.rail nav a:hover { background: #ebede9; color: var(--ink) }
+.rail nav a[aria-current] { background: var(--graphite); color: #fff; font-weight: 600 }
+.rail .contents { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line) }
+.nav-title { padding: 0 9px 4px; font-size: .73rem; font-weight: 650; color: var(--muted) }
+
+main {
+  min-width: 0;
+  border-radius: 14px;
+  background: var(--paper);
+  padding: clamp(20px,3.3vw,52px);
+}
+h1,h2,h3,p,figure,dl { margin: 0 }
+h1,h2,h3 { line-height: 1.12; text-wrap: balance }
+h1 { margin: 8px 0 12px; font-size: clamp(2.7rem,5.1vw,5.35rem); letter-spacing: -.055em; font-weight: 650 }
+h2 { font-size: clamp(1.45rem,2.9vw,2.15rem); font-weight: 630; letter-spacing: -.04em }
+h3 { font-size: 1.08rem; font-weight: 650 }
+p { max-width: 76ch; text-wrap: pretty }
+p + p { margin-top: 12px }
+.eyebrow,.small { color: var(--muted); font-size: .85rem }
+.eyebrow { font-weight: 600 }
+.lede { font-size: clamp(1.05rem,1.55vw,1.28rem); line-height: 1.36; max-width: 32ch; color: var(--muted) }
+.hero { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.08fr); align-items: stretch; gap: 28px; padding-bottom: 28px }
+.hero-copy { align-self: center }
+.targets { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 24px 0 20px; border-top: 1px solid var(--line); padding-top: 12px }
+.targets dt { font-size: .78rem; color: var(--muted) }
+.targets dd { margin: 0; letter-spacing: -.055em; font-size: clamp(1.8rem,3.4vw,3.05rem); font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.05 }
+.targets dd span { font-size: .46em; letter-spacing: 0; color: var(--muted) }
+.engine-figure { position: relative; border-radius: 14px; overflow: hidden; min-height: 274px; background: var(--graphite); color: #fff }
+.engine-figure img { width: 100%; height: 100%; display: block; object-fit: cover }
+.engine-figure figcaption { position: absolute; inset: auto 0 0; padding: 10px 14px; background: #242624; font-size: .81rem }
+.engine-figure a,.text-action { font-weight: 600 }
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 7px;
+  min-height: 42px;
+  padding: 8px 12px;
+  font-weight: 600;
+  font-size: .89rem;
+  text-decoration: none;
+}
+.action:hover { text-decoration: underline }
+.action.primary { background: var(--graphite); color: #fff }
+.action.inverse { background: #fff; color: var(--ink) }
+.project-context { display: grid; grid-template-columns: 1.18fr 1fr; gap: 24px; margin: 0 0 42px; padding: 20px 0 0; border-top: 1px solid var(--line) }
+.project-context h2,.shop-shortcut h2 { font-size: 1.16rem; margin-bottom: 8px; letter-spacing: -.03em }
+.project-context p,.shop-shortcut p { font-size: .93rem }
+.project-context aside { padding: 16px; background: #eaebe8; border-radius: 10px; align-self: start }
+.text-action { display: inline-block; margin-top: 12px; font-size: .9rem }
+
+main section { margin: 0 0 40px; scroll-margin-top: 20px }
+main section > h2, main section > h3 { margin-bottom: 10px }
+main section > h3:not(:first-child) { margin-top: 20px }
+section > .table { margin: 16px 0 }
+section > ol, section > ul:not(.measure-list) { padding-left: 20px; max-width: 76ch }
+section li + li { margin-top: 8px }
+.table { overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel) }
+table { width: 100%; border-collapse: collapse; font-size: .9rem }
+th,td { padding: 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top }
+thead th { background: #e9ebe8; font-weight: 600; color: #3f423f; padding-block: 9px }
+tbody th { font-weight: 650 }
+tbody tr:last-child > * { border-bottom: 0 }
+.quote-summary { display: flex; gap: 12px 24px; flex-wrap: wrap; font-size: .92rem }
+footer { border-top: 1px solid var(--line); padding-top: 16px; color: var(--muted); font-size: .89rem }
+
+.shop-hero { grid-template-columns: minmax(0,1.58fr) minmax(230px,1fr); align-items: end; margin-bottom: 12px }
+.shop-hero .small { max-width: 44ch }
+.shop-shortcut { align-self: stretch; padding: 20px; background: var(--graphite); color: #fff; border-radius: 10px; display: flex; flex-direction: column; align-items: start; justify-content: center }
+.shop-shortcut p { color: #dce0da; max-width: 37ch; margin-bottom: 16px }
+.quoted tbody th { width: 23% }
+.quoted .quantity { font-variant-numeric: tabular-nums }
+.quoted .price { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 650 }
+.mobile-label { display: none }
+.measure-section { padding: 20px; background: #eaece8; border-radius: 14px }
+.measure-head { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 16px }
+.measure-head p { margin-top: 7px; color: var(--muted); font-size: .93rem }
+.measure-head .action { flex: 0 0 auto }
+.measure-list { list-style: none; background: var(--panel); border-radius: 9px; margin: 0; padding: 0 }
+.measure-list .measure-line { display: grid; grid-template-columns: minmax(150px,.85fr) minmax(0,1.7fr); gap: 12px 20px; padding: 15px; margin: 0; border-bottom: 1px solid var(--line) }
+.measure-list .measure-line:last-child { border-bottom: 0 }
+.measure-line p { font-size: .92rem }
+.measure-price { margin-top: 5px; color: var(--muted); font-variant-numeric: tabular-nums }
+.historical { display: block; font-size: .77rem }
+.measure-note { margin-top: 14px; font-size: .85rem; color: var(--muted) }
+
+@media (max-width: 1030px) {
+  .workspace { grid-template-columns: 172px minmax(0,1fr); width: calc(100% - 32px); margin: 16px auto }
+  .hero { gap: 16px }
+  .shop-hero { grid-template-columns: minmax(0,1fr) minmax(210px,.9fr) }
+}
+@media (max-width: 800px) {
+  .workspace { display: block; margin: 0; width: 100%; padding: 8px; border-radius: 0 }
+  .rail { position: static; max-height: none; padding: 12px; margin-bottom: 8px; overflow: visible }
+  .project { padding: 0 0 10px }
+  .rail nav { display: flex; flex-wrap: wrap; gap: 4px }
+  .rail nav a { padding: 6px 8px; min-height: 34px }
+  .rail .contents { flex-wrap: nowrap; overflow: auto; margin-top: 8px; padding-top: 4px; scrollbar-width: thin }
+  .contents a { white-space: nowrap; flex: 0 0 auto }
+  .nav-title { display: none }
+  main { padding: 20px }
+}
+@media (max-width: 560px) {
+  .hero,.project-context { grid-template-columns: 1fr }
+  .hero { padding-bottom: 20px }
+  .engine-figure { min-height: 0; aspect-ratio: 1.65 }
+  .engine-figure img { object-fit: cover }
+  .project-context { gap: 16px; margin-bottom: 28px }
+  main section { margin-bottom: 30px; scroll-margin-top: 12px }
+  .report .table table { min-width: 460px }
+  .quoted thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .quoted table,.quoted tbody { display: block }
+  .quoted tr { display: grid; grid-template-columns: minmax(0,1fr) auto; border-bottom: 1px solid var(--line); padding: 12px; gap: 4px 12px }
+  .quoted tr:last-child { border-bottom: 0 }
+  .quoted th,.quoted td { padding: 0; border: 0 }
+  .quoted tbody th { width: auto; grid-column: 1/-1 }
+  .quoted .quantity { color: var(--muted); font-size: .81rem }
+  .quoted .price { text-align: right }
+  .quoted .conditions { grid-column: 1/-1; margin-top: 4px }
+  .mobile-label { display: inline }
+  .measure-section { padding: 12px }
+  .measure-head { align-items: start; flex-direction: column; gap: 10px }
+  .measure-list .measure-line { grid-template-columns: minmax(0,1fr); gap: 8px; padding: 12px }
+  .historical { display: inline; margin-left: 4px }
+}
+@media print {
+  :root,.workspace,main,.table { background: white }
+  .workspace { display: block; margin: 0; width: 100%; padding: 0 }
+  main { padding: 0 }
+  .rail,.skip,.action,.engine-figure { display: none }
+  .hero { display: block }
+  h2,h3 { break-after: avoid }
+  tr,.measure-line { break-inside: avoid }
+}

@@ -4,19 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EJ18 forjado · Relatório para o preparador</title>
-<link rel="stylesheet" href="ej18.css?v=forja-2">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="caderno.css?v=1">
 </head>
 <body>
-<main class="report">
-<nav aria-label="Navegação do projeto"><a href="index.html">← Ver motor em 3D</a><a href="../showroom.html">Showroom do Subaru</a><a href="compras.html">Lista de compras</a><a href="ficha-medicoes-ej18.csv" download>Ficha de medições</a></nav>
-<header>
-<h1>EJ18 forjado para 280 cv</h1>
-<p class="lead">Projeto de conversão turbo para o boxer 1.8 do Impreza SW 1993. <strong>Mapa de uso de até 280 cv (206 kW) no virabrequim</strong> e <strong>dimensionamento de componentes para 300 cv (221 kW)</strong>. Os 300 cv são uma margem de projeto. A entrega ao motorista tem um único teto. O conjunto exige pistões e bielas forjados, alimentação e controle próprios, e verificação do bloco, do virabrequim e do câmbio antes de fechar a compra.</p>
-<p><strong>Estado do carro:</strong> motor aspirado no histórico do projeto e 5MT AWD de Impreza 1.8 1994 já instalado. Turbo, combustível final, peças internas e capacidade de torque da transmissão não estão validados. A meta de 300 cv do relatório equivale a aproximadamente 296 hp no virabrequim, não a 300 hp medidos.</p>
-<p class="callout">Comece pela identificação e metrologia. O carro está documentado como EJ18 com câmbio manual AWD de cinco marchas instalado depois da fabricação. Confirme a gravação do bloco, as fundições dos cabeçotes, a plaqueta do câmbio e a relação do diferencial traseiro. O modelo 3D mostra interfaces de montagem. As cotas de fabricação saem das peças medidas e das fichas dos fornecedores. <a href="https://www.jdmfsm.info/Auto/Japan/Subaru/Impreza/GC%20GF%20Impreza%20%281993-2001%29/1994%20Impreza%20GC%20Service%20Manual%20Supplement%20RHD.pdf#page=22">Subaru, identificação do motor e câmbio</a></p>
+<a class="skip" href="#conteudo">Ir ao conteúdo</a>
+<div class="workspace report">
+<aside class="rail">
+  <a class="project" href="index.html"><span class="project-mark" aria-hidden="true">EJ</span><span>Kuro Sakura<small>Subaru Impreza SW</small></span></a>
+  <nav class="project-nav" aria-label="Projeto">
+    <a href="relatorio.html" aria-current="page">Relatório técnico</a>
+    <a href="compras.html">Lista de compras</a>
+    <a href="index.html">Bancada 3D <span aria-hidden="true">↗</span></a>
+    <a href="manuais.html">Manuais Subaru <span aria-hidden="true">↗</span></a>
+    <a href="../showroom.html">Showroom <span aria-hidden="true">↗</span></a>
+  </nav>
+  <nav class="contents" aria-label="Seções desta página"><span class="nav-title">Nesta página</span><a href="#internos">Peças e reaproveitamento</a><a href="#ficha-compra">Ficha de cotação</a><a href="#camisas">Camisas</a><a href="#retifica">Retífica e montagem</a><a href="#turbo">Turbo e pressão</a><a href="#combustivel">Combustível</a><a href="#oleo">Óleo e água</a><a href="#acerto">ECU e aceite</a><a href="#regularizacao">Regularização e alternativa</a></nav>
+</aside>
+<main id="conteudo" tabindex="-1">
+<header class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">Relatório para o preparador</p>
+    <h1>EJ18 forjado</h1>
+    <p class="lede">Conversão turbo do boxer 1.8 do Impreza SW 1993.</p>
+    <dl class="targets">
+      <div><dt>Limite no mapa de uso</dt><dd>280 <span>cv</span></dd></div>
+      <div><dt>Dimensionamento</dt><dd>300 <span>cv</span></dd></div>
+    </dl>
+    <a class="action primary" href="ficha-medicoes-ej18.csv" download>Baixar ficha de medições <span aria-hidden="true">↓</span></a>
+  </div>
+  <figure class="engine-figure">
+    <img src="ej18-vista-explodida.jpg" width="960" height="512" alt="Modelo do EJ18 em vista explodida, com o bloco e as peças internas afastadas">
+    <figcaption><a href="index.html?vista=explodido">Abrir vista explodida no 3D <span aria-hidden="true">↗</span></a></figcaption>
+  </figure>
 </header>
-<nav class="contents" aria-label="Seções do relatório"><a href="#internos">Peças e reaproveitamento</a><a href="#ficha-compra">Ficha de cotação</a><a href="#camisas">Camisas</a><a href="#retifica">Retífica e montagem</a><a href="#turbo">Turbo e pressão</a><a href="#combustivel">Combustível</a><a href="#oleo">Óleo e água</a><a href="#acerto">ECU e aceite</a><a href="#regularizacao">Regularização e alternativa</a></nav>
-
+<div class="project-context">
+  <div><h2>Estado do carro</h2><p>O projeto registra motor aspirado e câmbio 5MT AWD de Impreza 1.8 1994 já instalado. A escolha do turbo, do combustível e das peças internas, assim como a capacidade de torque da transmissão, precisa de validação.</p>
+  <p>O limite de uso é de 280 cv (206 kW) no virabrequim. Os 300 cv (221 kW, cerca de 296 hp) orientam a escolha dos componentes. O projeto prevê pistões e bielas forjados, alimentação e controle próprios e a avaliação do bloco, do virabrequim e do câmbio.</p></div>
+  <aside><h2>Antes de encomendar</h2><p class="callout">Confirme a gravação do bloco, as fundições dos cabeçotes, a plaqueta do câmbio e a relação do diferencial traseiro. O modelo 3D mostra interfaces de montagem. As cotas de fabricação saem das peças medidas e das fichas dos fornecedores. <a href="https://www.jdmfsm.info/Auto/Japan/Subaru/Impreza/GC%20GF%20Impreza%20%281993-2001%29/1994%20Impreza%20GC%20Service%20Manual%20Supplement%20RHD.pdf#page=22">Subaru, identificação do motor e câmbio</a></p>
+  <a class="text-action" href="compras.html#medir">Ver as peças que dependem de medição <span aria-hidden="true">↗</span></a></aside>
+</div>
 <section id="internos">
 <h2>Quais peças trocar e quais medir</h2>
 <p>A referência de fábrica é um quatro-cilindros horizontalmente oposto, <strong>1.820 cm³, 87,9 × 75 mm, SOHC de 16 válvulas e taxa original de 9,5:1</strong>. O folheto norte-americano de 1994 declara 110 hp SAE a 5.600 rpm para essa versão. Potência e especificações de mercado devem ser conferidas na versão instalada. <a href="https://www.auto-brochures.com/makes/Subaru/Impreza/Subaru_US%20Impreza_1994.pdf#page=15">Folheto Subaru, p. 15</a> · <a href="https://project-car.net/wp-content/uploads/2020/03/1993-impreza-service-manuals.pdf">Manual de reparação Subaru 1993</a></p>
@@ -46,7 +73,7 @@
 </section>
 
 <section id="ficha-compra">
-<h2>Ficha de cotação: o que pedir antes de fechar</h2>
+<h2>Ficha de cotação para o fabricante</h2>
 <p><strong>Escopo da forja:</strong> quatro pistões e quatro bielas sob medida na configuração proposta. Pinos, travas e anéis precisam casar com as peças; bronzinas, vedações e sincronismo são itens de montagem, não itens a forjar. Bloco, virabrequim e cabeçotes originais são candidatos a reaproveitamento, não peças liberadas.</p>
 <div class="table" tabindex="0" role="region" aria-label="Cotação histórica das peças forjadas">
 <table>
@@ -76,7 +103,7 @@
 </section>
 
 <section id="camisas">
-<h2>Camisas: trocar só com indicação técnica</h2>
+<h2>Quando trocar as camisas</h2>
 <p>A camisa é a superfície tubular em que o pistão e os anéis trabalham. No showroom, as quatro aparecem separadas para explicar sua posição no bloco. Isso não significa que as originais saiam como peças de encaixe. Se cilindros, espessura de parede e integridade do bloco forem aprovados para o plano, o reaproveitamento continua como hipótese. Desgaste, ovalização, conicidade, trinca ou espessura insuficiente pedem avaliação da correção, encamisamento ou substituição do bloco, conforme laudo. Não é a potência desejada, isoladamente, que decide.</p>
 <p>Se for encamisar, a retífica e o fornecedor precisam concordar sobre geometria, material, processo, apoio da camisa, interferência e usinagem final. Testes de vedação e acabamento fazem parte da aceitação. O 87,9 mm nominal é referência original, não uma ordem de usinagem. <a href="https://project-car.net/wp-content/uploads/2020/03/1993-impreza-service-manuals.pdf#page=78">Manual Subaru 1993: medição de cilindros e pistões</a>.</p>
 </section>
@@ -139,5 +166,6 @@
 </section>
 <footer><a href="index.html">Voltar para a vista explodida e fichas 3D</a></footer>
 </main>
+</div>
 </body>
 </html>
