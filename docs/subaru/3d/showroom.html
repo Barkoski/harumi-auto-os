@@ -171,6 +171,11 @@ body:not([data-mode=car]) .paint { display:none; }
 .bench-mode { display:flex; gap:5px; grid-column:1/-1; }
 .bench-mode .btn { flex:1; justify-content:center; min-height:32px; padding:4px 7px; }
 .bench-mode .btn[aria-pressed="true"] { color:#23342e; background:#dce6dd; }
+@media (min-width:1001px) and (min-height:630px) {
+  body[data-mode=ban][data-bench-content=assembly] .viewer-details {
+    position:fixed; left:clamp(14px,2.6vw,44px); bottom:24px; width:min(360px,29vw);
+  }
+}
 .bench-wire-fields { display:grid; grid-column:1/-1; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:8px; }
 .bench-cable-list { margin:.55rem 0 0; }
 .bench-cable-list ul { padding:0; list-style:none; display:grid; gap:5px; margin:.4rem 0; }
@@ -1739,6 +1744,7 @@ function mountInspection(model,cable=false){
 }
 whichPart.onchange=()=>inspectPart(partById.get(whichPart.value));
 function setBenchContent(content){
+  document.body.dataset.benchContent=content;
   benchShowParts.setAttribute('aria-pressed',content==='parts');
   benchShowCables.setAttribute('aria-pressed',content==='cables');
   benchShowAssembly.setAttribute('aria-pressed',content==='assembly');
@@ -1976,6 +1982,10 @@ function buildBenchAssembly(selected){
   if(innerWidth<760){
     benchView={t:[center.x,-distance*.035,center.z+distance*.07],
       p:[center.x,distance*1.26,center.z+distance*.75]};
+  }
+  if(innerWidth>=1001&&innerHeight>=630){
+    const shift=distance*.082;
+    benchView={t:[center.x-shift,18,center.z],p:[center.x-shift,distance*1.07,center.z+distance*.86]};
   }
   flyTo(fit(benchView.p,benchView.t),benchView.t);
 }
