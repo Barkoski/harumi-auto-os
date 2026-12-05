@@ -4,49 +4,73 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Motor EJ18 · Subaru Harumi</title>
-<link rel="stylesheet" href="ej18.css?v=bancada-1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="showroom-motor.css">
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script defer src="pecas.js?v=turbo-2"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script defer src="pecas.js?v=oem-1"></script>
+<script defer src="dados-oem.js"></script>
 <script defer src="ciclo.js"></script>
-<script defer src="motor.js?v=bancada-1"></script>
+<script defer src="motor.js?v=oem-1"></script>
 </head>
 <body>
-<main>
-  <nav aria-label="Navegação do Subaru"><a href="../showroom.html">← Showroom Subaru</a><a href="relatorio.html">Relatório para o preparador ↗</a><a href="compras.html">Lista de compras no Brasil</a></nav>
-  <header class="hero">
-    <div><p class="series">SUBARU IMPREZA / MOTOR</p><h1>EJ18 Boxer</h1><p>Impreza SW 1993 com EJ18 1.8 SOHC aspirado e câmbio 5MT AWD de um Impreza 1.8 1994. Compare a montagem com o projeto turbo e acompanhe o ciclo na bancada.</p></div>
-    <dl class="goals"><div><dt>Mapa de uso</dt><dd>até 280 <small>cv</small></dd></div><div><dt>Margem de projeto</dt><dd>300 <small>cv</small></dd></div></dl>
+<main class="motor-showroom">
+  <header class="head">
+    <a class="back" href="../showroom.html">← Showroom Subaru</a>
+    <h1>Subaru EJ18 Boxer</h1>
+    <p class="sub">Impreza SW 1993 · 1.8 SOHC · 16 válvulas</p>
+    <nav class="actions" aria-label="Documentação do motor">
+      <a class="btn pri" href="manuais.html">Manuais e desenhos</a>
+      <a class="btn" href="relatorio.html">Preparação 280 cv</a>
+      <a class="btn" href="compras.html">Lista de compras</a>
+    </nav>
   </header>
-  <section class="build-plan" aria-labelledby="build-title">
-    <div class="build-intro">
-      <h2 id="build-title">O que realmente precisa forjar?</h2>
-      <p>Pistões e bielas são a base desta proposta. Camisas dependem do laudo do bloco. Escolha um item para ver a peça no 3D e o que precisa ser medido antes de comprar.</p>
-    </div>
-    <div class="build-actions" aria-label="Atalhos de peças">
-      <button type="button" data-build-part="pistoes" aria-controls="ficha" aria-pressed="false"><span>Forjar</span>Pistões</button>
-      <button type="button" data-build-part="bielas" aria-controls="ficha" aria-pressed="false"><span>Forjar</span>Bielas</button>
-      <button type="button" data-build-part="camisas" aria-controls="ficha" aria-pressed="false"><span>Só com laudo</span>Camisas</button>
-      <button type="button" data-build-part="bronzinas" aria-controls="ficha" aria-pressed="false"><span>Renovar</span>Bronzinas</button>
-      <button type="button" data-build-part="virabrequim" aria-controls="ficha" aria-pressed="false"><span>Inspecionar</span>Virabrequim</button>
-      <a href="relatorio.html#ficha-compra">Ficha de cotação e medições ↗</a>
-    </div>
-    <noscript><p>Ative o JavaScript para manipular a vista 3D. A <a href="relatorio.html#ficha-compra">ficha de cotação</a> funciona sem ele.</p></noscript>
+
+  <section class="stage" aria-label="Visualização 3D do motor">
+    <canvas id="motor" aria-label="Motor boxer em três dimensões"></canvas>
+    <p id="estado" role="status">Carregando visualizador</p>
   </section>
-  <div class="workspace">
-    <section class="stage" aria-label="Visualização 3D do motor">
-      <div class="stagebar">
-        <div class="tabs" aria-label="Sistema"><button type="button" data-system="interno" aria-pressed="true">Motor</button><button type="button" data-system="turbo" aria-pressed="false">Turbo e ar</button><button type="button" data-system="sistemas" aria-pressed="false">Alimentação e controle</button><button type="button" data-system="todos" aria-pressed="false">Tudo</button></div>
-        <button id="reset" type="button" aria-label="Restaurar posição da câmera">Reenquadrar</button>
+
+  <aside class="card tools" aria-label="Câmera">
+    <button class="ib" id="reset" type="button" aria-label="Reenquadrar"><span aria-hidden="true">⌂</span><span class="tip">Reenquadrar</span></button>
+    <button class="ib" type="button" data-camera="front" aria-label="Vista frontal"><span aria-hidden="true">▣</span><span class="tip">Frontal</span></button>
+    <button class="ib" type="button" data-camera="side" aria-label="Vista lateral"><span aria-hidden="true">▭</span><span class="tip">Lateral</span></button>
+    <button class="ib" type="button" data-camera="top" aria-label="Vista superior"><span aria-hidden="true">▯</span><span class="tip">Superior</span></button>
+    <button class="ib" type="button" id="spin" aria-pressed="false" aria-label="Girar o motor"><span aria-hidden="true">↻</span><span class="tip">Girar</span></button>
+  </aside>
+
+  <aside class="card pick" aria-label="Ficha da peça">
+    <div class="system-picker">
+      <label for="sistema">Conjunto</label>
+      <select id="sistema"><option value="interno">Motor original SOHC</option><option value="turbo">Projeto turbo e ar</option><option value="sistemas">Alimentação e controle</option><option value="todos">Tudo</option></select>
+    </div>
+    <div class="system-picker">
+      <label for="peca">Peça</label>
+      <select id="peca" aria-label="Peça ou conjunto"></select>
+    </div>
+    <section id="ficha" aria-live="polite">
+      <p id="situacao" class="tag"></p>
+      <h2 id="nome"></h2>
+      <p id="resumo"></p>
+      <div class="part-actions">
+        <button class="btn" id="detail" type="button">Enquadrar peça</button>
+        <button class="btn" id="isolate" type="button" aria-pressed="false">Isolar peça</button>
+        <button class="btn" id="show-dimensions" type="button" aria-pressed="false" hidden>Cotas no 3D</button>
+        <a id="fonte" href="relatorio.html">Ver no relatório</a>
       </div>
-      <div class="viewbar tabs" aria-label="Vista da bancada">
-        <button type="button" data-view="montado" aria-pressed="false">Montado</button>
-        <button type="button" data-view="explodido" aria-pressed="true">Explodido</button>
-        <button type="button" data-view="corte" aria-pressed="false">Corte</button>
-        <button type="button" data-view="ciclo" aria-pressed="false">Em funcionamento</button>
+      <div id="oem" hidden>
+        <h3 id="oem-titulo">Medidas de fábrica</h3>
+        <dl id="oem-medidas"></dl>
+        <div id="oem-fontes" class="links"></div>
       </div>
-      <canvas id="motor" aria-label="Motor boxer em três dimensões"></canvas>
-      <p id="estado" role="status">Carregando visualizador</p>
+
+      <dl class="ficha-texto"><dt>Onde encaixa</dt><dd id="encaixe"></dd><dt>Referência do projeto</dt><dd id="dados"></dd><dt>Conferir na peça</dt><dd id="validar"></dd><dt id="compra-titulo" hidden>Antes de encomendar</dt><dd id="compra" hidden></dd></dl>
+    </section>
+  </aside>
+
+  <div class="bottom">
       <div class="stagefoot" id="exploded-controls"><label for="explode">Abertura</label><input id="explode" type="range" min="0" max="100" value="60"><output id="nivel" for="explode">60%</output></div>
       <div class="stagefoot" id="cycle-controls" hidden>
         <button type="button" id="play">Pausar</button>
@@ -54,20 +78,15 @@
         <label for="cycle-speed">Velocidade</label><select id="cycle-speed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
         <div id="cylinders" class="cycle-list" role="list" aria-label="Tempos na ordem de ignição 1, 3, 2, 4"></div>
       </div>
-    </section>
-    <aside class="details">
-      <label for="peca">Peça ou conjunto</label>
-      <select id="peca" aria-label="Peça ou conjunto"></select>
-      <section id="ficha" aria-live="polite">
-        <p id="situacao" class="status"></p><h2 id="nome"></h2><p id="resumo"></p>
-        <dl><dt>Onde encaixa</dt><dd id="encaixe"></dd><dt>Dados de referência</dt><dd id="dados"></dd><dt>O que conferir</dt><dd id="validar"></dd><dt id="compra-titulo" hidden>Antes de encomendar</dt><dd id="compra" hidden></dd></dl>
-        <div class="part-actions"><button id="detail" type="button">Enquadrar peça</button>
-        <button id="isolate" type="button" aria-pressed="false">Isolar peça</button>
-        <a id="fonte" href="relatorio.html">Ver no relatório</a></div>
-      </section>
-    </aside>
+
+    <div class="card seg" aria-label="Vista da bancada">
+      <button type="button" data-view="montado" aria-pressed="false">Montado</button>
+      <button type="button" data-view="explodido" aria-pressed="true">Explodido</button>
+      <button type="button" data-view="corte" aria-pressed="false">Raio-X</button>
+      <button type="button" data-view="ciclo" aria-pressed="false">Funcionando</button>
+    </div>
   </div>
-  <footer>Potência em cv no virabrequim. Geometria de referência para explicar a montagem. O ciclo usa a ordem 1–3–2–4 em câmera lenta. As dimensões de fabricação e a calibração dependem do motor medido. <a href="https://www.manualslib.com/manual/3480033/Subaru-Impreza-1993.html?page=15">Manual Subaru 1993</a></footer>
+  <noscript><p class="no-js">O 3D requer JavaScript. <a href="manuais.html">Consultar os manuais</a>.</p></noscript>
 </main>
 </body>
 </html>
