@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Motor EJ18 · Subaru Harumi</title>
-<link rel="stylesheet" href="ej18.css?v=forja-2">
+<link rel="stylesheet" href="ej18.css?v=bancada-1">
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script defer src="pecas.js?v=forja-2"></script>
-<script defer src="motor.js?v=forja-2"></script>
+<script defer src="pecas.js?v=bancada-1"></script>
+<script defer src="ciclo.js"></script>
+<script defer src="motor.js?v=bancada-1"></script>
 </head>
 <body>
 <main>
-  <nav aria-label="Navegação do Subaru"><a href="../showroom.html">← Showroom Subaru</a><a href="relatorio.html">Relatório para o preparador ↗</a></nav>
+  <nav aria-label="Navegação do Subaru"><a href="../showroom.html">← Showroom Subaru</a><a href="relatorio.html">Relatório para o preparador ↗</a><a href="compras.html">Lista de compras no Brasil</a></nav>
   <header class="hero">
-    <div><p class="series">SUBARU IMPREZA / MOTOR</p><h1>EJ18 Boxer</h1><p>Impreza SW 1993: EJ18 1.8 SOHC aspirado e 5MT AWD de um Impreza 1.8 1994. A vista explodida mostra o projeto turbo, ainda não montado.</p></div>
+    <div><p class="series">SUBARU IMPREZA / MOTOR</p><h1>EJ18 Boxer</h1><p>Impreza SW 1993 com EJ18 1.8 SOHC aspirado e câmbio 5MT AWD de um Impreza 1.8 1994. Compare a montagem com o projeto turbo e acompanhe o ciclo na bancada.</p></div>
     <dl class="goals"><div><dt>Mapa de uso</dt><dd>até 280 <small>cv</small></dd></div><div><dt>Margem de projeto</dt><dd>300 <small>cv</small></dd></div></dl>
   </header>
   <section class="build-plan" aria-labelledby="build-title">
@@ -35,12 +36,24 @@
   <div class="workspace">
     <section class="stage" aria-label="Visualização 3D do motor">
       <div class="stagebar">
-        <div class="tabs" aria-label="Sistema"><button type="button" data-system="interno" aria-pressed="true">Motor</button><button type="button" data-system="turbo" aria-pressed="false">Turbo e ar</button><button type="button" data-system="sistemas" aria-pressed="false">Alimentação e controle</button></div>
+        <div class="tabs" aria-label="Sistema"><button type="button" data-system="interno" aria-pressed="true">Motor</button><button type="button" data-system="turbo" aria-pressed="false">Turbo e ar</button><button type="button" data-system="sistemas" aria-pressed="false">Alimentação e controle</button><button type="button" data-system="todos" aria-pressed="false">Tudo</button></div>
         <button id="reset" type="button" aria-label="Restaurar posição da câmera">Reenquadrar</button>
+      </div>
+      <div class="viewbar tabs" aria-label="Vista da bancada">
+        <button type="button" data-view="montado" aria-pressed="false">Montado</button>
+        <button type="button" data-view="explodido" aria-pressed="true">Explodido</button>
+        <button type="button" data-view="corte" aria-pressed="false">Corte</button>
+        <button type="button" data-view="ciclo" aria-pressed="false">Em funcionamento</button>
       </div>
       <canvas id="motor" aria-label="Motor boxer em três dimensões"></canvas>
       <p id="estado" role="status">Carregando visualizador</p>
-      <div class="stagefoot"><label for="explode">Vista explodida</label><input id="explode" type="range" min="0" max="100" value="60"><output id="nivel" for="explode">60%</output></div>
+      <div class="stagefoot" id="exploded-controls"><label for="explode">Abertura</label><input id="explode" type="range" min="0" max="100" value="60"><output id="nivel" for="explode">60%</output></div>
+      <div class="stagefoot" id="cycle-controls" hidden>
+        <button type="button" id="play">Pausar</button>
+        <label for="cycle-angle">Virabrequim</label><input id="cycle-angle" type="range" min="0" max="720" value="0" step="1"><output id="degrees" for="cycle-angle">0°</output>
+        <label for="cycle-speed">Velocidade</label><select id="cycle-speed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        <div id="cylinders" class="cycle-list" role="list" aria-label="Tempos na ordem de ignição 1, 3, 2, 4"></div>
+      </div>
     </section>
     <aside class="details">
       <label for="peca">Peça ou conjunto</label>
@@ -54,7 +67,7 @@
       </section>
     </aside>
   </div>
-  <footer>Potência em cv no virabrequim. Geometria esquemática, não é desenho de fabricação. Toda ficha separa referência de fábrica, hipótese de projeto e dados ainda não medidos. As medidas de fabricação e os limites do acerto dependem da montagem real.</footer>
+  <footer>Potência em cv no virabrequim. Geometria de referência para explicar a montagem. O ciclo usa a ordem 1–3–2–4 em câmera lenta. As dimensões de fabricação e a calibração dependem do motor medido. <a href="https://www.manualslib.com/manual/3480033/Subaru-Impreza-1993.html?page=15">Manual Subaru 1993</a></footer>
 </main>
 </body>
 </html>

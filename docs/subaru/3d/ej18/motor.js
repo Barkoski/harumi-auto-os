@@ -8,11 +8,30 @@
   const sets = {
     interno:['bloco','camisas','virabrequim','bronzinas','bielas','pistoes','aneis','juntas','cabecotes','tampas','sincronismo','oleo','transmissao'],
     turbo:['bloco','cabecotes','admissao','coleta','turbo','ar','arrefecimento','oleo'],
-    sistemas:['bloco','admissao','injetores','bomba','ecu','arrefecimento','oleo','transmissao']
+    sistemas:['bloco','admissao','injetores','bomba','ecu','arrefecimento','oleo','transmissao'],
+    todos:Object.keys(catalog)
   };
   let system = 'interno', selected = 'pistoes', isolated = false;
   const tabs = [...document.querySelectorAll('[data-system]')];
-  const shortcuts = [...document.querySelectorAll('[data-build-part]')];
+  const shortcuts=[...document.querySelectorAll('[data-build-part]')];
+  const views = [...document.querySelectorAll('[data-view]')];
+  const cycle = window.EJ18Cycle;
+  const cyclePanel=document.getElementById('cycle-controls');
+  const explodePanel=document.getElementById('exploded-controls');
+  const angleInput=document.getElementById('cycle-angle');
+  const degrees=document.getElementById('degrees');
+  const speed=document.getElementById('cycle-speed');
+  const play=document.getElementById('play');
+  const phaseColors=['expansao','escape','admissao','compressao'];
+  const indicators = new Map(cycle.fire.map(number=>{
+    const label=document.createElement('span');
+    label.setAttribute('role','listitem');
+    document.getElementById('cylinders').append(label);
+    return [number,label];
+  }));
+  let view='explodido', running=false, angle=0;
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  const moving=new Map(), sprockets=[];
   function showDetails(id) {
     selected = id;
     field.value = id;
@@ -20,33 +39,30 @@
     for (const [element,key] of Object.entries({
       nome:'name',situacao:'status',resumo:'summary',encaixe:'fit',dados:'data',validar:'check'
     })) document.getElementById(element).textContent = part[key];
-    document.getElementById('fonte').href = 'relatorio.html#'+part.section;
-    for (const id of ['compra-titulo','compra']) document.getElementById(id).hidden = !part.order;
-    document.getElementById('compra').textContent = part.order;
+    const link=document.getElementById('fonte');
+    link.href=part.section==='compras'?'compras.html#medir':'relatorio.html#'+part.section;
+    link.textContent=part.section==='compras'?'Ver na lista de compras':'Ver no relatório';
+    document.getElementById('compra-titulo').hidden=document.getElementById('compra').hidden=!part.order;
+    document.getElementById('compra').textContent=part.order||'';
     shortcuts.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.buildPart===id)));
   }
   function setChoices(id) {
     system=id;
     field.replaceChildren(...sets[id].map(key=>new Option(catalog[key].name,key)));
     tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.system===id)));
-    showDetails({interno:'pistoes',turbo:'turbo',sistemas:'injetores'}[id]);
+    showDetails({interno:'pistoes',turbo:'turbo',sistemas:'injetores',todos:'bloco'}[id]);
   }
   setChoices(system);
   let focus = showDetails;
   let setSystem = setChoices;
   field.addEventListener('change',()=>focus(field.value));
-  shortcuts.forEach(button=>button.addEventListener('click',()=>{
-    if(system!=='interno')setSystem('interno');
-    focus(button.dataset.buildPart);
-    field.focus({preventScroll:true});
-    field.scrollIntoView({block:'nearest'});
-  }));
   tabs.forEach(tab=>tab.addEventListener('click',()=>setSystem(tab.dataset.system)));
   let renderer;
   try { renderer = new THREE.WebGLRenderer({canvas,antialias:true}); }
   catch {
     status.textContent = 'Visualização 3D indisponível neste navegador. As fichas continuam acessíveis ao lado.';
     for(const id of ['explode','reset','detail','isolate'])document.getElementById(id).disabled=true;
+    for(const button of views)button.disabled=true;
     return;
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -139,8 +155,28 @@
   function lug(parent,x,y,z,axis='x',material='iron') { return cyl(parent,5,8,x,y,z,material,axis,5,6); }
   const boreRadius=87.9/2;
   const mains=[-106,-64,-8,48,100];
-  const banks=[{side:-1,stations:[-83,30]}, {side:1,stations:[-45,68]}];
-  for (const {side,stations} of banks) {
+  // +Z is the belt end. Cylinders 1 and 3 share the right bank.
+  const banks=[
+    {side:-1,stations:[-83,30],numbers:[4,2]},
+    {side:1,stations:[-45,68],numbers:[3,1]}
+  ];
+  const rig=new THREE.Group();
+  scene.add(rig);
+  const standMaterial=new THREE.MeshStandardMaterial({color:0x354b46,roughness:.63,metalness:.25});
+  for(const z of [-127,127]){
+    const beam=new THREE.Mesh(new THREE.BoxGeometry(596,16,29),standMaterial);
+    beam.position.set(0,-169,z);rig.add(beam);
+    for(const x of [-245,245]){
+      const post=new THREE.Mesh(new THREE.BoxGeometry(23,101,23),standMaterial);
+      post.position.set(x,-111,z);rig.add(post);
+    }
+  }
+  for(const x of [-245,245]){
+    const rail=new THREE.Mesh(new THREE.BoxGeometry(34,14,280),standMaterial);
+    rail.position.set(x,-64,0);rig.add(rail);
+  }
+  rig.visible=false;
+  for (const {side,stations,numbers} of banks) {
     const middle=(stations[0]+stations[1])/2;
     const block=group('bloco',[side*105,0,middle],[side*124,0,0]);
     const deck=plate(243,132,18);
@@ -148,6 +184,17 @@
     for (const offset of [-101,0,101])for(const y of [-48,48])hole(deck,offset,y,5);
     extrude(block,deck,103,'alloy',29*side,0,0,{bevel:3});
     extrude(block,deck,8,'machined',82*side,0,0);
+    for(const z of [-56.5,56.5]){
+      for(const a of [37,67,113,143,214,247,293,326]){
+        const direction=cycle.radians(a);
+        const y=Math.sin(direction)*55,dz=z+Math.cos(direction)*46;
+        cyl(block,3.5,1,86.4*side,y,dz,'iron','x',2.8,9);
+      }
+      for (let row=0;row<4;row++){
+        const gusset=box(block,79,4,13,46*side,67,z-24+row*16,'alloy');
+        gusset.rotation.y=side*.13;
+      }
+    }
     for (const z of [-56.5,56.5]) {
       bore(block,boreRadius+1.5,1.8,86*side,0,z);
       bore(block,boreRadius+.8,2,-22*side,0,z,'iron');
@@ -187,40 +234,66 @@
     for(const z of [-56.5,56.5])bore(gasket,boreRadius+1,.75,0,0,z,'bronze');
 
     const head=group('cabecotes',[side*234,0,middle],[side*276,10,0]);
-    extrude(head,plate(238,127,18),58,'alloy',-7*side,0,0,{bevel:4});
+    const casting=extrude(head,plate(238,127,18),58,'alloy',-7*side,0,0,{bevel:4});
+    casting.userData.cutHousing=true;
     for (const z of [-56.5,56.5]) {
-      cyl(head,40,2,-38*side,0,z,'iron');
+      const number=numbers[z<0?0:1];
+      const valveGroup=[];
+      moving.set(number,{valves:valveGroup,side});
+      cyl(head,40,2,-38*side,0,z,'iron').userData.cutHousing=true;
       for(const zz of [-17,17])for(const y of [-16,16]) {
-        cyl(head,y<0?12:13,3,-40*side,y,z+zz,'machined');
-        cyl(head,4,32,14*side,y,z+zz,'iron');
+        const valve=new THREE.Group();
+        valve.position.y=y;valve.position.z=z+zz;
+        head.add(valve);
+        cyl(valve,y<0?12:13,3,-40*side,0,0,'machined');
+        cyl(valve,3,54,-12*side,0,0,'iron');
+        valveGroup.push({valve,intake:y>0});
         for(let j=0;j<4;j++)bore(head,7,.75,(7+j*4)*side,y,z+zz,'iron');
       }
       cyl(head,20,8,3*side,-61,z,'iron','y');
       cyl(head,19,9,3*side,61,z,'dark','y');
     }
-    cyl(head,10,199,27*side,11,0,'iron','z');
-    for(const z of [-90,-63,-48,-30,30,48,63,90])cyl(head,13,8,27*side,13,z,'machined','z',12);
+    const cam=new THREE.Group();
+    cam.position.set(27*side,11,0);head.add(cam);sprockets.push({node:cam,ratio:.5});
+    cyl(cam,10,199,0,0,0,'iron','z');
+    for(const [i,z] of [-90,-63,-48,-30,30,48,63,90].entries()){
+      const lobe=cyl(cam,13,8,0,2,z,'machined','z',12);
+      lobe.scale.y=1.28;
+      lobe.rotateZ(i*Math.PI/2);
+    }
     for(const z of [-112,-75,0,75,112])for(const y of [-44,44])lug(head,-33*side,y,z);
     for(let j=0;j<3;j++)box(head,31,2,193,2*side,52-j*8,0,'machined');
 
     const cover=group('tampas',[side*279,0,middle],[side*339,14,0]);
-    extrude(cover,plate(215,108,17),25,'iron',0,1,0,{bevel:5});
+    extrude(cover,plate(215,108,21),25,'iron',0,1,0,{bevel:5});
+    extrude(cover,plate(214,107,20),4,'machined',-12*side,1,0);
+    box(cover,27,8,33,1,50,52,'iron');
+    cyl(cover,6,23,2,54,52,'dark','y');
+    bore(cover,5.5,1,2,65,52,'machined','y');
     extrude(cover,plate(199,86,13),5,'dark',14*side,1,0,{bevel:2});
     for(const y of [-28,-17,-6,5,16,27])box(cover,4,3,161,20*side,y,0,'alloy');
     for(const z of [-90,-45,45,90])for(const y of [-42,42])lug(cover,13*side,y,z,'x','machined');
 
-    for(const station of stations) {
-      const piston=group('pistoes',[side*163,0,station],[side*91,16,0]);
+    for(const [i,station] of stations.entries()) {
+      const number=numbers[i];
+      const pose=cycle.pose(number,side,0);
+      const piston=group('pistoes',[pose.smallEnd+side*7,0,station],[side*91,16,0]);
       cyl(piston,42.8,43,0,0,0);
       cyl(piston,43.3,6,23*side,0,0);
       cyl(piston,27,1.2,26.2*side,0,0,'alloy');
+      for(const z of [-16,16])for(const y of [-15,15]){
+        const pocket=cyl(piston,9,.6,26.6*side,y,z,'iron','x',8,18);
+        pocket.scale.y=.65;
+      }
+      for(const z of [-30,30])cyl(piston,15,10,-7*side,0,z,'alloy','z');
       cyl(piston,11,67,-7*side,0,0,'iron','z');
       for(const z of [-34,34])bore(piston,9,1.2,-7*side,0,z,'bronze','z');
       for(const x of [7,12,17])bore(piston,42.5,.8,x*side,0,0,'iron');
-      const rings=group('aneis',[side*166,0,station],[side*142,32,0]);
+      const rings=group('aneis',[pose.smallEnd+side*10,0,station],[side*142,32,0]);
       for(const [x,r] of [[4,.8],[9,.9],[14,1.15]])bore(rings,43.2,r,x*side,0,0,'bronze','x',Math.PI*1.95);
 
-      const rod=group('bielas',[side*37.5,0,station],[side*46,-34,0]);
+      const rod=group('bielas',[pose.pinX,0,station],[side*46,-34,0]);
+      Object.assign(moving.get(number),{piston,rings,rod});
       for (const [x,r,d] of [[0,30,20],[118*side,14,19]]) {
         bore(rod,r-3,4,x,0,0,'machined','z');
         bore(rod,r-3,4,x,0,d/2-3,'iron','z');
@@ -236,21 +309,23 @@
     }
   }
   const crank=group('virabrequim',[0,0,0],[0,0,0]);
-  const stations=banks.flatMap(({side,stations})=>stations.map(z=>({side,z}))).sort((a,b)=>a.z-b.z);
+  const stations=banks.flatMap(({side,stations,numbers})=>stations.map((z,i)=>({side,z,number:numbers[i]}))).sort((a,b)=>a.z-b.z);
   for(const z of mains) {
     cyl(crank,30,15,0,0,z,'machined','z');
     const shell=group('bronzinas',[0,0,z],[0,88,0]);
     for(const off of [-4,4])bore(shell,30,2,0,0,off,'bronze','z',Math.PI*1.90);
     if(z===-8)bore(shell,34,2,0,0,8,'bronze','z');
   }
-  for (const {side,z} of stations) {
-    cyl(crank,26,21,side*37.5,0,z,'machined','z');
+  for (const {side,z,number} of stations) {
+    const pin=cycle.pose(number,side,0).pinX;
+    cyl(crank,26,21,pin,0,z,'machined','z');
     for (const sign of [-1,1]) {
-      const web=cyl(crank,35,11,side*-7,0,z+sign*16,'iron','z');
+      const web=cyl(crank,35,11,-Math.sign(pin)*7,0,z+sign*16,'iron','z');
       web.scale.x=1.48;
-      cyl(crank,26,11,side*34,0,z+sign*16,'alloy','z');
+      cyl(crank,26,11,Math.sign(pin)*34,0,z+sign*16,'alloy','z');
     }
-    const shell=group('bronzinas',[side*37.5,0,z],[side*32,-73,0]);
+    const shell=group('bronzinas',[pin,0,z],[side*32,-73,0]);
+    moving.get(number).shell=shell;
     for(const offset of [-7,7])bore(shell,26,1.7,0,0,offset,'bronze','z',Math.PI*1.92);
   }
   cyl(crank,20,47,0,0,125,'machined','z');
@@ -258,15 +333,20 @@
 
   const timing=group('sincronismo',[0,0,140],[0,-6,126]);
   for(const [x,y,r] of [[0,0,31],[-261,11,43],[261,11,43],[-97,-34,23],[88,-31,23]]) {
-    cyl(timing,r,18,x,y,0,'iron','z');
-    cyl(timing,r-8,5,x,y,11,'alloy','z');
-    bore(timing,r-3,1.5,x,y,14,'machined','z');
+    const pulley=new THREE.Group();
+    pulley.position.set(x,y,0);
+    timing.add(pulley);
+    sprockets.push({node:pulley,ratio:r===31?1:r===43?.5:.8});
+    cyl(pulley,r,18,0,0,0,'iron','z');
+    cyl(pulley,r-8,5,0,0,11,'alloy','z');
+    bore(pulley,r-3,1.5,0,0,14,'machined','z');
     for(let i=0;i<24;i++){
       const a=i*Math.PI/12;
-      const tooth=box(timing,4,4,14,x+Math.cos(a)*r,y+Math.sin(a)*r,0,'iron');
+      const tooth=box(pulley,4,4,14,Math.cos(a)*r,Math.sin(a)*r,0,'iron');
       tooth.rotation.z=a;
     }
-    lug(timing,x,y,16,'z');
+    lug(pulley,0,0,16,'z');
+    box(pulley,4,1.8,2,r-8,0,14,'bronze');
   }
   tube(timing,[[-295,26,0],[-261,56,0],[0,37,0],[261,56,0],[301,20,0],[264,-34,0],[105,-56,0],[0,-33,0],[-98,-58,0],[-261,-34,0],[-295,26,0]],4,'rubber');
   const oil=group('oleo',[0,-93,0],[0,-66,0]);
@@ -284,6 +364,7 @@
   bore(drive,119,3.5,0,0,-4,'iron','z');
   cyl(drive,80,8,0,0,-22,'hot','z');
   cyl(drive,21,14,0,0,-27,'bronze','z');
+  sprockets.push({node:drive,ratio:1});
   for(let i=0;i<12;i++){const a=i*Math.PI/6;lug(drive,94*Math.cos(a),94*Math.sin(a),-19,'z');}
 
   const intake=group('admissao',[0,128,0],[0,116,0]);
@@ -305,10 +386,23 @@
   tube(exhaust,[[288,78,159],[323,72,182],[342,10,218],[316,-64,143],[307,-71,-133]],26,'hot');
 
   const charger=group('turbo',[268,3,146],[125,69,81]);
+  function volute(parent,z,material,reverse=false){
+    const shape=new THREE.Shape();
+    for(let i=0;i<=48;i++){
+      const fraction=i/48;
+      const theta=(reverse?-1:1)*fraction*Math.PI*2-.55;
+      const radius=38+fraction*17;
+      const x=Math.cos(theta)*radius,y=Math.sin(theta)*radius;
+      if(i)shape.lineTo(x,y);else shape.moveTo(x,y);
+    }
+    shape.closePath();
+    hole(shape,0,0,22);
+    extrude(parent,shape,24,material,0,0,z,{axis:'z',bevel:5});
+  }
   for(const [z,c] of [[-28,'alloy'],[25,'hot']]) {
-    cyl(charger,59,28,0,0,z,c,'z');
-    bore(charger,43,14,0,0,z,c,'z');
-    cyl(charger,28,23,0,0,z+(z<0?-20:20),'iron','z');
+    volute(charger,z,c,z>0);
+    bore(charger,29,6,0,0,z+(z<0?-14:14),c,'z');
+    cyl(charger,21,23,0,0,z+(z<0?-20:20),'iron','z');
     bore(charger,26,3,0,0,z+(z<0?-31:31),'machined','z');
     for(let i=0;i<9;i++){
       const a=i*Math.PI*2/9;
@@ -319,7 +413,12 @@
   cyl(charger,19,33,0,0,0,'iron','z');
   cyl(charger,23,48,-53,25,-28,'alloy');
   bore(charger,21,2,-76,25,-28,'machined');
-  box(charger,80,9,55,0,-48,28,'hot');
+  const flange=plate(77,49,5);
+  hole(flange,0,0,18);
+  for(const x of [-30,30])for(const y of [-17,17])hole(flange,x,y,4.3);
+  const flangeMesh=extrude(charger,flange,7,'hot',0,-48,28,{axis:'z'});
+  flangeMesh.rotation.x=Math.PI/2;
+  for(const [x,y] of [[-24,-16],[22,-16],[-26,8],[24,10],[0,27]])lug(charger,x,y,48,'z');
   for(const x of [-30,30])for(const z of [10,47])lug(charger,x,-48,z,'y');
   cyl(charger,19,24,30,51,11,'bronze','z');
   tube(charger,[[29,50,21],[40,39,34],[44,26,48]],2.4,'machined');
@@ -395,33 +494,48 @@
     for(const line of guides.children)line.geometry.dispose();
     guides.clear();
     for(const {node,id,origin,travel} of objects){
-      if(!node.visible||id!==selected||travel.lengthSq()===0||slider.value==='0')continue;
+      if(view!=='explodido'||!node.visible||id!==selected||travel.lengthSq()===0||slider.value==='0')continue;
       const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([origin,node.position]),guideStyle);
       line.computeLineDistances();
       guides.add(line);
     }
   }
   function applyPositions() {
-    const t=Number(slider.value)/100;
+    const t=view==='explodido'?Number(slider.value)/100:0;
+    const cut=view==='corte'||view==='ciclo';
+    const covered=new Set(['bloco','juntas','tampas','oleo']);
+    rig.visible=view==='ciclo'&&!isolated;
     output.value=slider.value+'%';
     for(const {node,id,origin,travel} of objects) {
       node.position.copy(origin).addScaledVector(travel,t);
-      node.visible=sets[system].includes(id)&&(!isolated||id===selected)&&(id!=='camisas'||id===selected);
+      node.visible=sets[system].includes(id)&&
+        (isolated?id===selected:(!cut||!covered.has(id))&&(id!=='camisas'||(view==='explodido'&&id===selected)));
     }
+    if(cut&&!isolated){
+      for(const {node,id} of objects)if(id==='cabecotes'){
+        node.traverse(mesh=>{if(mesh.userData.cutHousing){mesh.material.transparent=true;mesh.material.opacity=.25;mesh.material.depthWrite=false;}});
+      }
+    }else{
+      for(const {node,id} of objects)if(id==='cabecotes')node.traverse(mesh=>{
+        if(mesh.isMesh){mesh.material.transparent=false;mesh.material.opacity=1;mesh.material.depthWrite=true;}
+      });
+    }
+    drawCycle(view==='ciclo'?angle:0);
     traceTravel();
   }
   focus=id=>{
-    const changedSleeve = (selected==='camisas') !== (id==='camisas');
     showDetails(id);
     for(const {node,id:key} of objects)node.traverse(object=>{
       if(object.isMesh)object.material.emissive.setHex(key===id?0x322607:0x000000);
     });
-    if(isolated||changedSleeve){applyPositions();frame({preserve:true});}else traceTravel();
+    if(isolated||id==='camisas'||view==='explodido'){applyPositions();if(isolated)frame({preserve:true});}else traceTravel();
   };
   function frame({detail=false,preserve=false}={}) {
     scene.updateMatrixWorld(true);
-    const boxes=objects.filter(({node,id})=>node.visible&&(!detail||id===selected))
-      .map(({node})=>new THREE.Box3().setFromObject(node));
+    const visible=objects.filter(({node})=>node.visible);
+    const selection=detail?visible.filter(({id})=>id===selected):visible;
+    const boxes=(selection.length?selection:visible).map(({node})=>new THREE.Box3().setFromObject(node));
+    if(rig.visible&&!detail)boxes.push(new THREE.Box3().setFromObject(rig));
     const bounds=new THREE.Box3().makeEmpty();
     for(const box of boxes)bounds.union(box);
     const center=bounds.getCenter(v());
@@ -451,6 +565,65 @@
     renderer.setSize(width,height,false);
     frame();
   }
+  function drawCycle(value){
+    const radians=cycle.radians(value);
+    crank.rotation.z=radians;
+    for(const {node,ratio} of sprockets)node.rotation.z=radians*ratio;
+    for(const [number,{side,piston,rings,rod,shell,valves}] of moving){
+      const motion=cycle.pose(number,side,value);
+      const spread=view==='explodido'?Number(slider.value)/100:0;
+      piston.position.x=motion.smallEnd+side*(7+91*spread);
+      rings.position.x=motion.smallEnd+side*(10+142*spread);
+      rod.position.x=motion.pinX+side*46*spread;
+      rod.position.y=motion.pinY-34*spread;
+      rod.rotation.z=motion.rodAngle;
+      shell.position.x=motion.pinX+side*32*spread;
+      shell.position.y=motion.pinY-73*spread;
+      const phase=Math.floor(motion.phase/180);
+      for(const {valve,intake} of valves)valve.position.x=-side*(intake?motion.intake:motion.exhaust);
+      if(view==='ciclo'){
+        const indicator=indicators.get(number);
+        if(indicator.dataset.phase!==String(phase)){
+          indicator.dataset.phase=phase;
+          indicator.className=phaseColors[phase];
+          indicator.textContent='Cil. '+number+' · '+motion.name;
+        }
+        piston.traverse(mesh=>{if(mesh.isMesh)mesh.material.emissive.setHex(phase===0&&motion.phase<40?0x74320f:0x000000);});
+      }
+    }
+    if(view==='ciclo'){
+      angleInput.value=Math.round(value);
+      degrees.value=Math.round(value)+'°';
+    }
+  }
+  function setRunning(value){
+    running=value;
+    play.textContent=value?'Pausar':'Rodar';
+  }
+  function setView(next){
+    view=next;
+    if(next==='ciclo'&&system!=='interno')setChoices('interno');
+    setIsolation(false);
+    views.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view===next)));
+    cyclePanel.hidden=next!=='ciclo';
+    explodePanel.hidden=next!=='explodido';
+    setRunning(next==='ciclo'&&!reducedMotion.matches);
+    applyPositions();
+    focus(selected);
+    frame();
+  }
+  views.forEach(button=>button.addEventListener('click',()=>setView(button.dataset.view)));
+  shortcuts.forEach(button=>button.addEventListener('click',()=>{
+    if(system!=='interno')setSystem('interno');
+    if(view!=='explodido')setView('explodido');
+    focus(button.dataset.buildPart);
+    field.focus({preventScroll:true});
+    field.scrollIntoView({block:'nearest'});
+  }));
+  play.addEventListener('click',()=>setRunning(!running));
+  angleInput.addEventListener('input',()=>{
+    setRunning(false);angle=Number(angleInput.value);drawCycle(angle);
+  });
   const isolateButton=document.getElementById('isolate');
   function setIsolation(value) {
     isolated=value;
@@ -460,6 +633,7 @@
   setSystem=id=>{
     setIsolation(false);
     setChoices(id);
+    if(view==='ciclo'&&id!=='interno'){setView('montado');return;}
     applyPositions();
     focus(selected);
     frame();
@@ -491,10 +665,17 @@
   focus(selected);
   new ResizeObserver(resize).observe(canvas);
   status.hidden=true;
-  function animate() {
+  let last=performance.now();
+  function animate(now) {
     requestAnimationFrame(animate);
+    const seconds=Math.max(0,Math.min(.06,(now-last)/1000));
+    last=now;
+    if(running&&view==='ciclo'){
+      angle=cycle.wrap(angle+seconds*110*Number(speed.value),720);
+      drawCycle(angle);
+    }
     controls.update();
     renderer.render(scene,camera);
   }
-  animate();
+  requestAnimationFrame(animate);
 })();
