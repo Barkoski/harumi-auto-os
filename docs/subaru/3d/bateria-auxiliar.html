@@ -56,13 +56,29 @@ Bateria auxiliar (−) → BAT− do shunt → SYS− → retornos das cargas e 
 </ul>
 <p>Para montar a lista de cabos, abra o Raio-X e use <strong>Baixar CSV</strong>. A planilha identifica as ligações da Pioneiro, os terminais e os campos de bitola e comprimento a fechar com o preparador.</p>
 
-<h2 id="can">Estudo do CAN para reduzir cabos de sinal</h2>
-<p>Hoje os sensores já chegam aos ESP32-S3 por ramais locais. O nó dianteiro conversa por USB e o traseiro usa ESP-NOW. Trocar só essas duas ligações por CAN melhora a comunicação cabeada, mas adiciona cobre ao trecho hoje sem fio. A redução aparece se o mesmo par também substituir vários cabos longos de telemetria, por exemplo medições de bateria, temperatura e estado de módulos quando suas interfaces estiverem definidas. <a href="fiacao.html#ramais">Ramais atuais</a></p>
-<pre aria-label="Topologia proposta para dados CAN">[120 Ω · nó dianteiro] ═ CAN-H / CAN-L ═ [interface USB–CAN junto à Orange Pi] ═ [nó traseiro · 120 Ω]
-Alimentação e retorno dos nós seguem em ramais auxiliares protegidos.</pre>
+<h2 id="can">Barramento CAN no Raio-X</h2>
+<p>Proposta de instalação para os acessórios da Harumi, alimentada pela Pioneiro F90CD. O Raio-X mostra a rede entre os ESP32-S3 e a Orange Pi, a comparação com o desenho anterior e os cabos que permanecem. Os rótulos de situação também aparecem no CSV para a montagem.</p>
+<nav aria-label="Comparação de cabos no Raio-X">
+<a href="showroom.html?modo=raio-x&amp;circuito=can&amp;can=rede">Ver rede CAN proposta</a>
+<a href="showroom.html?modo=raio-x&amp;circuito=can&amp;can=substituidas">Ver ligações substituídas</a>
+<a href="showroom.html?modo=raio-x&amp;circuito=can&amp;can=permanecem">Ver cabos que permanecem</a>
+</nav>
+<pre aria-label="Topologia proposta para dados CAN">[120 Ω · transceptor dianteiro] ═ CAN-H / CAN-L ═ [derivação no painel] ═ [transceptor traseiro · 120 Ω]
+                                                         └─ derivação curta → USB–CAN → Orange Pi
+Alimentação e retorno dos nós seguem pelos ramais auxiliares F25 e F26.</pre>
+<div class="table"><table>
+<thead><tr><th scope="col">Ligação</th><th scope="col">Como fica no projeto</th></tr></thead>
+<tbody>
+<tr><td>USB longo do nó dianteiro ao hub</td><td>Substituído pelo par CAN. A Orange Pi terá um USB curto para a interface USB–CAN, junto à central.</td></tr>
+<tr><td>ESP-NOW entre os nós</td><td>Substituído pelo trecho traseiro do barramento. O enlace anterior era sem fio. Essa troca acrescenta um trecho de cabo, sem economia de cobre nesse segmento.</td></tr>
+<tr><td>Sensores perto dos nós</td><td>Ultrassons, radares e lidar continuam conectados localmente aos ESP32-S3. O CAN transporta as leituras entre os nós e a central.</td></tr>
+<tr><td>Alimentação, retornos e proteções</td><td>Pioneiro, fusíveis, shunt e alimentação dos nós mantêm os ramais. O sinal de motor rodando, o corte por subtensão e o bloqueio térmico da recarga continuam independentes da comunicação CAN.</td></tr>
+<tr><td>Vídeo, tela, áudio e diagnóstico</td><td>Continuam os cabos das câmeras ao DVR, a captura, o HDMI, o USB de toque, o áudio e a interface SSM1 do Subaru. O monitor do shunt mantém a ligação prevista até que uma interface CAN compatível seja validada.</td></tr>
+</tbody></table></div>
 <ul>
-<li><strong>Ensaio proposto.</strong> CAN clássico a 250 kbit/s como ponto de partida. Um transceptor externo compatível com a lógica de 3,3 V em cada ESP32-S3 e uma interface USB–CAN reconhecida pelo SocketCAN no Linux. Usar par trançado automotivo em linha, derivações curtas e 120 Ω em cada extremidade física. Conferir a referência de terra conforme o transceptor e medir a comunicação em bancada e com o motor ligado. <a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/twai.html">Espressif TWAI</a>, <a href="https://www.ti.com/lit/an/slla270/slla270.pdf#page=7">Camada física TI</a>, <a href="https://www.kernel.org/doc/html/latest/networking/can.html">SocketCAN</a></li>
-<li><strong>Divisão do chicote.</strong> Alimentação, retornos, vídeo das quatro câmeras, HDMI, USB de toque e cabos locais de sensores têm seus caminhos próprios. O CAN auxiliar pode transportar dados lidos do carro por uma interface validada. A referência do Impreza 1993 é SSM1, com conector e ECU ainda a verificar no veículo. O barramento de acessórios fica separado da eletrônica original. <a href="https://github.com/Barkoski/harumi-auto-os/blob/main/docs/subaru/BASE-IMPREZA-1993-EJ18.md">Referência do Subaru</a></li>
-<li><strong>Falha de comunicação.</strong> Marcar leituras antigas como indisponíveis. Manter o bloqueio térmico da recarga e o corte por subtensão em hardware local. Antes de trocar o chicote, contar as vias de sinal que atravessam cada trecho e medir o consumo dos nós em vigia.</li>
+<li><strong>Bancada.</strong> Usar CAN clássico a 250 kbit/s como ponto de partida. Cada ESP32-S3 requer um transceptor externo compatível com lógica de 3,3 V. Na Orange Pi, verificar que o adaptador USB–CAN é reconhecido pelo SocketCAN. <a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/twai.html">Espressif TWAI</a>, <a href="https://www.kernel.org/doc/html/latest/networking/can.html">SocketCAN</a></li>
+<li><strong>Chicote.</strong> Par trançado automotivo de 120 Ω, em linha, com derivações curtas e um terminador de 120 Ω em cada ponta física. O adaptador intermediário fica sem terminação. Confirmar trajeto, conectores, alimentação e referência elétrica no veículo. <a href="https://www.ti.com/lit/an/slla270/slla270.pdf#page=7">Camada física TI</a></li>
+<li><strong>Aceitação.</strong> Confirmar recepção nos dois sentidos, marcar leituras vencidas como indisponíveis e ensaiar par interrompido, nó desligado e motor ligado. Validar as proteções locais mesmo com o CAN fora de operação. O Raio-X representa o projeto de cabeamento. O protocolo de mensagens, o firmware dos nós e a integração da central ainda dependem de implementação e teste.</li>
 </ul>
+<p>O CAN auxiliar fica na rede de acessórios. A referência de diagnóstico do Impreza é o SSM1. A confirmação de conector e ECU faz parte da vistoria. <a href="https://github.com/Barkoski/harumi-auto-os/blob/main/docs/subaru/BASE-IMPREZA-1993-EJ18.md">Base técnica do Subaru</a></p>
 </main></body></html>

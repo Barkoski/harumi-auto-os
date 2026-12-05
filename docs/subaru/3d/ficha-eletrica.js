@@ -25,6 +25,10 @@ window.HarumiTech=(() => {
     intake:['Entrada baixa do banco','Tomada de ar protegida.','Confirmar ponto externo, proteção contra água e caminho passivo.'],
     outside:['Saída alta do banco','Descarga externa com caminho livre.','Conferir passagem, posição de descarga e proteção contra água e retorno de gases.'],
     engine:['Sinal do motor','Sinal de habilitação da carga.','O pino do Subaru, forma de onda, corrente admissível e interface são itens de vistoria elétrica.'],
+    canFront:['Transceptor CAN dianteiro','Transceptor externo, interface lógica de 3,3 V e terminação de 120 Ω na ponta física.','Confirmar a placa, pinagem e alimentação do transceptor. O ESP32-S3 usa TWAI em CAN clássico.', 'https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/twai.html'],
+    canRear:['Transceptor CAN traseiro','Transceptor externo, interface lógica de 3,3 V e terminação de 120 Ω na ponta física.','Montar junto do ESP32-S3, com alimentação e retorno do ramal auxiliar local.'],
+    canTee:['Derivação CAN no painel','Par principal contínuo e um ramal curto para a interface USB–CAN.','O painel fica entre as duas terminações. Definir a referência de terra conforme os transceptores escolhidos.','https://www.ti.com/lit/an/slla270/slla270.pdf#page=7'],
+    canAdapter:['Interface USB–CAN da central','Interface de CAN clássico compatível com SocketCAN, junto à Orange Pi.','Usar derivação curta, com terminação desabilitada nesse ponto intermediário. Confirmar chipset, pinagem e reconhecimento no Linux.','https://www.kernel.org/doc/html/latest/networking/can.html'],
     no:['Nó dos sensores','Caixa com ESP32-S3 DevKitC-1.','Registrar pinagem de alimentação, níveis lógicos e cada chicote no diagrama da revisão da placa.'],
     dvr:['DVR 360','Quatro câmeras com chicote do próprio kit.','Confirmar alimentação, conector por câmera, formato CVBS e captura antes de definir ramal e fusível.'],
     us:['JSN-SR04T','Sonda e placa. A interface depende da revisão.','Medir níveis de ECHO antes de conectar ao ESP32 e registrar a versão de todas as placas.'],
@@ -49,6 +53,9 @@ window.HarumiTech=(() => {
     const a=from.key??from.wrapper?.userData.part[0];
     const b=to.key??to.wrapper?.userData.part[0];
     const has=(key)=>a===key||b===key;
+    if(type==='can')return 'Par trançado automotivo de 120 Ω · CAN-H e CAN-L · bitola e conector conforme o chicote e os módulos';
+    if(type==='twai')return 'Chicote local · TX/RX lógicos de 3,3 V e referência GND · VCC pelo regulador local conforme o transceptor';
+    if(circuit==='can'&&type==='usb')return 'USB curto da interface CAN até a Orange Pi · plugue conforme adaptador';
     if(type==='rf')return has('tpms')?'Bluetooth · sem cabo':'ESP-NOW · sem cabo';
     if(type==='air')return route.details==='Mangueira de 50 mm'?'Mangueira Ø 50 mm da central':'Duto · verificar diâmetro e encaixe';
     if(type==='usb'){
@@ -81,6 +88,10 @@ window.HarumiTech=(() => {
     return 'Bitola e terminais a dimensionar no veículo';
   }
   function wire(route){
+    if(route.type==='can')return 'CAN clássico a 250 kbit/s como ponto inicial de bancada. Terminação de 120 Ω apenas nas duas pontas físicas do tronco.';
+    if(route.type==='twai')return 'O ESP32-S3 usa um transceptor externo próximo à placa. Confira TXD, RXD, referência, alimentação e pino de modo no componente escolhido.';
+    if(route.circuit==='can'&&route.type==='usb')return 'Interface USB–CAN com suporte a SocketCAN. Confirmar reconhecimento no Linux e corrente da porta.';
+
     if(route.type==='rf')return 'Sem cabo. Validar alcance e recepção na montagem.';
     if(route.type==='air')return references.air;
     const keys=[route.from.wrapper?.userData.part[0],route.to.wrapper?.userData.part[0]];

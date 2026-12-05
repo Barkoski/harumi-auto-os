@@ -372,6 +372,24 @@ window.HarumiParts = (() => {
       }
       for(let i=0;i<3;i++)box(g,2,1.5,.3,w-27+i*5,h-21,d-.3,'green');
     },
+    canTransceiver(g,w,d,h){
+      board(g,w,d,'green',2);
+      ic(g,12,7,w*.44,d*.37,2,1.6);
+      terminal(g,w-11,d-7,2,2,5);
+      terminal(g,3,4,2,4,5);
+      box(g,8,2,4,w*.57,2,4,'gold');
+    },
+    canAdapter(g,w,d,h){
+      enclosure(g,w,d,h,'black','polymer');
+      panel(g,w-8,1,d-8,4,h-1,4,2,'blue');
+      usb(g,0,h*.38,d*.45,10,4,6);
+      terminal(g,w-15,d-7,3,3,4);
+      for(let i=0;i<2;i++)box(g,2,1,2,w-17+i*5,h,5,'green');
+    },
+    canTee(g,w,d,h){
+      enclosure(g,w,d,h,'black','polymer');
+      for(const x of [3,w/2-4,w-10])box(g,8,4,7,x,3,d-5,'gold');
+    },
     cutoff(g,w,d){
       board(g,w,d,'blue');
       box(g,30,6,16,8,1.4,7,'black');

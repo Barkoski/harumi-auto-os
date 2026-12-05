@@ -147,6 +147,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
     <a class="btn" href="subaru/3d/showroom.html?modo=raio-x">Abrir o Raio-X</a>
     <a class="btn" href="subaru/3d/caixa/">Caixa 3D e STLs</a>
     <a class="btn" href="subaru/3d/bateria-auxiliar.html">Esquema elétrico</a>
+    <a class="btn" href="subaru/3d/showroom.html?modo=raio-x&amp;circuito=can">Barramento CAN</a>
     <a class="btn" href="subaru/3d/pecas-no-carro.html">Peças no carro</a>
     <a class="btn" href="subaru/3d/tela-e-central.html">Tela e central</a>
   </div>
@@ -177,17 +178,17 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
       <li><b>Conector SSM1</b> ↔ FT232RL: dados do motor sem OBD-II</li>
       <li><b>PC817 4 canais:</b> ACC, ré e luz do painel → GPIO</li>
       <li><b>INA226</b> (tensão da bateria) e <b>MPU6050</b> → I2C</li>
-      <li><b>12 ultrassons, 4 radares e 1 lidar</b> → nós de sensores</li></ul></div>
+      <li><b>12 ultrassons, 4 radares e 1 lidar</b> → nós de sensores</li>
+      <li><b>Nós dianteiro e traseiro</b> → CAN auxiliar proposto → interface USB–CAN na central</li></ul></div>
     <div class="w" style="--c:#9fb3c8"><h3><i></i>Sem fio</h3><ul>
-      <li><b>4 sensores TPMS</b> nas válvulas → Bluetooth</li>
-      <li><b>Nó traseiro</b> → ESP-NOW → nó dianteiro</li></ul></div>
+      <li><b>4 sensores TPMS</b> nas válvulas → Bluetooth</li></ul></div>
   </div>
 </div></section>
 
 <section id="pecas"><div class="wrap">
   <div class="eyebrow">Peças</div>
   <h2>Principais componentes</h2>
-  <p class="sub">38 tipos e 64 peças no total. Medidas em milímetros; as marcadas no modelo 3D como estimadas ainda serão conferidas no carro.</p>
+  <p class="sub">Dimensões em milímetros. Os envelopes de referência do modelo 3D serão conferidos no carro.</p>
   <div class="tw"><table>
     <thead><tr><th>Sistema</th><th>Peças</th><th>Onde fica</th></tr></thead>
     <tbody>
@@ -197,6 +198,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
       <tr><td>Som</td><td>Isolador de ruído e cabo P2 para o AUX do rádio Pioneer; amplificador 4 canais só se o rádio não tiver AUX</td><td>Atrás do console; amplificador, se precisar, embaixo do banco</td></tr>
       <tr><td>Dados do carro</td><td>Cabo SSM1, 4 sensores TPMS</td><td>Embaixo do painel e nas rodas</td></tr>
       <tr><td>Alimentação da Harumi</td><td>Pioneiro F90CD de 90 Ah, carregador DC-DC comercial, distribuição protegida e ventilação para o exterior.</td><td>Porta-malas (previsto)</td></tr>
+      <tr><td>CAN auxiliar proposto</td><td>Dois transceptores, duas terminações de 120 Ω, par trançado, derivação e interface USB–CAN</td><td>Nós dos para-choques e central</td></tr>
       <tr><td>360 e sensores</td><td>Kit 360 (DVR + 4 câmeras), 12 ultrassons JSN-SR04T, 4 radares HLK-LD2451, lidar TFmini Plus, 2 nós com ESP32-S3</td><td>Para-choques, retrovisores e traseira</td></tr>
     </tbody>
   </table></div>

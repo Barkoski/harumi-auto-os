@@ -227,7 +227,17 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
   body[data-mode=xray] .pick:has(.part-wires) { max-height:31dvh; }
   .xray-tools[data-isolated="true"] > :not(.wire-views) { display:none; }
 }
-.bank-profile { grid-column:1/-1; font-size:13px; color:var(--muted); }
+.bank-profile { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between;
+  gap:.35rem; font-size:13px; color:var(--muted); }
+.bank-profile .btn { min-height:32px; padding:4px 8px; }
+#canCompare { grid-column:1/-1; }
+.can-hint { font-size:13px; line-height:1.4; }
+.can-hint a { color:var(--accent2); }
+@media (max-width:760px), (max-height:630px) {
+  .xray-tools[data-circuit="can"] > .circuit-panel,
+  .xray-tools[data-circuit="can"] > label[for="wireLayer"],
+  .xray-tools[data-circuit="can"] > label[for="wireType"] { display:none; }
+}
 .circuit-panel { display:grid; grid-column:1/-1; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:7px; }
 .circuit-panel select { font-size:14px; font-weight:650; background:#32413c; }
 .circuit-panel .btn { min-height:30px; padding:4px 7px; font-size:12px; }
@@ -289,7 +299,10 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
             <button class="btn" type="button" data-view="projeto" aria-pressed="false">Ver fiação do projeto</button>
             <button class="btn" type="button" data-view="todas" aria-pressed="true">Ver todas as fiações</button>
           </div>
-          <div class="bank-profile">Bateria auxiliar Pioneiro F90CD · 90 Ah</div>
+          <div class="bank-profile">
+            <span>Pioneiro F90CD · 90 Ah</span>
+            <button class="btn" id="goCan" type="button">Ver barramento CAN</button>
+          </div>
           <div class="circuit-panel">
             <label for="wireCircuit">Circuito
               <select id="wireCircuit">
@@ -298,6 +311,13 @@ body[data-mode=xray] .pick:has(.part-wires) { max-height:42dvh; overflow:auto; o
             </label>
             <button class="btn" id="frameCircuit" type="button">Enquadrar</button>
           </div>
+          <label id="canCompare" for="canScope" hidden>Comparar ligações
+            <select id="canScope">
+              <option value="rede">Rede CAN proposta</option>
+              <option value="substituidas">Ligações substituídas</option>
+              <option value="permanecem">Cabos que permanecem</option>
+            </select>
+          </label>
           <label for="wireLayer">Mostrar
             <select id="wireLayer">
               <option value="both">Peças e ligações</option>
@@ -391,14 +411,18 @@ const P=[
   [[-560,500,2170],[-200,500,2170],[200,500,2170],[560,500,2170],[-560,500,-2200],[-200,500,-2200],[200,500,-2200],[560,500,-2200],[-845,500,1550],[845,500,1550],[-845,500,-1550],[845,500,-1550]]],
  ["radar","Radar HLK-LD2451",G.s360,[70,35,4],false,4,"nó do para-choque",[[-760,450,2100],[690,450,2100],[-760,450,-2130],[690,450,-2130]]],
  ["lidar","Lidar TFmini Plus",G.s360,[35,18.5,21],true,1,"nó dianteiro",[[-17,560,2150]]],
- ["no","Nó de sensores (caixa + ESP32-S3)",G.s360,[110,75,40],false,2,"USB (dianteiro) / ESP-NOW (traseiro)",[[-300,560,1950],[-55,700,-2050]]],
+ ["no","Nó de sensores (caixa + ESP32-S3)",G.s360,[110,75,40],false,2,"CAN clássico proposto para os dois nós",[[-300,560,1950],[-55,700,-2050]]],
+ ["canFront","Transceptor CAN dianteiro",G.s360,[33,22,12],true,1,"TWAI local e terminação de 120 Ω",[[234,575,1905]]],
+ ["canRear","Transceptor CAN traseiro",G.s360,[33,22,12],true,1,"TWAI local e terminação de 120 Ω",[[-120,721,-2040]]],
+ ["canTee","Derivação CAN no painel",G.s360,[43,19,14],true,1,"passagem do tronco e ramal curto para a interface",[[368,427,810]]],
+ ["canAdapter","Interface USB–CAN da central",G.s360,[56,28,14],true,1,"USB para Orange Pi e ramal CAN sem terminação",[[288,451,823]]],
  ["esp","ESP32-S3 DevKitC-1",G.s360,[63,25,10],true,2,"dentro do nó",[]],
  ["cxcentral","Caixa da central (impressa)",G.cx,[205,195,73.2],false,1,"embaixo do painel esquerdo do passageiro",[[250,420,850]]],
  ["bocal","Bocal do ar-condicionado (impresso)",G.cx,[80,80,66],false,1,"sobre a ventoinha de entrada; recebe a mangueira de 50 mm",[[284.5,521,865.5]]],
  ["suporte","Suporte da tela no tampo (impresso)",G.cx,[180,100,50],false,1,"tampo do painel; eixo M6",[[-90,940,850]]],
  ["mao","Mão adulta",G.ref,[107,180,22],false,1,"escala",[]],
 ].map(([id,name,group,dimensions,estimated,count,connection,positions]) =>
-  [id,name,group,dimensions,estimated,()=>HarumiParts.make(id==='bat'?'batPioneiro':id,dimensions),count,connection,
+  [id,name,group,dimensions,estimated,()=>HarumiParts.make(id==='bat'?'batPioneiro':id==='canFront'||id==='canRear'?'canTransceiver':id,dimensions),count,connection,
     positions.map(([x,y,z])=>[-x-dimensions[0],y,z])]);
 const CAR=["car","Subaru Impreza 1993 Sport Wagon (Harumi)","Carroceria",[4350,1690,1415],true,null,1,"ative o Raio-X para ver as peças por dentro"];
 
@@ -883,6 +907,8 @@ for (const x of [-721, 721]) for (const z of [-1260, 1260]) shadow(550, 680, x, 
 // ===== pecas no carro =====
 const ROUTE_TYPES = {
   pw: ['Energia 12 V / 5 V','#ff5a4a'],
+  can:['Par trançado CAN','#55ddcb'],
+  twai:['Chicote local TWAI','#a7e6f0'],
   usb:['USB e vídeo da tela','#4d8dff'],
   vid:['Vídeo das câmeras 360','#ffcc33'],
   aud:['Áudio','#3ddc97'],
@@ -917,7 +943,9 @@ const wireType=document.getElementById('wireType');
 const wireCircuit=document.getElementById('wireCircuit');
 const circuitFrame=document.getElementById('frameCircuit');
 const wireViews=document.getElementById('wireViews');
-const projectCircuits=new Set(['data','audio','air']);
+const projectCircuits=new Set(['data','audio','air','can']);
+const canScope=document.getElementById('canScope');
+const canCompare=document.getElementById('canCompare');
 const electricalTypes=new Set(['pw','ret','sig']);
 let wireView='todas';
 const wirePick=document.getElementById('wirePick');
@@ -930,6 +958,7 @@ const routes=[];
 const partObjs=[];
 let parts=null,cables=null,activeRoute=null,focusedPart=null,focusedGroup=null;
 const batteryTags=[];
+const canTags=[];
 for(const [key,[name]] of Object.entries(ROUTE_TYPES)) wireType.add(new Option(name,key));
 
 let printedCase=null;
@@ -1007,6 +1036,27 @@ function routePath(from,to,type,offset){
   return [a,point(a.x,level+30,a.z),point(main,level,a.z+forward*86),
     point(main,level,b.z-forward*86),point(b.x,level+34,b.z),b];
 }
+function addTwistedPair(curve,material,radius){
+  const length=curve.getLength();
+  const turns=Math.max(1,Math.round(length/83));
+  const divisions=turns*9;
+  const frames=curve.computeFrenetFrames(divisions,false);
+  const strand=(side,color)=>{
+    const pieces=curve.getSpacedPoints(divisions).map((p,i)=>{
+      const twist=i/divisions*Math.PI*2*turns;
+      const offset=side*radius*.64;
+      return p.addScaledVector(frames.normals[i],Math.cos(twist)*offset)
+        .addScaledVector(frames.binormals[i],Math.sin(twist)*offset);
+    });
+    return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pieces),divisions,radius*.56,6,false),color);
+  };
+  const primary=strand(1,material);
+  const other=material.clone();
+  other.color.set('#3587a9').convertSRGBToLinear();
+  const secondary=strand(-1,other);
+  primary.add(secondary);
+  return {primary,secondary};
+}
 function addRoute(type,from,to,details='',waypoints=null,radius=4.7,circuit,main){
   circuit=circuit||({aud:'audio',air:'air'})[type]||'data';
   main=main??(['opi','tela','dvr','lidar','bocal'].some(id=>from.wrapper?.userData.part[0]===id||to.wrapper?.userData.part[0]===id));
@@ -1025,6 +1075,10 @@ function addRoute(type,from,to,details='',waypoints=null,radius=4.7,circuit,main
       segments.push(curve.getPointAt(i/runs),curve.getPointAt(Math.min(1,(i+.57)/runs)));
     }
     route.mesh=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(segments),new THREE.LineBasicMaterial(appearance));
+  }else if(type==='can'){
+    const {primary,secondary}=addTwistedPair(curve,new THREE.MeshBasicMaterial(appearance),radius);
+    route.mesh=primary;
+    route.pairMate=secondary;
   }else{
     const duct=type==='air';
     const material=duct?new THREE.MeshStandardMaterial({...appearance,roughness:.58,toneMapped:true}):
@@ -1047,6 +1101,7 @@ function addRoute(type,from,to,details='',waypoints=null,radius=4.7,circuit,main
   route.mesh.renderOrder=5;
   cables.add(route.mesh);
   routes.push(route);
+  return route;
 }
 
 const wireTouch=new THREE.MeshBasicMaterial({visible:false});
@@ -1281,8 +1336,10 @@ function buildParts(){
     }
   }
   const [front,rear]=xrayNodes.get('no');
-  addRoute('usb',front,xrayNodes.get('hub')[0],'Nó dianteiro por USB');
-  addRoute('rf',rear,front,'Comunicação ESP-NOW');
+  addRoute('usb',front,xrayNodes.get('hub')[0],
+    'O cabo USB longo do nó dianteiro é substituído pelo tronco CAN. A central usa um USB curto para a interface CAN.').replaced=true;
+  addRoute('rf',rear,front,
+    'O CAN assume a comunicação ESP-NOW entre os nós. Esse enlace já era sem fio, portanto a troca não economiza cabo traseiro.').replaced=true;
   buildElectrical();
 
   const opi=xrayNodes.get('opi')[0], screen=xrayNodes.get('tela')[0];
@@ -1303,10 +1360,52 @@ function buildParts(){
   const cabinAir=reference('Cabine · lado do passageiro',[397.5,480,740]);
   addRoute('air',exhaust,cabinAir,'O capuz desvia o ar para a cabine, em direção ao assoalho esquerdo.',
     [exhaust.point,point(-397.5,544,935),point(-397.5,534,825),cabinAir.point],14);
+  buildCAN(front,rear);
   cables.add(endpoints);
   applyFilter();
 }
 
+function buildCAN(front,rear){
+  const pin=(id,terminal,offset=[0,0,0])=>{
+    const device=typeof id==='string'?xrayNodes.get(id)[0]:id;
+    return {...device,terminal,point:device.point.clone().add(point(...offset))};
+  };
+  const fLogic=pin('canFront','TXD / RXD / GND / VCC',[5,4,-7]);
+  const rLogic=pin('canRear','TXD / RXD / GND / VCC',[5,4,-7]);
+  const fBus=pin('canFront','CAN-H / CAN-L · 120 Ω',[-11,4,7]);
+  const rBus=pin('canRear','CAN-H / CAN-L · 120 Ω',[-11,4,7]);
+  const midFront=pin('canTee','Tronco · dianteira',[-12,4,5]);
+  const midRear=pin('canTee','Tronco · traseira',[13,4,5]);
+  const midStub=pin('canTee','Derivação curta',[0,4,5]);
+  const adapter=pin('canAdapter','CAN-H / CAN-L',[-18,2,10]);
+  addRoute('twai',pin(front,'TWAI TX/RX + GND · alimentação local'),fLogic,'Chicote dentro ou junto da caixa dianteira.',null,4,'can');
+  addRoute('twai',pin(rear,'TWAI TX/RX + GND · alimentação local'),rLogic,'Chicote dentro ou junto da caixa traseira.',null,4,'can');
+  addRoute('can',fBus,midFront,'Tronco dianteiro. Este par assume os dados do USB longo do nó dianteiro.',
+    [fBus.point,point(200,440,1750),point(-380,361,1515),point(-438,365,970),midFront.point],8.5,'can');
+  addRoute('can',midRear,rBus,'Tronco traseiro. Este trecho cabeado assume o enlace ESP-NOW.',
+    [midRear.point,point(-411,346,690),point(-504,320,400),point(-504,318,-1560),point(-230,430,-1850),rBus.point],8.5,'can');
+  addRoute('can',midStub,adapter,'Derivação curta entre o tronco e a interface. Adaptador intermediário sem resistência de terminação.',
+    null,5.8,'can');
+  addRoute('usb',pin('canAdapter','USB',[24,0,0]),pin('opi','USB'),
+    'Cabo USB curto que conecta a interface CAN à Orange Pi. Alimentação pela porta USB da central auxiliar.',null,5,'can');
+  for(const [id,name] of [['canFront','CAN dianteiro · 120 Ω'],['canRear','CAN traseiro · 120 Ω'],['canAdapter','USB–CAN']]){
+    const device=xrayNodes.get(id)[0];
+    const tag=label(name,70);
+    tag.position.copy(device.point).add(point(0,75,0));
+    parts.add(tag);
+    canTags.push({tag,wrapper:device.wrapper});
+  }
+}
+function inCANComparison(route,scope){
+  if(scope==='substituidas')return Boolean(route.replaced);
+  if(scope==='permanecem')return !route.replaced&&route.circuit!=='can'&&!['air','rf'].includes(route.type);
+  return route.circuit==='can';
+}
+function wireStatus(route){
+  if(route.replaced)return 'Substituída na proposta CAN';
+  if(route.circuit==='can')return 'Nova ligação da proposta CAN';
+  return 'Permanece';
+}
 function routeInView(route,view){
   if(view==='todas')return true;
   if(view==='eletrica')return !projectCircuits.has(route.circuit)&&electricalTypes.has(route.type);
@@ -1337,12 +1436,15 @@ function selectWireView(view,shouldFrame){
   selectCircuit('all',shouldFrame);
 }
 function routeMatches(route){
-  if(focusedPart)return connectedRoute(route);
-  const visible=({wrapper})=>!wrapper||!hidden.has(wrapper.userData.part[2]);
   const circuit=wireCircuit.value;
+  const comparing=circuit==='can'&&canScope.value!=='rede';
+  if(focusedPart)return connectedRoute(route)&&(comparing?inCANComparison(route,canScope.value):!route.replaced);
+  if(circuit!=='can'&&route.replaced)return false;
+  const visible=({wrapper})=>!wrapper||!hidden.has(wrapper.userData.part[2]);
   const bankReturn=circuit==='bank'&&route.type==='ret'&&route.from.key==='bat';
-  const inCircuit=circuit==='all'||route.circuit===circuit||bankReturn;
-  return routeInView(route,wireView)&&inCircuit&&visible(route.from)&&visible(route.to)&&(wireType.value==='all'||route.type===wireType.value);
+  const inCircuit=circuit==='can'?inCANComparison(route,canScope.value)
+    :circuit==='all'||route.circuit===circuit||bankReturn;
+  return (circuit==='can'||routeInView(route,wireView))&&inCircuit&&visible(route.from)&&visible(route.to)&&(wireType.value==='all'||route.type===wireType.value);
 }
 function connectedRoute(route){
   const contains=({wrapper})=>{
@@ -1376,6 +1478,8 @@ function refreshWires(){
   wirePick.value=activeRoute?.id??'';
   wirePick.disabled=wireLayer.value==='parts'||!available.length;
   xrayTools.dataset.isolated=Boolean(focusedPart);
+  xrayTools.dataset.circuit=wireCircuit.value;
+  canCompare.hidden=wireCircuit.value!=='can';
   wireType.disabled=Boolean(focusedPart)||wireLayer.value==='parts';
   circuitFrame.disabled=wireLayer.value==='parts'||!available.length;
   wireSwatch.style.background=ROUTE_TYPES[wireType.value]?.[1]??
@@ -1398,6 +1502,7 @@ function refreshWires(){
     route.mesh.material.opacity=dimmed?.10:(route===activeRoute?1:route.type==='air'?.67:.94);
     route.mesh.renderOrder=route===activeRoute?8:5;
     if(route.sheath)route.sheath.material.opacity=dimmed?.08:.45;
+    if(route.pairMate)route.pairMate.material.opacity=route.mesh.material.opacity;
   }
   const narrowed=Boolean(focusedPart)||wireView!=='todas'||wireCircuit.value!=='all';
   const partsOn=wireLayer.value!=='wires';
@@ -1411,6 +1516,9 @@ function refreshWires(){
     const battery=xrayNodes.get('bat')[i];
     tag.visible=battery.wrapper.visible&&(wireView!=='projeto'||wireCircuit.value==='thermal');
   });
+  for(const {tag,wrapper} of canTags){
+    tag.visible=!focusedPart&&wireCircuit.value==='can'&&canScope.value==='rede'&&wrapper.visible;
+  }
   endpoints.visible=Boolean(activeRoute);
   if(activeRoute){
     terminalMaterial.color.set(activeRoute.displayColor).convertSRGBToLinear();
@@ -1614,6 +1722,16 @@ function updateHotspots(){const w=innerWidth,h=innerHeight;hsEls.forEach(([el,v]
 const pick=document.getElementById('pick');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function pickHint(){
+  if(mode==='xray'&&wireCircuit.value==='can'){
+    const summary={
+      rede:'Par CAN em linha, com terminação na dianteira e na traseira.',
+      substituidas:'Sai o USB longo do nó dianteiro. O ESP-NOW traseiro já era sem fio.',
+      permanecem:'Continuam os cabos de alimentação, retornos, proteção, vídeo, áudio, USB e sensores locais.'
+    };
+    pick.innerHTML='<div class="hint can-hint"><strong>Proposta CAN</strong> · '+summary[canScope.value]+
+      ' <a href="bateria-auxiliar.html#can">Esquema e testes</a></div>';
+    return;
+  }
   if(mode==='xray'&&HarumiWiring.circuits[wireCircuit.value]){
     const item=HarumiWiring.circuits[wireCircuit.value];
     const count=routes.filter(routeMatches).length;
@@ -1697,7 +1815,7 @@ const endpointLabel=e=>e.terminal?e.name+' ['+e.terminal+']':e.name;
 const wireId=route=>'L-'+String(Number(route.id)+1).padStart(3,'0');
 function showPartWires(){
   const {part,nodeName}=focusedPart.userData;
-  const selected=routes.filter(connectedRoute);
+  const selected=routes.filter(routeMatches);
   const wrap=document.createElement('section');
   wrap.className='part-wires';
   const name=document.createElement('div');
@@ -1752,9 +1870,9 @@ function showPartWires(){
 }
 document.getElementById('wireExport').onclick=()=>{
   const headings=['ID','Circuito','Tipo','Origem','Destino','Função','Especificação de referência',
-    'Comprimento medido (m)','Seção (mm²)','Corrente (A)','Fusível (A)','Conector / pino confirmado'];
+    'Comprimento medido (m)','Seção (mm²)','Corrente (A)','Fusível (A)','Conector / pino confirmado','Situação na proposta CAN'];
   const rows=routes.map(route=>[wireId(route),HarumiWiring.circuits[route.circuit].name,ROUTE_TYPES[route.type][0],
-    endpointLabel(route.from),endpointLabel(route.to),route.details,HarumiTech.connection(route)+' · '+HarumiTech.wire(route),'','','','','']);
+    endpointLabel(route.from),endpointLabel(route.to),route.details,HarumiTech.connection(route)+' · '+HarumiTech.wire(route),'','','','','',wireStatus(route)]);
   const csv=[headings,...rows].map(row=>row.map(cell=>'"'+String(cell).replace(/"/g,'""')+'"').join(';')).join('\r\n');
   const url=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
   const link=document.createElement('a');
@@ -1767,7 +1885,7 @@ function showRoute(route){
   const circuit=HarumiWiring.circuits[route.circuit].name;
   const connection=route.type==='rf'?'Comunicação sem fio':'Trajeto aproximado';
   pick.innerHTML=`<div class="route-endpoints">${wireId(route)} · ${esc(endpointLabel(route.from))} → ${esc(endpointLabel(route.to))}</div>
-    <div class="r"><span class="tag"><i style="background:${route.displayColor}"></i>${circuit}</span><span class="tag">${connection}</span></div>
+    <div class="r"><span class="tag"><i style="background:${route.displayColor}"></i>${circuit}</span><span class="tag">${connection}</span><span class="tag">${wireStatus(route)}</span></div>
     ${route.details?`<div class="route-detail">${esc(route.details)}</div>`:''}
     <p class="tech-spec"><strong>${esc(HarumiTech.connection(route))}</strong><br>${esc(HarumiTech.wire(route))}</p>
     <button type="button" class="btn" data-frame>Enquadrar ligação</button>`;
@@ -1832,6 +1950,12 @@ wireLayer.onchange=()=>{
 for(const button of wireViews.querySelectorAll('[data-view]')){
   button.onclick=()=>selectWireView(button.dataset.view,true);
 }
+document.getElementById('goCan').onclick=()=>{
+  canScope.value='rede';
+  selectWireView('projeto',false);
+  selectCircuit('can',true);
+};
+canScope.onchange=()=>selectCircuit('can',true);
 wireCircuit.onchange=()=>selectCircuit(wireCircuit.value,wireCircuit.value!=='all');
 circuitFrame.onclick=()=>frameWires(routes.filter(r=>routeMatches(r)&&connectedRoute(r)));
 wireType.onchange=()=>{
@@ -1891,6 +2015,9 @@ loadPrintedCase();
   ctl.update();
   if(mode==='xray'){
     if(params.has('fiacao'))selectWireView(params.get('fiacao'),!params.has('circuito'));
+    if(params.get('circuito')==='can'&&Array.from(canScope.options).some(opt=>opt.value===params.get('can'))){
+      canScope.value=params.get('can');
+    }
     if(params.has('circuito'))selectCircuit(params.get('circuito'),true);
   }
 }

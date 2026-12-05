@@ -15,6 +15,7 @@ window.HarumiWiring=(() => {
     returns:{name:'Retornos e massa',color:'#a2b4c9'},
     control:{name:'Comando e proteções',color:'#cf9fe8'},
     thermal:{name:'Ventilação da bateria',color:'#84dbc6'},
+    can:{name:'Barramento CAN auxiliar',color:'#55ddcb'},
     data:{name:'USB, vídeo e sensores',color:'#73a9ef'},
     audio:{name:'Áudio',color:'#78d0a1'},
     air:{name:'Ventilação da central',color:'#84dbc6'}
@@ -57,8 +58,8 @@ window.HarumiWiring=(() => {
     [22,'Tela','screenReg','Ramal e modelo da tela a confirmar.'],
     [23,'Hub USB','hubpwr','Fonte do hub ativo.'],
     [24,'DVR 360','dvr','Ramal do DVR e das câmeras do kit.'],
-    [25,'Nó dianteiro','frontReg','Alimentação pelo ramal auxiliar; USB de dados separado.'],
-    [26,'Nó traseiro','rearReg','Alimentação pelo ramal auxiliar; dados por ESP-NOW.'],
+    [25,'Nó dianteiro','frontReg','Alimentação pelo ramal auxiliar; dados pelo CAN na proposta.'],
+    [26,'Nó traseiro','rearReg','Alimentação pelo ramal auxiliar; dados pelo CAN na proposta.'],
     [27,'Ventoinhas da central','fanReg','Duas ventoinhas de 5 V da caixa do Orange Pi.'],
     [28,'Amplificador','amp','Ramal opcional se o Pioneer não atender à montagem.'],
     [29,'Interfaces e controle','signalReg','Sinais automotivos, interface e desligamento do Orange Pi.']
