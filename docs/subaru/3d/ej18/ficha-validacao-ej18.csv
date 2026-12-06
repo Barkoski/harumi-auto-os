@@ -1,0 +1,27 @@
+Conjunto;Dado a registrar;Unidade ou evidência;Resultado;Fonte ou procedimento;Responsável;Data
+Identificação;Gravação e variante do motor;foto ou código;;;;
+Identificação;Código do câmbio e diferencial traseiro;foto ou código;;;;
+Documentação;Autorização prévia e empresa com CAT aplicável;protocolo e documentos;;;;
+Bloco;Laudo de trincas camisas e planicidade;laudo;;;;
+Bloco;Diâmetro final aceito em cada cilindro;mm e ficha dos cilindros;;;;
+Bloco;Túnel dos mancais com fixadores apertados;mm por mancal;;;;
+Virabrequim;Curso e batimento;mm;;;;
+Virabrequim;Colos de mancal e moentes de biela;mm individual em dois eixos;;;;
+Virabrequim;Posição e folga axial;mancal e mm;;;;
+Bielas;Entre-centros larguras chanfros pino e alojamento;desenho e mm;;;;
+Pistões;Diâmetro no ponto de medição altura de compressão e volume de coroa;desenho mm e cm³;;;;
+Bronzinas;Folga de óleo e folga lateral com conjunto montado;mm por posição;;;;
+Juntas e fixadores;Furo galerias espessura comprimida rosca comprimento e engate;desenho e mm;;;;
+Cabeçotes;Volumes de câmara planicidade e rugosidade;cm³ por câmara mm e Ra com unidade;;;;
+Montagem a seco;Folgas pistão–válvula pistão–cabeçote e biela–bloco;mm por cilindro;;;;
+Sincronismo;Forma de onda de rotação e fase e ponto conferido;oscilograma e graus;;;;
+Cofre;Folgas do turbo escape capô e coluna da direção;mm em repouso e com movimento;;;;
+Turbo;Placa variante flanges e tipo de refrigeração;foto e ficha;;;;
+Óleo;Pressões a quente por rotação e desnível do retorno;kPa ou bar e mm;;;;
+Combustível;Combustível escolhido dados do bico e curva da bomba;fichas;;;;
+Combustível;Corrente e tensão sob carga e pressão diferencial no bico;A V e bar;;;;
+Arrefecimento;Temperatura do motor do óleo e IAT em carga;°C e log;;;;
+FT470;Firmware pinagem e funções de proteção testadas;versão esquema e log;;;;
+AWD;Relações final dianteira de transferência e traseira;ficha ou contagem;;;;
+Freios e rodas;Encaixe balanceamento folgas e ensaio de frenagem;laudo e mm;;;;
+Dinamômetro AWD;Torque potência nas rodas e método de estimativa no motor;curva relatório e log;;;;
