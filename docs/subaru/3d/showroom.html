@@ -2080,7 +2080,7 @@ function selectEngineItem(id,zoom=false){
     if(item&&!matchMedia('(prefers-reduced-motion: reduce)').matches)setEnginePlayback(true);
   }
   if(!item){
-    pick.innerHTML='<div class="t">Preparação turbo do EJ18</div><p class="m">Dimensionamento para 300 cv. Mapa de uso até 280 cv. Toque numa peça para ver os encaixes.</p>'+
+    pick.innerHTML='<div class="t">EJ18 turbo · até 200 cv no motor</div><p class="m">Entrega progressiva de torque para a caixa manual TY752VY3BA. Toque numa peça para ver os encaixes.</p>'+
       '<div class="pick-actions"><a class="btn" href="ej18/?vista=fluxos">Ver conjunto na bancada</a><a class="btn" href="ej18/?vista=explodido">Abrir internos</a><a class="btn" href="ej18/relatorio.html#turbo-economico">Ficha do projeto</a></div>';
     pick.insertBefore(makeEngineLegend(),pick.querySelector('.pick-actions'));
     pick.scrollTop=0;
