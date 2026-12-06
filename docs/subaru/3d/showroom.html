@@ -133,6 +133,9 @@ body[data-mode=car] .pick:has(.hint) { background:transparent; box-shadow:none; 
 #paint { display:flex; gap:7px; }
 .sw { width:24px; height:24px; }
 body:not([data-mode=car]) .paint { display:none; }
+body:not([data-mode=car]) .video-car-controls { display:none; }
+.video-car-controls { display:flex; gap:6px; margin-top:7px; pointer-events:auto; }
+.video-car-controls .btn { font-size:12px; }
 .hs .d { border-radius:50%; width:15px; height:15px; box-shadow:0 0 0 3px #20252675; }
 .hs .l { border-radius:6px; font-size:13px; }
 #credit { right:clamp(14px,2.6vw,44px); bottom:94px; max-width:240px; }
@@ -296,6 +299,10 @@ body[data-cofre=ej18] #vSys { display:none; }
       <a class="btn" href="ej18/">Motor EJ18 em 3D</a>
       <button class="btn" type="button" id="goEngineBay">EJ18 no cofre</button>
     </div>
+    <div class="video-car-controls" aria-label="Abrir o Subaru">
+      <button type="button" class="btn" id="showHood" aria-pressed="false">Abrir capô</button>
+      <button type="button" class="btn" id="showCabin" aria-pressed="false">Ver cabine direita</button>
+    </div>
   </section>
 
   <nav class="card tools" aria-label="Câmera">
@@ -427,6 +434,7 @@ body[data-cofre=ej18] #vSys { display:none; }
 <script src="ej18/geometria.js?v=bancadas-1"></script>
 <script src="ej18/integracao-turbo.js?v=bancadas-1"></script>
 <script src="cofre-ej18.js?v=bancadas-1"></script>
+<script src="carro-video.js?v=video-1"></script>
 <link rel="stylesheet" href="ej18/fluxos.css?v=1">
 <script>
 if(!window.THREE){document.getElementById('load').textContent='Sem internet: o three.js não carregou.';throw new Error('three');}
@@ -493,7 +501,7 @@ const P=[
 ].map(([id,name,group,dimensions,estimated,count,connection,positions]) =>
   [id,name,group,dimensions,estimated,()=>HarumiParts.make(id==='bat'?'batPioneiro':id==='canFront'||id==='canRear'?'canTransceiver':id,dimensions),count,connection,
     positions.map(([x,y,z])=>[-x-dimensions[0],y,z])]);
-const CAR=["car","Subaru Impreza 1993 Sport Wagon (Harumi)","Carroceria",[4350,1690,1415],true,null,1,"ative o Raio-X para ver as peças por dentro"];
+const CAR=["car","Subaru Impreza 1993 Sport Wagon (Harumi)","Carroceria",[4350,1690,1470],true,null,1,"carroceria reconstruída com o vídeo de referência"];
 
 // ===== cena =====
 const cv = document.getElementById('cv');
@@ -545,351 +553,11 @@ studioLight(0xe9eff2, .28, 3800, 2100, 5400);
   studio.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
 }
 
-// ===== carro =====
-const paint = new THREE.MeshPhysicalMaterial({
-  color: new THREE.Color(0x171a1e).convertSRGBToLinear(),
-  metalness: .27, roughness: .29, clearcoat: .43, clearcoatRoughness: .27
-});
-const glass = new THREE.MeshPhysicalMaterial({
-  color: new THREE.Color(0x35444c).convertSRGBToLinear(), metalness: .41, roughness: .22, clearcoat: .54, clearcoatRoughness: .24
-});
-const trim = mat(0x242727, {roughness: .72, metalness: .02});
-const gap = mat(0x302125, {roughness: .8, metalness: 0});
-const rubber = mat(0x222321, {roughness: .88, metalness: 0});
-const tread = mat(0x191b1a, {roughness: .96, metalness: 0});
-const alloy = mat(0xb8b9b3, {roughness: .36, metalness: .73});
-const brake = mat(0x565759, {roughness: .54, metalness: .53});
-const headlamp = mat(0xe2dfca, {roughness: .24, metalness: .31});
-const amber = mat(0xce742b, {roughness: .25, metalness: .16});
-const tail = mat(0x8f2024, {roughness: .24, metalness: .26});
-const carMats = [paint, glass, trim, gap, rubber, tread, alloy, brake, headlamp, amber, tail];
-carMats.slice(2).forEach(material => material.color.convertSRGBToLinear());
-const edgeMat = new THREE.LineBasicMaterial({color: 0xbacbd4, transparent: true, opacity: 0});
+// The reference car uses the same axes and mount points as the electrical study.
 const car = new THREE.Group();
-const proc = new THREE.Group();
+const {proc,paint,carMats,edgeMat,hood,driverDoor,driverSide,interior}=makeSubaruVideoModel({mat,B,CY,CAR});
 car.add(proc);
 scene.add(car);
-
-function v(x, y, z) {
-  return new THREE.Vector3(x, y, z);
-}
-
-// Seções longitudinais em mm: z, meia largura, altura e largura do ombro.
-// A origem e os eixos dos pontos do Raio-X são compartilhados com a carroceria.
-const stations = [
-  [-2175, 710, 862, 660], [-2110, 789, 868, 724], [-1960, 828, 892, 769],
-  [-1500, 842, 899, 784], [-900, 837, 890, 776], [-260, 821, 883, 760],
-  [420, 826, 879, 762], [890, 836, 873, 772], [1260, 843, 849, 780],
-  [1730, 821, 808, 753], [2020, 782, 771, 701], [2120, 739, 748, 654],
-  [2175, 677, 728, 616]
-];
-
-function profile(z) {
-  const i = stations.findIndex(s => s[0] >= z);
-  if (i <= 0) return i === 0 ? stations[0] : stations[stations.length - 1];
-  const a = stations[i - 1], b = stations[i];
-  const span = b[0] - a[0], t = (z - a[0]) / span;
-  const before = stations[Math.max(0, i - 2)], after = stations[Math.min(stations.length - 1, i + 1)];
-  return a.map((n, j) => {
-    const m0 = span * (b[j] - before[j]) / (b[0] - before[0]);
-    const m1 = span * (after[j] - a[j]) / (after[0] - a[0]);
-    return THREE.MathUtils.lerp(n, b[j], t * t * (3 - 2 * t))
-      + t * (1 - t) * ((1 - t) * m0 - t * m1);
-  });
-}
-
-function sill(z) {
-  const d = Math.min(Math.abs(z - 1260), Math.abs(z + 1260));
-  const arch = d < 353 ? 233 + 421 * Math.sqrt(1 - (d / 353) ** 2) : 233;
-  const ends = Math.max(0, (Math.abs(z) - 1730) / 445);
-  const low = 233 + ends ** 2 * 112;
-  // O arco só substitui a soleira do lado interno da abertura vertical.
-  return Math.max(low, arch);
-}
-
-function flank(xSign, z, y, offset = 0) {
-  const [, width, shoulderY, shoulderX] = profile(z);
-  let x;
-  if (y > shoulderY - 125) {
-    const t = THREE.MathUtils.clamp((shoulderY - y) / 125, 0, 1);
-    x = THREE.MathUtils.lerp(shoulderX, width, Math.sin(t * Math.PI / 2));
-  } else {
-    const t = THREE.MathUtils.clamp((shoulderY - 125 - y) / (shoulderY - 355), 0, 1);
-    x = width - 58 * t ** 2;
-  }
-  return v(xSign * (x + offset), y, wrapCorner(z, 1));
-}
-
-function skin(material, columns, rows, point, reverse = false) {
-  const positions = [], indices = [];
-  for (let j = 0; j <= rows; j++) {
-    for (let i = 0; i <= columns; i++) {
-      const p = point(i / columns, j / rows);
-      positions.push(p.x, p.y, p.z);
-    }
-  }
-  for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < columns; i++) {
-      const a = j * (columns + 1) + i, b = a + 1, c = a + columns + 1, d = c + 1;
-      indices.push(...(reverse ? [a, c, b, b, c, d] : [a, b, c, b, d, c]));
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  const mesh = new THREE.Mesh(geometry, material);
-  proc.add(mesh);
-  return mesh;
-}
-
-function piping(material, points, radius) {
-  const curve = new THREE.CatmullRomCurve3(points);
-  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(6, points.length * 2), radius, 7, false), material);
-  proc.add(mesh);
-  return mesh;
-}
-
-function strip(material, a, b, height, side) {
-  skin(material, 32, 2, (u, t) => {
-    const z = THREE.MathUtils.lerp(a, b, u);
-    return flank(side, z, height(z) + (t - .5) * 19, 2);
-  }, side > 0);
-}
-
-const zAlong = u => THREE.MathUtils.lerp(-2175, 2175, u);
-function wrapCorner(z, x) {
-  const end = Math.max(0, (Math.abs(z) - 1840) / 335);
-  return z - Math.sign(z) * 76 * end ** 2 * Math.abs(x) ** 3;
-}
-function deck(z, u) {
-  const [, , y, x] = profile(z);
-  return v(x * u, y + 33 * (1 - u * u), wrapCorner(z, u));
-}
-const bridge = skin(paint, 24, 120, (u, t) => deck(zAlong(t), 2 * u - 1), true);
-
-for (const side of [-1, 1]) {
-  skin(paint, 260, 15, (u, t) => {
-    const z = zAlong(u);
-    return flank(side, z, THREE.MathUtils.lerp(sill(z), profile(z)[2], t));
-  }, side > 0);
-
-  // Borda interna escura revela a espessura do paralama na caixa da roda.
-  for (const axle of [-1260, 1260]) {
-    skin(trim, 36, 2, (u, t) => {
-      const a = Math.PI * u, z = axle + 353 * Math.cos(a), y = 233 + 421 * Math.sin(a);
-      const p = flank(side, z, y);
-      return v(p.x - side * t * 150, p.y - t * 12, p.z);
-    }, side > 0);
-    skin(trim, 36, 1, (u, t) => {
-      const a = Math.PI * u;
-      return v(side * 606, 233 + t * 421 * Math.sin(a), axle + 353 * Math.cos(a));
-    }, side < 0);
-  }
-
-  for (const door of [[-1120, -305], [-305, 950]]) {
-    const [rear, front] = door;
-    for (const z of [rear, front]) {
-      if (z === rear && z !== -1120) continue;
-      const end = Math.max(sill(z) + 26, 285);
-      piping(gap, [end, 475, 640, 770, profile(z)[2] - 6].filter(y => y >= end).map(y => flank(side, z, y, 2)), 3.5);
-    }
-    const z = rear + 115;
-    const p = flank(side, z, 776, 6);
-    B(proc, 12, 25, 119, p.x - 6, p.y, p.z, trim);
-    B(proc, 13, 8, 94, p.x - 6.5, p.y + 14, p.z + 12, paint);
-  }
-  // Friso interrompido nos arcos e no encontro dos para-choques.
-  for (const [a, b] of [[-2110, -1580], [-930, 930], [1580, 2080]]) strip(trim, a, b, () => 498, side);
-  strip(trim, -892, 892, () => 277, side);
-
-  // Retrovisores arredondados com base triangular.
-  const mirror = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14), paint);
-  mirror.scale.set(118, 55, 85);
-  mirror.position.set(side * 871, 961, 856);
-  mirror.rotation.y = side * .2;
-  proc.add(mirror);
-  const mirrorBack = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), alloy);
-  mirrorBack.scale.set(99, 43, 15);
-  mirrorBack.position.set(side * 878, 961, 788);
-  proc.add(mirrorBack);
-  B(proc, 107, 36, 75, side * 765 - 53, 915, 819, trim);
-
-  // Junta do capô acompanha a curvatura da chapa.
-  piping(gap, Array.from({length: 17}, (_, i) => {
-    const p = deck(929 + i * 73, side * (.77 + i * .005));
-    p.y += 2;
-    return p;
-  }), 3);
-}
-
-// Cabine com coluna A inclinada, vidros laterais separados e portão traseiro.
-function cabin(u, t, side) {
-  const rear = THREE.MathUtils.lerp(-2120, -1650, t);
-  const front = THREE.MathUtils.lerp(964, 324, t);
-  const z = THREE.MathUtils.lerp(rear, front, u);
-  const x = THREE.MathUtils.lerp(profile(z)[3] - 9, 614, t) + Math.sin(t * Math.PI) * 22;
-  const y = THREE.MathUtils.lerp(profile(z)[2] + 12, 1382 - 45 * (1 - u) ** 3 - 31 * u ** 4, t);
-  return v(side * x, y, z);
-}
-
-const cabinSides = [];
-for (const side of [-1, 1]) {
-  cabinSides.push(skin(paint, 36, 10, (u, t) => cabin(u, t, side), side > 0));
-  for (const [lo, hi] of [[.06, .34], [.366, .647], [.674, .965]]) {
-    const windowSurface = (pad, depth) => (u, t) => {
-      const x = THREE.MathUtils.lerp(lo + pad, hi - pad, u);
-      const y = THREE.MathUtils.lerp(.07 + pad, .928 - pad, t);
-      const p = cabin(x, y, side);
-      p.x += side * depth;
-      return p;
-    };
-    skin(trim, 14, 8, windowSurface(0, 3), side > 0);
-    skin(glass, 16, 8, windowSurface(.012, 6), side > 0);
-  }
-}
-function endGlass(u, t, front, depth) {
-  const x = 2 * u - 1;
-  const edge = cabin(front ? 1 : 0, t, 1);
-  const crown = 1 - x ** 2;
-  return v(edge.x * x, edge.y + (18 + 20 * t) * crown, edge.z + (front ? 1 : -1) * (depth + 31 * crown * Math.sin(Math.PI * t)));
-}
-for (const front of [true, false]) {
-  skin(paint, 26, 12, (u, t) => endGlass(u, t, front, 0), !front);
-  skin(trim, 24, 10, (u, t) => endGlass(.038 + .924 * u, .048 + .91 * t, front, 4), !front);
-  skin(glass, 24, 10, (u, t) => endGlass(.058 + .884 * u, .083 + .841 * t, front, 8), !front);
-  const y = front ? .13 : .19;
-  piping(trim, [.32, .48, .66].map((x, i) => endGlass(x, y + .041 * i, front, 15)), 9);
-  if (front) piping(trim, [.09, .23, .43].map((x, i) => endGlass(x, y + .036 * i, true, 15)), 8);
-}
-const roof = skin(paint, 26, 48, (u, t) => {
-  const edge = cabin(t, 1, 1), x = 2 * u - 1;
-  return v(x * edge.x, edge.y + 38 * (1 - x ** 2), edge.z);
-}, true);
-
-// Peças finas seguem a curvatura da frente e do portão.
-function fascia(u, y, front, depth) {
-  const side = front ? 1 : -1;
-  const x = 2 * u - 1;
-  const end = 2175 * side;
-  const [, , topY] = profile(end);
-  const crown = 33 * (1 - x * x);
-  const height = Math.min(y, topY + crown + Math.max(depth, 0) * .18);
-  const width = Math.abs(flank(1, end, height - crown).x);
-  return v(x * (width + Math.max(depth, 0) * .9), height, wrapCorner(end, x) + side * depth);
-}
-function fasciaPanel(material, front, x0, x1, y0, y1, depth, rake = 0) {
-  return skin(material, 20, 5, (u, t) => {
-    const x = THREE.MathUtils.lerp(x0, x1, u);
-    return fascia(x, THREE.MathUtils.lerp(y0, y1, t) + rake * (Math.abs(2 * x - 1) - .5), front, depth);
-  }, !front);
-}
-for (const front of [true, false]) {
-  const end = front ? 2175 : -2175;
-  skin(paint, 40, 22, (u, t) => {
-    const top = deck(end, 2 * u - 1);
-    return fascia(u, THREE.MathUtils.lerp(sill(end), top.y, t), front, 0);
-  }, !front);
-  skin(paint, 40, 12, (u, t) => {
-    const taper = Math.sin(t * Math.PI);
-    return fascia(u, 333 + t * 216, front, 2 + 16 * taper);
-  }, !front);
-  fasciaPanel(trim, front, .04, .96, 486, 517, 10);
-  fasciaPanel(trim, front, .347, .653, front ? 370 : 540, front ? 439 : 650, 14);
-}
-fasciaPanel(trim, true, .344, .656, 597, 718, 10);
-for (let y = 613; y < 710; y += 22) {
-  fasciaPanel(alloy, true, .365, .635, y, y + 3, 13);
-}
-for (const side of [-1, 1]) {
-  const bounds = (a, b) => side < 0 ? [a, b] : [1 - b, 1 - a];
-  fasciaPanel(trim, true, ...bounds(.04, .346), 591, 734, 10, -15);
-  fasciaPanel(headlamp, true, ...bounds(.073, .337), 607, 720, 16, -15);
-  fasciaPanel(amber, true, ...bounds(.045, .088), 606, 709, 17, -15);
-  for (let x = .105; x < .329; x += .012) {
-    fasciaPanel(alloy, true, ...bounds(x, x + .0013), 617, 706, 17, -15);
-  }
-  fasciaPanel(trim, false, ...bounds(.039, .346), 624, 807, 12);
-  fasciaPanel(tail, false, ...bounds(.045, .34), 653, 801, 17);
-  fasciaPanel(amber, false, ...bounds(.045, .193), 633, 663, 18);
-  fasciaPanel(headlamp, false, ...bounds(.193, .32), 633, 663, 18);
-  strip(amber, 1930, 2000, () => 733, side);
-}
-const badge = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10), mat(0x253c52, {metalness: .45}));
-badge.scale.set(35, 18, 4);
-badge.position.set(0, 677, 2190);
-proc.add(badge);
-carMats.push(badge.material);
-const plateCanvas = document.createElement('canvas');
-plateCanvas.width = 256;
-plateCanvas.height = 88;
-const plateContext = plateCanvas.getContext('2d');
-plateContext.fillStyle = '#e2dfd2';
-plateContext.fillRect(0, 0, 256, 88);
-plateContext.font = 'bold 44px system-ui';
-plateContext.textAlign = 'center';
-plateContext.textBaseline = 'middle';
-plateContext.fillStyle = '#262d2b';
-plateContext.fillText('IMPREZA', 128, 43, 227);
-const plateMap = new THREE.CanvasTexture(plateCanvas);
-plateMap.encoding = THREE.sRGBEncoding;
-const plateMaterial = new THREE.MeshStandardMaterial({map:plateMap, roughness:.74});
-carMats.push(plateMaterial);
-for (const front of [true, false]) {
-  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(312, 78), plateMaterial);
-  plaque.position.set(0, front ? 424 : 587, front ? 2197 : -2196);
-  plaque.rotation.y = front ? 0 : Math.PI;
-  proc.add(plaque);
-}
-CY(proc, 30, 138, 'z', -527, 315, -2115, alloy, null, 24);
-CY(proc, 22, 9, 'z', -527, 315, -2187, trim, null, 24);
-
-for (const side of [-1, 1]) for (const axle of [-1260, 1260]) {
-  const wheel = new THREE.Group();
-  const section = [[176, -94], [230, -98], [271, -91], [289, -76], [299, -47],
-    [300, 0], [299, 47], [289, 76], [271, 91], [230, 98], [176, 94]];
-  const tire = new THREE.Mesh(new THREE.LatheGeometry(section.map(([r, x]) => new THREE.Vector2(r, x)), 64), rubber);
-  tire.rotation.z = -Math.PI / 2;
-  wheel.add(tire);
-  for (const x of [-41, -15, 15, 41]) {
-    const channel = new THREE.Mesh(new THREE.TorusGeometry(299, 2.8, 6, 64), tread);
-    channel.rotation.y = Math.PI / 2;
-    channel.position.x = x;
-    wheel.add(channel);
-  }
-  CY(wheel, 161, 95, 'x', side * 22, 0, 0, brake, null, 40);
-  CY(wheel, 151, 13, 'x', side * 80, 0, 0, trim, null, 40);
-  for (const [r, thick, x] of [[179, 9, 87], [162, 5, 91]]) {
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(r, thick, 9, 56), alloy);
-    lip.rotation.y = Math.PI / 2;
-    lip.position.x = side * x;
-    wheel.add(lip);
-  }
-  for (let i = 0; i < 6; i++) {
-    const a = Math.PI * i / 3 + .13;
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(20, 135, 35), alloy);
-    spoke.position.set(side * 89, 97 * Math.cos(a), 97 * Math.sin(a));
-    spoke.rotation.x = a;
-    wheel.add(spoke);
-  }
-  CY(wheel, 59, 27, 'x', side * 88, 0, 0, alloy, null, 36);
-  for (let i = 0; i < 5; i++) {
-    const a = i * 2 * Math.PI / 5;
-    CY(wheel, 8, 7, 'x', side * 105, 39 * Math.cos(a), 39 * Math.sin(a), trim, null, 8);
-  }
-  wheel.position.set(side * 721, 300, axle);
-  proc.add(wheel);
-}
-
-for (const mesh of [bridge, roof, ...cabinSides]) {
-  const outline = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 35), edgeMat);
-  proc.add(outline);
-}
-proc.traverse(mesh => { if (mesh.isMesh) mesh.userData.part = CAR; });
-for (const material of carMats) {
-  material.userData.base = material.opacity;
-  material.userData.tr = material.transparent;
-}
 
 // ===== modelo real (.glb) =====
 let realCar=null;const realPaint=[],realMats=[];
@@ -922,6 +590,8 @@ function useRealModel(gltf,nome){
   if(!realPaint.length){area.forEach((v,m)=>{if(v>bigVal&&m.color&&!m.transparent){bigVal=v;bigArea=m;}});if(bigArea)realPaint.push(bigArea);}
   const cur=pBox.querySelector('[aria-pressed=true]');realPaint.forEach(m=>{if(cur)m.color.set(cur.style.background).convertSRGBToLinear();if('metalness'in m){m.metalness=.5;m.roughness=.3;}});
   realCar=holder;car.add(holder);proc.visible=false;lastX=-1;
+  document.getElementById('showHood').disabled=true;
+  document.getElementById('showCabin').disabled=true;
   document.getElementById('rot180').hidden=false;
   // credito exigido pela licenca CC BY, conforme o arquivo carregado
   const CR=[[/22b/i,"Subaru Impreza 22B","DRIVER-FIRE","https://sketchfab.com/3d-models/subaru-impreza-22b-31dfa703990a41b49465acec66b69f97"],
@@ -938,17 +608,6 @@ function loadGlbFile(f){if(!f)return;const glbMsg=document.getElementById('glbMs
     useRealModel(g,f.name);
   },undefined,
     ()=>{URL.revokeObjectURL(url);glbMsg.textContent='Não consegui abrir esse arquivo. Use .glb (um arquivo só).';});}
-
-// interior (so no Raio-X)
-const intM=new THREE.MeshStandardMaterial({color:0x2b3a58,transparent:true,opacity:0,depthWrite:false,roughness:.8});
-const interior=new THREE.Group();scene.add(interior);
-{const add=(nome,w,h,d,x,y,z,rx=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),intM);m.position.set(x,y,z);m.rotation.x=rx;
-   m.userData.part=["int",nome,"Interior",[],false,null,1,"referência de posição (aproximada)"];interior.add(m);};
- add("Painel",1500,300,250,0,800,1150);add("Porta-luvas",420,180,40,-380,640,1010);
- [-380,380].forEach(x=>{add("Banco dianteiro",500,120,500,x,400,150);add("Encosto",500,600,110,x,720,-130,-.18);});
- add("Banco traseiro",1300,120,480,0,400,-720);add("Encosto traseiro",1300,520,110,0,700,-1000,-.2);
- [560,120,-120,-640].forEach(x=>add("Saída de ar",110,55,10,x,820,1022));
- const v=new THREE.Mesh(new THREE.TorusGeometry(190,22,12,40),intM);v.position.set(380,880,860);v.rotation.x=-1.1;v.userData.part=["int","Volante","Interior",[],false,null,1,"motorista à direita"];interior.add(v);}
 
 const plat = new THREE.Group();
 scene.add(plat);
@@ -2287,7 +1946,7 @@ const benchEdge=new THREE.LineBasicMaterial({color:0x81908a});
 // ===== camera =====
 let fly=null;
 const XRAY_HOME={p:[-5500,4300,5400],t:[0,335,0]};
-const HOME={p:[-5780,1990,4840],t:[0,615,0]};
+const HOME={p:[-5770,2020,4490],t:[0,650,0]};
 function fit(p,t){const k=Math.max(1, 1.03 / cam.aspect);return [t[0]+(p[0]-t[0])*k,t[1]+(p[1]-t[1])*k,t[2]+(p[2]-t[2])*k];}
 function flyTo(p,t,ms=1300){fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...t),s:performance.now(),ms:matchMedia('(prefers-reduced-motion: reduce)').matches?1:ms};}
 const stopSpin=()=>{ctl.autoRotate=false;document.getElementById('vSpin').setAttribute('aria-pressed','false');};
@@ -2296,6 +1955,8 @@ ctl.addEventListener('start',()=>{fly=null;stopSpin();});
 // ===== modos =====
 let mode='car',xr=0,xrT=0,lastX=-1;
 let engineBay=null,engineBayActive=false;
+let openCarPanel='';
+const hoodButton=document.getElementById('showHood'),cabinButton=document.getElementById('showCabin');
 const engineBayTools=document.getElementById('engineBayTools');
 const engineSystem=document.getElementById('engineSystem');
 const engineItem=document.getElementById('engineItem');
@@ -2340,14 +2001,17 @@ function closeEngineBay(){
   setEnginePlayback(false);
   if(engineBay){engineBay.root.visible=false;engineBay.flow.visible=false;}
 }
-function openEngineBay(initialItem){
-  setMode('xray',true);
+function ensureEngineBay(){
   if(!engineBay){
     engineBay=makeHarumiEngineBay();
     scene.add(engineBay.root);
     engineSystem.replaceChildren(new Option('Todos os circuitos','all'),
       ...Object.entries(engineBay.systems).map(([id,name])=>new Option(name,id)));
   }
+}
+function openEngineBay(initialItem){
+  setMode('xray',true);
+  ensureEngineBay();
   engineBayActive=true;
   document.body.dataset.cofre='ej18';
   engineBayTools.hidden=false;
@@ -2462,7 +2126,7 @@ document.getElementById('goEngineBay').onclick=()=>openEngineBay();
 document.getElementById('exitEngineBay').onclick=()=>setMode('xray');
 document.getElementById('frameEngineBay').onclick=()=>frameEngineBay(engineBay.parts.get(engineItem.value)||engineBay.pipes.get(engineItem.value));
 const mBtns={car:document.getElementById('mCar'),xray:document.getElementById('mX'),ban:document.getElementById('mBan')};
-function setMode(m,noFly){const prev=mode,fromEngineBay=engineBayActive;closeEngineBay();mode=m;document.body.dataset.mode=m;benchParts.hidden=m!=='ban';xrayTools.hidden=m!=='xray';
+function setMode(m,noFly){const prev=mode,fromEngineBay=engineBayActive;closeEngineBay();mode=m;document.body.dataset.mode=m;benchParts.hidden=m!=='ban';xrayTools.hidden=m!=='xray';setCarPanel('',false);
   clearInspection();lastX=-1;activeRoute=null;focusedPart=null;focusedGroup=null;refreshWires();for(const k in mBtns)mBtns[k].setAttribute('aria-pressed',k===m);
   clearSel();
   if(m==='ban'){if(!bench)buildBench();setBenchContent('parts');benchReturnPart=null;selectBenchGroup(benchGroup.value,false);car.visible=plat.visible=interior.visible=false;parts.visible=false;stopSpin();
@@ -2476,10 +2140,31 @@ function setMode(m,noFly){const prev=mode,fromEngineBay=engineBayActive;closeEng
   hsl.style.display=m==='xray'?'':'none';}
 function applyXray(x){if(Math.abs(x-lastX)<.002)return;lastX=x;const tr=x>.003;
   carMats.forEach(m=>{const b=m.userData.base??1,t0=!!m.userData.tr;m.opacity=b*(1-.93*x);if(m.transparent!==(tr||t0)){m.transparent=tr||t0;m.needsUpdate=true;}m.depthWrite=!tr&&!t0;});
-  edgeMat.opacity=.40*x;intM.opacity=.12*x;interior.visible=x>.03&&mode!=='ban';
+  edgeMat.opacity=.40*x;interior.visible=mode!=='ban';
   if(parts)parts.visible=x>.03&&mode!=='ban'&&!engineBayActive;
   if(cables)cables.visible=x>.38&&wireLayer.value!=='parts';}
 mBtns.car.onclick=()=>setMode('car');mBtns.xray.onclick=()=>setMode('xray');mBtns.ban.onclick=()=>setMode('ban');
+function setCarPanel(panel,frame=true){
+  openCarPanel=panel;
+  hoodButton.setAttribute('aria-pressed',String(panel==='hood'));
+  cabinButton.setAttribute('aria-pressed',String(panel==='cabin'));
+  hoodButton.textContent=panel==='hood'?'Fechar capô':'Abrir capô';
+  cabinButton.textContent=panel==='cabin'?'Fechar cabine':'Ver cabine direita';
+  if(panel==='hood'){
+    ensureEngineBay();
+    engineBay.setExploded(false);
+    engineBay.select('','none',['engine','turbo','cooler','radiator','filter','gate','recirc','regulator','rails','ignition','power']);
+    engineBay.flow.visible=false;
+    engineBay.root.visible=true;
+  }else if(engineBay&&!engineBayActive)engineBay.root.visible=false;
+  if(!frame)return;
+  stopSpin();
+  const target=panel==='hood'?[0,700,1360]:panel==='cabin'?[driverSide*382,756,695]:HOME.t;
+  const position=panel==='hood'?[-3910,2490,4550]:panel==='cabin'?[driverSide*2170,1290,-470]:HOME.p;
+  flyTo(fit(position,target),target,900);
+}
+hoodButton.onclick=()=>setCarPanel(openCarPanel==='hood'?'':'hood');
+cabinButton.onclick=()=>setCarPanel(openCarPanel==='cabin'?'':'cabin');
 
 // ===== sistemas, filtros e pontos =====
 const hidden=new Set();
@@ -2757,15 +2442,14 @@ const visDeep=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
 cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
 cv.addEventListener('pointerup',e=>{if(inspection||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const b=cv.getBoundingClientRect();
   mp.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(mp,cam);
-  const tg=engineBayActive?[engineBay.root]:mode==='ban'?[onAssembly()?assembly:bench]:xrT>.5?[parts,interior]:[car];
+  const tg=engineBayActive?[engineBay.root]:mode==='ban'?[onAssembly()?assembly:bench]:xrT>.5?[parts]:[car];
   const hits=ray.intersectObjects(tg.filter(Boolean),true).filter(h=>visDeep(h.object));
   if(engineBayActive){
     selectEngineItem(hits.find(hit=>hit.object.userData.engineBay)?.object.userData.engineBay||'',true);
     return;
   }
   const pickable=h=>h.object.userData.part&&!h.object.isSprite;
-  const device=hits.find(h=>pickable(h)&&h.object.parent!==interior
-    &&!(mode==='xray'&&h.object.userData.part[0]==='cxcentral'));
+  const device=hits.find(h=>pickable(h)&&!(mode==='xray'&&h.object.userData.part[0]==='cxcentral'));
   const wire=hits.find(h=>h.object.userData.route);
   // Quando a área de toque de um cabo cobre a peça, prioriza a superfície próxima.
   const hit=onAssembly()?(wire||device):device&&(!wire||device.distance<=wire.distance+32)?device:wire||device||hits.find(pickable);
@@ -2840,8 +2524,9 @@ document.addEventListener('keydown',e=>{
 });
 
 // pintura
-const PAINT=[["Preto (a cor do Subaru)","#171a1e"],["Vermelho","#8e1c22"],["Branco","#e6e8eb"],["Prata","#a7aeb6"],["Azul","#1d3c8c"]];
+const PAINT=[["Preto (a cor do Subaru)","#101113"],["Vermelho","#8e1c22"],["Branco","#e6e8eb"],["Prata","#a7aeb6"],["Azul","#1d3c8c"]];
 const pBox=document.getElementById('paint');let saved=null;try{saved=localStorage.getItem('harumi-showroom-pintura');}catch(e){}
+if(!PAINT.some(([,color])=>color===saved))saved=PAINT[0][1];
 PAINT.forEach(([n,c])=>{const b=document.createElement('button');b.type='button';b.className='sw';b.style.background=c;b.title=n;b.setAttribute('aria-label',`Pintura ${n}`);
   b.onclick=()=>{paint.color.set(c).convertSRGBToLinear();pBox.querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed',x===b));try{localStorage.setItem('harumi-showroom-pintura',c);}catch(e){}
     if(realCar)realPaint.forEach(m=>m.color.set(c).convertSRGBToLinear());};
@@ -2870,6 +2555,10 @@ loadPrintedCase();
   cam.position.set(...fit(start.p,start.t));
   ctl.target.set(...start.t);
   ctl.update();
+  if(mode==='car'){
+    const view=params.get('vista');
+    if(view==='cabine'||view==='capo')setCarPanel(view==='cabine'?'cabin':'hood');
+  }
   if(mode==='xray'){
     if(params.has('fiacao'))selectWireView(params.get('fiacao'),!params.has('circuito'));
     if(params.get('circuito')==='can'&&Array.from(canScope.options).some(opt=>opt.value===params.get('can'))){
@@ -2911,6 +2600,7 @@ loadPrintedCase();
   }
 }
 let first=true;
+const reducedCarMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function updateEngineAnimation(){
   const opening=engineBay.animate(engineElapsed,engineGateMode);
   engineBay.updateGateState(engineGateOutput,opening);
@@ -2919,6 +2609,9 @@ function updateEngineAnimation(){
   if(fly){let k=Math.min(1,(performance.now()-fly.s)/fly.ms);const e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1)fly=null;}
   xr+=(xrT-xr)*.08;if(Math.abs(xrT-xr)<.002)xr=xrT;applyXray(xr);
+  const speed=reducedCarMotion.matches?1:.12;
+  hood.rotation.x=THREE.MathUtils.lerp(hood.rotation.x,openCarPanel==='hood'?-1.07:0,speed);
+  driverDoor.rotation.y=THREE.MathUtils.lerp(driverDoor.rotation.y,openCarPanel==='cabin'?-driverSide*1.04:0,speed);
   if(engineBayActive&&engineRunning){
     const now=performance.now();
     engineElapsed+=Math.min(.06,(now-engineLastFrame)/1000);
