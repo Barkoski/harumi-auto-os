@@ -44,6 +44,15 @@ proc.add(hood,driverDoor,interior);
 function v(x, y, z) {
   return new THREE.Vector3(x, y, z);
 }
+function part(node,id) {
+  node.userData.carPart=id;
+  return node;
+}
+function sideKey(x){return x*driverSide>0?'d':'e';}
+function doorKey(side,z){return 'porta-'+sideKey(side)+(z>-315?'d':'t');}
+part(hood,'cofre');
+part(driverDoor,'porta-dd');
+part(interior,'cabine');
 function artwork(width,height,draw,settings={}){
   const bitmap=document.createElement('canvas');
   bitmap.width=width;bitmap.height=height;
@@ -222,11 +231,15 @@ for(const side of [-1,1]){
 }
 
 for (const side of [-1, 1]) {
-  const zones=side!==driverSide?[[-2175,2175,proc]]:[[-2175,-315,proc],[-312,942,driverSurface],[945,2175,proc]];
-  for(const [a,b,parent] of zones)skin(paint, Math.ceil((b-a)/17), 19, (u,t)=>{
-    const z=THREE.MathUtils.lerp(a,b,u);
-    return flank(side,z,THREE.MathUtils.lerp(sill(z),profile(z)[2],t));
-  },side>0,parent);
+  const zones=[[-2175,-1120,'lateral-'+sideKey(side)],[-1120,-315,doorKey(side,-712)],
+    [-312,942,doorKey(side,650)],[945,2175,'lateral-'+sideKey(side)]];
+  for(const [a,b,id] of zones){
+    const parent=id==='porta-dd'?driverSurface:proc;
+    part(skin(paint,Math.ceil((b-a)/17),19,(u,t)=>{
+      const z=THREE.MathUtils.lerp(a,b,u);
+      return flank(side,z,THREE.MathUtils.lerp(sill(z),profile(z)[2],t));
+    },side>0,parent),id);
+  }
 
   // Borda interna escura revela a espessura do paralama na caixa da roda.
   for (const axle of [-1260, 1260]) {
@@ -254,8 +267,8 @@ for (const side of [-1, 1]) {
     const handle=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),trim);
     handle.scale.set(13,18,64);
     handle.position.copy(p);
-    parent.add(handle);
-    B(parent, 14, 7, 84, p.x - 7, p.y + 4, p.z - 42, paint);
+    parent.add(part(handle,doorKey(side,z)));
+    part(B(parent,14,7,84,p.x-7,p.y+4,p.z-42,paint),doorKey(side,z));
   }
   // Friso interrompido nos arcos e no encontro dos para-choques.
   for(const [a,b] of [[-2110,-1600],[-920,-315],[-312,936],[1600,2080]]){
@@ -263,8 +276,8 @@ for (const side of [-1, 1]) {
   }
   strip(paint,-920,920,()=>163,side,proc,45);
   function sideDecal(material,z0,z1,y0,y1,target){
-    return skin(material,12,10,(u,t)=>flank(side,THREE.MathUtils.lerp(z0,z1,side>0?1-u:u),
-      THREE.MathUtils.lerp(y0,y1,t),6),false,target);
+    return part(skin(material,12,10,(u,t)=>flank(side,THREE.MathUtils.lerp(z0,z1,side>0?1-u:u),
+      THREE.MathUtils.lerp(y0,y1,t),6),false,target),doorKey(side,(z0+z1)*.5));
   }
   sideDecal(sponsorArt,626,888,467,811,side===driverSide?driverSurface:proc);
   sideDecal(mountainArt,-858,-345,193,378,proc);
@@ -283,12 +296,12 @@ for (const side of [-1, 1]) {
   mirror.position.set(side * 871, 961, 856);
   mirror.rotation.y = side * .2;
   const mirrorGroup=side===driverSide?driverSurface:proc;
-  mirrorGroup.add(mirror);
+  mirrorGroup.add(part(mirror,'retrovisor-'+sideKey(side)));
   const mirrorBack = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), alloy);
   mirrorBack.scale.set(99, 43, 15);
   mirrorBack.position.set(side * 878, 961, 788);
-  mirrorGroup.add(mirrorBack);
-  B(mirrorGroup, 107, 36, 75, side * 765 - 53, 915, 819, trim);
+  mirrorGroup.add(part(mirrorBack,'retrovisor-'+sideKey(side)));
+  part(B(mirrorGroup,107,36,75,side*765-53,915,819,trim),'retrovisor-'+sideKey(side));
 }
 
 // Cabine com coluna A inclinada, vidros laterais separados e portão traseiro.
@@ -324,7 +337,7 @@ for (const side of [-1, 1]) {
       const end=(index===2?.935:.96)-margin;
       return at(THREE.MathUtils.lerp(start,end,u),.101+t*.782).add(v(side*1.5,0,0));
     };
-    skin(glass,18,9,pane,reverse,parent);
+    part(skin(glass,18,9,pane,reverse,parent),index===2?doorKey(side,652):index===1?doorKey(side,-616):'vidros');
     const points=(u,t)=>pane(u,t).add(v(side*2,0,0));
     piping(trim,[points(0,.05),points(0,.50),points(0,.95)],8,parent);
     piping(trim,[points(1,.05),points(1,.50),points(1,.95)],8,parent);
@@ -342,25 +355,26 @@ function endGlass(u, t, front, depth) {
 }
 for (const front of [true, false]) {
   frameBands(trim,(u,t)=>endGlass(u,t,front,0),.056,.944,.081,.925,!front);
-  skin(glass, 24, 10, (u, t) => endGlass(.058 + .884 * u, .083 + .841 * t, front, 8), !front);
+  part(skin(glass,24,10,(u,t)=>endGlass(.058+.884*u,.083+.841*t,front,8),!front),'vidros');
   const y = front ? .13 : .19;
-  piping(trim, [.32, .48, .66].map((x, i) => endGlass(x, y + .041 * i, front, 15)), 9);
-  if (front) piping(trim, [.09, .23, .43].map((x, i) => endGlass(x, y + .036 * i, true, 15)), 8);
+  part(piping(trim,[.32,.48,.66].map((x,i)=>endGlass(x,y+.041*i,front,15)),9),'limpadores');
+  if(front)part(piping(trim,[.09,.23,.43].map((x,i)=>endGlass(x,y+.036*i,true,15)),8),'limpadores');
 }
 const roof = skin(paint, 26, 48, (u, t) => {
   const edge = cabin(t, 1, 1), x = 2 * u - 1;
   return v(x * edge.x, edge.y + 38 * (1 - x ** 2), edge.z);
 }, true);
+part(roof,'teto');
 for(const side of [-1,1]){
   const railX=side*460;
-  piping(trim,[v(railX,1373,-1572),v(railX,1440,-1385),v(railX,1468,-1050),
-    v(railX,1470,-586),v(railX,1453,-235),v(railX,1376,-58)],19);
-  for(const [z,y] of [[-1395,1393],[-738,1403],[-253,1383]])B(proc,50,49,70,railX-25,y,z-35,trim);
+  part(piping(trim,[v(railX,1373,-1572),v(railX,1440,-1385),v(railX,1468,-1050),
+    v(railX,1470,-586),v(railX,1453,-235),v(railX,1376,-58)],19),'teto');
+  for(const [z,y] of [[-1395,1393],[-738,1403],[-253,1383]])part(B(proc,50,49,70,railX-25,y,z-35,trim),'teto');
 }
 const wingSpan=(u,t)=>v((2*u-1)*(563-19*t),1329+24*t+13*Math.sin(Math.PI*u),-1630-247*t+35*(2*u-1)**2);
-skin(paint,20,9,wingSpan,false);
-skin(trim,20,9,(u,t)=>wingSpan(u,t).add(v(0,-13,0)),true);
-for(const x of [-380,380])B(proc,63,47,113,x-31,1309,-1742,paint);
+part(skin(paint,20,9,wingSpan,false),'aerofolio');
+part(skin(trim,20,9,(u,t)=>wingSpan(u,t).add(v(0,-13,0)),true),'aerofolio');
+for(const x of [-380,380])part(B(proc,63,47,113,x-31,1309,-1742,paint),'aerofolio');
 // Raised inlet with a recessed throat and a painted lip, attached to the hood.
 const scoop=(u,t,inner=false)=>{
   const z=THREE.MathUtils.lerp(1270,1718,t);
@@ -394,11 +408,11 @@ function fascia(u, y, front, depth) {
   const width = Math.abs(flank(1, end, height - crown).x);
   return v(x * (width + Math.max(depth, 0) * .9), height, wrapCorner(end, x) + side * depth);
 }
-function fasciaPanel(material, front, x0, x1, y0, y1, depth, rake = 0) {
-  return skin(material, 20, 5, (u, t) => {
+function fasciaPanel(material, front, x0, x1, y0, y1, depth, rake = 0, section=front?'frente':'traseira') {
+  return part(skin(material, 20, 5, (u, t) => {
     const x = THREE.MathUtils.lerp(x0, x1, u);
     return fascia(x, THREE.MathUtils.lerp(y0, y1, t) + rake * (Math.abs(2 * x - 1) - .5), front, depth);
-  }, !front);
+  }, !front),section);
 }
 for (const front of [true, false]) {
   const end = front ? 2175 : -2175;
@@ -431,27 +445,27 @@ const grilleMark=artwork(128,48,ctx=>{
 fasciaPanel(grilleMark,true,.608,.658,620,653,36);
 for (const side of [-1, 1]) {
   const bounds = (a, b) => side < 0 ? [a, b] : [1 - b, 1 - a];
-  fasciaPanel(trim, true, ...bounds(.018,.326), 559, 713, 16, 18);
-  fasciaPanel(headlamp,true,...bounds(.034,.307),576,703,22,25);
-  fasciaPanel(alloy,true,...bounds(.045,.300),578,583,24,25);
+  fasciaPanel(trim,true,...bounds(.018,.326),559,713,16,18,'farois');
+  fasciaPanel(headlamp,true,...bounds(.034,.307),576,703,22,25,'farois');
+  fasciaPanel(alloy,true,...bounds(.045,.300),578,583,24,25,'farois');
   for (let x=.042; x<.30; x+=.012) {
-    fasciaPanel(alloy,true,...bounds(x,x+.0015),580,695,24,25);
+    fasciaPanel(alloy,true,...bounds(x,x+.0015),580,695,24,25,'farois');
   }
-  fasciaPanel(trim,true,...bounds(.135,.141),580,696,25,25);
-  fasciaPanel(trim,true,...bounds(.06,.29),199,449,48);
-  fasciaPanel(amber,true,...bounds(.071,.172),362,412,53);
+  fasciaPanel(trim,true,...bounds(.135,.141),580,696,25,25,'farois');
+  fasciaPanel(trim,true,...bounds(.06,.29),199,449,48,0,'neblina');
+  fasciaPanel(amber,true,...bounds(.071,.172),362,412,53,0,'neblina');
   const center=fascia(side<0?.214:.786,287,true,53);
-  CY(proc,106,27,'z',center.x,center.y,center.z,trim,undefined,40);
-  CY(proc,89,32,'z',center.x,center.y,center.z+5,alloy,undefined,48);
-  CY(proc,81,18,'z',center.x,center.y,center.z+24,fogLens,undefined,48);
+  part(CY(proc,106,27,'z',center.x,center.y,center.z,trim,undefined,40),'neblina');
+  part(CY(proc,89,32,'z',center.x,center.y,center.z+5,alloy,undefined,48),'neblina');
+  part(CY(proc,81,18,'z',center.x,center.y,center.z+24,fogLens,undefined,48),'neblina');
   for(const x of [-48,-24,0,24,48]){
     const h=Math.sqrt(75**2-x**2)*1.9;
-    B(proc,2.1,h,1.2,center.x+x,center.y-h/2,center.z+33,headlamp);
+    part(B(proc,2.1,h,1.2,center.x+x,center.y-h/2,center.z+33,headlamp),'neblina');
   }
-  fasciaPanel(trim, false, ...bounds(.039, .346), 624, 807, 12);
-  fasciaPanel(tail, false, ...bounds(.045, .34), 653, 801, 17);
-  fasciaPanel(amber, false, ...bounds(.045, .193), 633, 663, 18);
-  fasciaPanel(headlamp, false, ...bounds(.193, .32), 633, 663, 18);
+  fasciaPanel(trim,false,...bounds(.039,.346),624,807,12,0,'lanternas');
+  fasciaPanel(tail,false,...bounds(.045,.34),653,801,17,0,'lanternas');
+  fasciaPanel(amber,false,...bounds(.045,.193),633,663,18,0,'lanternas');
+  fasciaPanel(headlamp,false,...bounds(.193,.32),633,663,18,0,'lanternas');
   strip(amber, 1355, 1430, () => 756, side,proc,26);
 }
 const badge = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10), mat(0x253c52, {metalness: .45}));
@@ -524,7 +538,7 @@ for (const side of [-1, 1]) for (const axle of [-1260, 1260]) {
     CY(wheel, 8, 7, 'x', side * 105, 39 * Math.cos(a), 39 * Math.sin(a), trim, null, 8);
   }
   wheel.position.set(side * 737,319,axle);
-  proc.add(wheel);
+  proc.add(part(wheel,'roda-'+sideKey(side)+(axle>0?'d':'t')));
 }
 
 function cabinMaterial(color,roughness=.78,metalness=0){
@@ -593,7 +607,7 @@ for(const [x,y] of [[-78,663],[0,663],[78,663]])CY(interior,24,9,'z',x,y,796,cab
 CY(interior,13,132,'y',0,519,482,cabinMetal,undefined,16).rotation.x=-.40;
 softBox(interior,55,63,51,0,575,456,cabinBlack,23);
 piping(cabinBlack,[v(105,482,358),v(113,560,296),v(119,574,269)],13,interior);
-const steering=new THREE.Group();
+const steering=part(new THREE.Group(),'volante');
 steering.name='Volante · direção à direita';
 steering.userData.part=['int','Volante','Interior',[],true,null,1,'Motorista no lado direito'];
 steering.position.set(384,871,751);
@@ -632,7 +646,31 @@ for (const mesh of [rearDeck,cowl,roof,hoodTop]) {
   const outline = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 35), edgeMat);
   mesh.parent.add(outline);
 }
-proc.traverse(mesh => { if (mesh.isMesh&&!mesh.userData.part) mesh.userData.part = CAR; });
+proc.updateMatrixWorld(true);
+const anchor=new THREE.Vector3();
+proc.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  if(!mesh.userData.part)mesh.userData.part=CAR;
+  if(mesh.userData.carPart)return;
+  let parent=mesh.parent;
+  while(parent!==proc&&!parent.userData.carPart)parent=parent.parent;
+  const inside=parent===interior;
+  if(parent!==proc&&!inside){
+    part(mesh,parent.userData.carPart);
+    return;
+  }
+  if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+  mesh.localToWorld(mesh.geometry.boundingBox.getCenter(anchor));
+  if(inside){
+    const id=anchor.z>780?(anchor.y<530?'pedais':'painel'):
+      anchor.y<630&&Math.abs(anchor.x)<162&&anchor.z>160?'console':
+      anchor.z<-1260||anchor.y>1060?'cabine':'bancos';
+    part(mesh,id);
+  }else{
+    part(mesh,anchor.y>=1200?'teto':anchor.z>1730?'frente':anchor.z<-1760?'traseira':
+      anchor.z>995&&Math.abs(anchor.x)<670?'cofre':'lateral-'+sideKey(anchor.x));
+  }
+});
 for (const material of carMats) {
   material.userData.base = material.opacity;
   material.userData.tr = material.transparent;

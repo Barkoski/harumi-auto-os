@@ -134,8 +134,11 @@ body[data-mode=car] .pick:has(.hint) { background:transparent; box-shadow:none; 
 .sw { width:24px; height:24px; }
 body:not([data-mode=car]) .paint { display:none; }
 body:not([data-mode=car]) .video-car-controls { display:none; }
-.video-car-controls { display:flex; gap:6px; margin-top:7px; pointer-events:auto; }
+.video-car-controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:7px; pointer-events:auto; }
 .video-car-controls .btn { font-size:12px; }
+#carPartSelect { max-width:100%; padding:6px 8px; border:1px solid var(--line2); border-radius:6px; background:#292f2e; color:var(--fg); font:inherit; }
+#pick .vehicle-parts { display:flex; flex-wrap:wrap; gap:4px; margin-top:7px; }
+#pick .vehicle-parts .btn { min-height:29px; font-size:12px; padding:4px 8px; }
 .hs .d { border-radius:50%; width:15px; height:15px; box-shadow:0 0 0 3px #20252675; }
 .hs .l { border-radius:6px; font-size:13px; }
 #credit { right:clamp(14px,2.6vw,44px); bottom:94px; max-width:240px; }
@@ -299,7 +302,8 @@ body[data-cofre=ej18] #vSys { display:none; }
       <a class="btn" href="ej18/">Motor EJ18 em 3D</a>
       <button class="btn" type="button" id="goEngineBay">EJ18 no cofre</button>
     </div>
-    <div class="video-car-controls" aria-label="Abrir o Subaru">
+    <div class="video-car-controls" aria-label="Inspecionar o Subaru">
+      <select id="carPartSelect" aria-label="Partes do carro"><option value="">Partes do carro</option></select>
       <button type="button" class="btn" id="showHood" aria-pressed="false">Abrir capô</button>
       <button type="button" class="btn" id="showCabin" aria-pressed="false">Ver cabine direita</button>
     </div>
@@ -434,7 +438,8 @@ body[data-cofre=ej18] #vSys { display:none; }
 <script src="ej18/geometria.js?v=bancadas-1"></script>
 <script src="ej18/integracao-turbo.js?v=bancadas-1"></script>
 <script src="cofre-ej18.js?v=bancadas-1"></script>
-<script src="carro-video.js?v=video-1"></script>
+<script src="carro-video.js?v=interativo-1"></script>
+<script src="partes-carro.js?v=1"></script>
 <link rel="stylesheet" href="ej18/fluxos.css?v=1">
 <script>
 if(!window.THREE){document.getElementById('load').textContent='Sem internet: o three.js não carregou.';throw new Error('three');}
@@ -590,8 +595,14 @@ function useRealModel(gltf,nome){
   if(!realPaint.length){area.forEach((v,m)=>{if(v>bigVal&&m.color&&!m.transparent){bigVal=v;bigArea=m;}});if(bigArea)realPaint.push(bigArea);}
   const cur=pBox.querySelector('[aria-pressed=true]');realPaint.forEach(m=>{if(cur)m.color.set(cur.style.background).convertSRGBToLinear();if('metalness'in m){m.metalness=.5;m.roughness=.3;}});
   realCar=holder;car.add(holder);proc.visible=false;lastX=-1;
+  if(mode==='car'){
+    setCarPanel('');
+    carPartSelect.value='';
+    pickHint();
+  }
   document.getElementById('showHood').disabled=true;
   document.getElementById('showCabin').disabled=true;
+  document.getElementById('carPartSelect').disabled=true;
   document.getElementById('rot180').hidden=false;
   // credito exigido pela licenca CC BY, conforme o arquivo carregado
   const CR=[[/22b/i,"Subaru Impreza 22B","DRIVER-FIRE","https://sketchfab.com/3d-models/subaru-impreza-22b-31dfa703990a41b49465acec66b69f97"],
@@ -1957,6 +1968,23 @@ let mode='car',xr=0,xrT=0,lastX=-1;
 let engineBay=null,engineBayActive=false;
 let openCarPanel='';
 const hoodButton=document.getElementById('showHood'),cabinButton=document.getElementById('showCabin');
+const carPartSelect=document.getElementById('carPartSelect');
+const vehicleParts=window.SubaruCarParts;
+const underHood={
+  engine:'Motor EJ18 forjado',turbo:'Turbina Master Power',cooler:'Intercooler',radiator:'Radiador e ventoinhas',
+  filter:'Filtro de ar',gate:'Wastegate',recirc:'Válvula de recirculação',regulator:'Dosador',
+  rails:'Flautas e injetores',ignition:'Bobinas',power:'Bateria e relés'
+};
+for(const group of ['Dianteira','Laterais e rodas','Cabine','Teto e traseira','Dentro do cofre']){
+  const options=document.createElement('optgroup');
+  options.label=group;
+  if(group==='Dentro do cofre'){
+    for(const [id,name] of Object.entries(underHood))options.append(new Option(name,'cofre:'+id));
+  }else for(const [id,item] of Object.entries(vehicleParts)){
+    if(item.group===group)options.append(new Option(item.name,id));
+  }
+  carPartSelect.append(options);
+}
 const engineBayTools=document.getElementById('engineBayTools');
 const engineSystem=document.getElementById('engineSystem');
 const engineItem=document.getElementById('engineItem');
@@ -2126,7 +2154,7 @@ document.getElementById('goEngineBay').onclick=()=>openEngineBay();
 document.getElementById('exitEngineBay').onclick=()=>setMode('xray');
 document.getElementById('frameEngineBay').onclick=()=>frameEngineBay(engineBay.parts.get(engineItem.value)||engineBay.pipes.get(engineItem.value));
 const mBtns={car:document.getElementById('mCar'),xray:document.getElementById('mX'),ban:document.getElementById('mBan')};
-function setMode(m,noFly){const prev=mode,fromEngineBay=engineBayActive;closeEngineBay();mode=m;document.body.dataset.mode=m;benchParts.hidden=m!=='ban';xrayTools.hidden=m!=='xray';setCarPanel('',false);
+function setMode(m,noFly){const prev=mode,fromEngineBay=engineBayActive;closeEngineBay();mode=m;document.body.dataset.mode=m;benchParts.hidden=m!=='ban';xrayTools.hidden=m!=='xray';setCarPanel('');carPartSelect.value='';
   clearInspection();lastX=-1;activeRoute=null;focusedPart=null;focusedGroup=null;refreshWires();for(const k in mBtns)mBtns[k].setAttribute('aria-pressed',k===m);
   clearSel();
   if(m==='ban'){if(!bench)buildBench();setBenchContent('parts');benchReturnPart=null;selectBenchGroup(benchGroup.value,false);car.visible=plat.visible=interior.visible=false;parts.visible=false;stopSpin();
@@ -2143,8 +2171,12 @@ function applyXray(x){if(Math.abs(x-lastX)<.002)return;lastX=x;const tr=x>.003;
   edgeMat.opacity=.40*x;interior.visible=mode!=='ban';
   if(parts)parts.visible=x>.03&&mode!=='ban'&&!engineBayActive;
   if(cables)cables.visible=x>.38&&wireLayer.value!=='parts';}
-mBtns.car.onclick=()=>setMode('car');mBtns.xray.onclick=()=>setMode('xray');mBtns.ban.onclick=()=>setMode('ban');
-function setCarPanel(panel,frame=true){
+mBtns.car.onclick=()=>{
+  setMode('car',!realCar);
+  if(!realCar)chooseVehiclePart('');
+};
+mBtns.xray.onclick=()=>setMode('xray');mBtns.ban.onclick=()=>setMode('ban');
+function setCarPanel(panel){
   openCarPanel=panel;
   hoodButton.setAttribute('aria-pressed',String(panel==='hood'));
   cabinButton.setAttribute('aria-pressed',String(panel==='cabin'));
@@ -2153,18 +2185,73 @@ function setCarPanel(panel,frame=true){
   if(panel==='hood'){
     ensureEngineBay();
     engineBay.setExploded(false);
-    engineBay.select('','none',['engine','turbo','cooler','radiator','filter','gate','recirc','regulator','rails','ignition','power']);
+    engineBay.select('','none',Object.keys(underHood));
     engineBay.flow.visible=false;
     engineBay.root.visible=true;
   }else if(engineBay&&!engineBayActive)engineBay.root.visible=false;
-  if(!frame)return;
+}
+function chooseVehiclePart(id,updateUrl=true){
+  if(realCar)return;
+  const engineId=id.startsWith('cofre:')?id.slice(6):'';
+  const config=Object.hasOwn(vehicleParts,id)?vehicleParts[id]:null;
+  if(!config&&!Object.hasOwn(underHood,engineId))id='';
+  carPartSelect.value=id;
+  if(updateUrl){
+    const url=new URL(location.href);
+    for(const key of ['modo','cofre','vista','item'])url.searchParams.delete(key);
+    if(id)url.searchParams.set('parte',id);
+    else url.searchParams.delete('parte');
+    history.replaceState(null,'',url);
+  }
   stopSpin();
-  const target=panel==='hood'?[0,700,1360]:panel==='cabin'?[driverSide*382,756,695]:HOME.t;
-  const position=panel==='hood'?[-3910,2490,4550]:panel==='cabin'?[driverSide*2170,1290,-470]:HOME.p;
+  clearSel();
+  if(!id){
+    setCarPanel('');
+    pickHint();
+    flyTo(fit(HOME.p,HOME.t),HOME.t,900);
+    return;
+  }
+  const hoodView=id==='cofre'||!!engineId;
+  const cabinView=config?.group==='Cabine'||id==='porta-dd';
+  setCarPanel(hoodView?'hood':cabinView?'cabin':'');
+  const selected=engineId?engineBay.parts.get(engineId):config;
+  const card=document.createElement('div'),title=document.createElement('div'),description=document.createElement('div');
+  title.className='t';
+  title.textContent=selected.name;
+  description.className='m';
+  description.textContent=selected.detail||selected.details;
+  card.append(title,description);
+  const buttons=document.createElement('div');
+  buttons.className='vehicle-parts';
+  buttons.setAttribute('aria-label',hoodView?'Componentes do cofre':'Partes relacionadas');
+  const addButton=(name,action)=>{
+    const button=document.createElement('button');
+    Object.assign(button,{type:'button',className:'btn',textContent:name,onclick:action});
+    buttons.append(button);
+  };
+  if(hoodView){
+    if(engineId)addButton('Voltar ao cofre',()=>chooseVehiclePart('cofre'));
+    else for(const id of ['engine','turbo','cooler','radiator','gate']){
+      addButton(underHood[id],()=>chooseVehiclePart('cofre:'+id));
+    }
+    addButton('Ver no Raio-X',()=>openEngineBay(engineId||undefined));
+  }else for(const related of config.related){
+    addButton(vehicleParts[related].name,()=>chooseVehiclePart(related));
+  }
+  card.append(buttons);
+  pick.replaceChildren(card);
+  pick.scrollTop=0;
+  if(engineId){
+    frameEngineBay(selected);
+    return;
+  }
+  const target=config.target;
+  const position=target.map((value,index)=>value+config.offset[index]);
   flyTo(fit(position,target),target,900);
 }
-hoodButton.onclick=()=>setCarPanel(openCarPanel==='hood'?'':'hood');
-cabinButton.onclick=()=>setCarPanel(openCarPanel==='cabin'?'':'cabin');
+carPartSelect.onchange=()=>chooseVehiclePart(carPartSelect.value);
+hoodButton.onclick=()=>chooseVehiclePart(openCarPanel==='hood'?'':'cofre');
+cabinButton.onclick=()=>chooseVehiclePart(openCarPanel==='cabin'?'':'cabine');
 
 // ===== sistemas, filtros e pontos =====
 const hidden=new Set();
@@ -2442,10 +2529,21 @@ const visDeep=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
 cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
 cv.addEventListener('pointerup',e=>{if(inspection||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const b=cv.getBoundingClientRect();
   mp.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(mp,cam);
-  const tg=engineBayActive?[engineBay.root]:mode==='ban'?[onAssembly()?assembly:bench]:xrT>.5?[parts]:[car];
+  const enginePreview=mode==='car'&&!realCar&&openCarPanel==='hood';
+  const tg=engineBayActive?[engineBay.root]:mode==='ban'?[onAssembly()?assembly:bench]:
+    xrT>.5?[parts]:enginePreview?[car,engineBay.root]:[car];
   const hits=ray.intersectObjects(tg.filter(Boolean),true).filter(h=>visDeep(h.object));
   if(engineBayActive){
     selectEngineItem(hits.find(hit=>hit.object.userData.engineBay)?.object.userData.engineBay||'',true);
+    return;
+  }
+  if(mode==='car'&&!realCar){
+    const hit=hits.find(({object})=>object.isMesh&&(object.userData.carPart||object.userData.engineBay));
+    if(hit){
+      const {carPart,engineBay:engineId}=hit.object.userData;
+      if(engineId&&Object.hasOwn(underHood,engineId))chooseVehiclePart('cofre:'+engineId);
+      else if(carPart)chooseVehiclePart(carPart);
+    }
     return;
   }
   const pickable=h=>h.object.userData.part&&!h.object.isSprite;
@@ -2473,7 +2571,7 @@ cv.addEventListener('pointerup',e=>{if(inspection||!down||Math.hypot(e.clientX-d
 });
 
 // ===== botoes =====
-document.getElementById('vHome').onclick=()=>{stopSpin();if(engineBayActive){frameEngineBay(null);return;}if(inspection)frameInspection(inspection.userData.benchCable?[-.29,.91,1]:[-.62,.63,whichPart.value==='tela'?-1:1]);else if(mode==='ban')flyTo(fit(benchView.p,benchView.t),benchView.t);else{const home=mode==='xray'?XRAY_HOME:HOME;flyTo(fit(home.p,home.t),home.t);}};
+document.getElementById('vHome').onclick=()=>{stopSpin();if(engineBayActive){frameEngineBay(null);return;}if(mode==='car'&&!realCar){chooseVehiclePart('');return;}if(inspection)frameInspection(inspection.userData.benchCable?[-.29,.91,1]:[-.62,.63,whichPart.value==='tela'?-1:1]);else if(mode==='ban')flyTo(fit(benchView.p,benchView.t),benchView.t);else{const home=mode==='xray'?XRAY_HOME:HOME;flyTo(fit(home.p,home.t),home.t);}};
 document.getElementById('vFront').onclick=()=>{stopSpin();if(engineBayActive){frameEngineBay(null,point(.01,.32,1));return;}if(inspection){frameInspection([0,.05,whichPart.value==='tela'?-1:1]);return;}if(mode==='ban')setMode('car',true);flyTo(fit([300,1500,8800],[0,600,0]),[0,600,0]);};
 document.getElementById('vSide').onclick=()=>{stopSpin();if(engineBayActive){frameEngineBay(null,point(-1,.3,.1));return;}if(inspection){frameInspection([-1,.05,0]);return;}if(mode==='ban')setMode('car',true);flyTo(fit([-9200,1300,0],[0,600,0]),[0,600,0]);};
 document.getElementById('vTop').onclick=()=>{stopSpin();if(engineBayActive){frameEngineBay(null,point(0,1,.015));return;}if(inspection){frameInspection([0,1,.01]);return;}const t=mode==='ban'?benchView.t:[0,500,0];flyTo([t[0],mode==='ban'?benchView.p[1]*1.6:12500,t[2]+10],t);};
@@ -2516,6 +2614,7 @@ sysButton.onclick=()=>toggleSystems(!sys.classList.contains('show'));
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   if(sys.classList.contains('show')){toggleSystems(false);sysButton.focus();}
+  else if(mode==='car'&&carPartSelect.value){chooseVehiclePart('');carPartSelect.focus();}
   else if(onAssembly()){selectAssemblyWire();assemblyWire.focus();}
   else if(inspection){benchShowParts.click();whichPart.focus();}
   else if(mode==='xray'&&(activeRoute||focusedPart||focusedGroup)){
@@ -2557,7 +2656,9 @@ loadPrintedCase();
   ctl.update();
   if(mode==='car'){
     const view=params.get('vista');
-    if(view==='cabine'||view==='capo')setCarPanel(view==='cabine'?'cabin':'hood');
+    const part=params.get('parte');
+    if(part)chooseVehiclePart(part,false);
+    else if(view==='cabine'||view==='capo')chooseVehiclePart(view==='cabine'?'cabine':'cofre',false);
   }
   if(mode==='xray'){
     if(params.has('fiacao'))selectWireView(params.get('fiacao'),!params.has('circuito'));
