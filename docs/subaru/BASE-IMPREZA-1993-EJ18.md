@@ -1,6 +1,6 @@
 # Base de conhecimento — Subaru Impreza SW 1993, EJ18 1.8 (Brasil)
 
-> **Configuração atual, confirmada pelo proprietário em 05/12/2026.** O Subaru recebeu a **transmissão manual completa de um Impreza 1.8 EJ18, com tração integral AWD 4×4 permanente**. O código da caixa, as relações e o ano exato do doador precisam ser conferidos nas peças instaladas. A documentação sobre 4EAT, ATF, TCU, Duty C, luz AT OIL TEMP e soquete FWD descreve a configuração automática anterior.
+> **Configuração atual, confirmada pelo proprietário em 05/12/2026.** O Subaru recebeu a **transmissão manual completa de um Impreza 1.8 EJ18, com tração integral AWD 4×4 permanente**. A etiqueta fotografada no relatório de identificação, p. 3, indica **TY752VY3BA**. O guia registra as [relações de fábrica e as verificações do conjunto instalado](3d/ej18/relatorio.html#caixa-ty752vy3ba). A documentação sobre 4EAT, ATF, TCU, Duty C, luz AT OIL TEMP e soquete FWD descreve a configuração automática anterior.
 
 > Para uso da Harumi (copiloto local). Pesquisa web feita em 03/11/2026, só com leitura de páginas (nada foi instalado).
 > Legenda de confiança: **[2+]** = confirmado em 2 ou mais fontes independentes · **[1]** = só 1 fonte · **[inf]** = inferência minha a partir das fontes (não está escrito em nenhuma delas) · **[nf]** = não encontrado.
