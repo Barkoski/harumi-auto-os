@@ -1,6 +1,6 @@
 # Base de conhecimento — Subaru Impreza SW 1993, EJ18 1.8 (Brasil)
 
-> **Atualização 20/11/2026 (informado pelo dono):** o câmbio automático original (4EAT) foi trocado por um **manual de 5 marchas AWD** de um Impreza 1.8. Tudo o que esta base diz sobre o câmbio automático (ATF, TCU, Duty C, luz AT OIL TEMP, códigos do câmbio, soquete FWD) **não vale mais para este carro**. Câmbio manual AWD da época: códigos TY752 (ex.: TY752VX3CA, diferencial central viscoso) [1] — fichas da 1ª geração no legacypic.uk, vistas só pelo resumo da busca de 20/11/2026 (a ficha exata não foi aberta: [VERIFICAR]) ; óleo GL-5 (75W-90 nas listas de lubrificante) [1, lista aftermarket] — https://www.amsoil.com/lookup/auto-and-light-truck/1995/subaru/impreza/1-8l-4-cyl-engine-code-2-ej18s-x/ ; capacidade [nf]. Confirmar o código na plaqueta do câmbio instalado.
+> **Configuração atual, confirmada pelo proprietário em 05/12/2026.** O Subaru recebeu a **transmissão manual completa de um Impreza 1.8 EJ18, com tração integral AWD 4×4 permanente**. O código da caixa, as relações e o ano exato do doador precisam ser conferidos nas peças instaladas. A documentação sobre 4EAT, ATF, TCU, Duty C, luz AT OIL TEMP e soquete FWD descreve a configuração automática anterior.
 
 > Para uso da Harumi (copiloto local). Pesquisa web feita em 03/11/2026, só com leitura de páginas (nada foi instalado).
 > Legenda de confiança: **[2+]** = confirmado em 2 ou mais fontes independentes · **[1]** = só 1 fonte · **[inf]** = inferência minha a partir das fontes (não está escrito em nenhuma delas) · **[nf]** = não encontrado.
@@ -19,7 +19,7 @@
 | Perua 1.8 **AWD** automática | Código **GF6** (ex.: GF6A5AR, JDM "HX Edition-S", motor EJ18E, E-4AT tipo TZ102ZW3AA, tração integral ACT-4 com embreagem multidisco, produção 10/1992–08/1993) | [1] (GF6 = 1.8 AWD também aparece no catálogo rolling.hu "1.8 i AWD (GF6)") → [2+] para "GF6 = perua 1.8 AWD" | https://legacypic.uk/car/specs.php?id=1120 ; https://shop.rolling.hu/catalog/SCHAEFFLER/subaru-impreza-estate-gf-18-i-awd-gf6 |
 | Havia FWD e AWD? | Sim, existiam as duas no mundo (GF5 FWD / GF6 AWD) | [2+] (legacypic GF5 FWD + GF6 AWD) | links acima |
 | **Brasil** | A tabela FIPE de 1993 lista só três Impreza: "GL 1.6/1.8 16V", "GL 4x4 1.8 16V" e "**SW GL 1.6/1.8/2.0 4x4 16V**". Ou seja, a perua 1993 no Brasil aparece apenas como **4x4** | [1] | https://carzin.com.br/tabela-fipe/carros/subaru/impreza/1993/ ; https://carzin.com.br/tabela-fipe/carros/subaru/impreza/1993/sw-gl-16-18-20-4x4-16v.html (código FIPE 027016-4) |
-| Conclusão para o carro do usuário | Muito provavelmente **GF6 (perua 1.8 AWD, 4EAT)**. Confirmar pelo chassi (VIN começa com JF1GF…; ver letras/números seguintes) e pela plaqueta | [inf] | — |
+| Identificação do chassi do carro do usuário | **GF6** é uma hipótese para a identificação do chassi. Confirmar pelo VIN e pela plaqueta. A transmissão instalada foi informada separadamente pelo proprietário. | [inf] | — |
 | Carro importado (origem) | FIPE/fichacompleta indicam "importado"; não achei importador nem histórico de vendas no Brasil | [1] / [nf] | https://www.fichacompleta.com.br/en/carros/subaru/impreza-gl-1-8-1993 |
 
 **Onde fica a plaqueta/etiqueta e o código da ECU:** [nf] para a 1993 especificamente. O código interno da ECU (ROM ID) pode ser lido pelo próprio protocolo SSM1 (comando "Get ROM ID", seção 2). A etiqueta física da ECU só olhando o módulo (seção 8).
@@ -37,6 +37,8 @@
 | Motor interferente? | **Não interferente** (SOHC EJ até 1996): se a correia romper, em tese não empena válvula, mas o carro para e precisa ressincronizar | [2+] | https://wikipedia2006.classicistranieri.com/en/s/u/b/Subaru_EJ_engine_d232.html ; https://aa.co.nz/cars/ask-an-expert/faults-reliability-service-and-repair/show/5012 |
 
 ### 1.3 Câmbio e tração
+
+O conjunto atual é manual AWD permanente. A tabela abaixo descreve o 4EAT anterior.
 | Item | Valor | Confiança | Fonte |
 |---|---|---|---|
 | Câmbio | 4 marchas automático com controle eletrônico ("E-4AT" / 4EAT), TCU própria com memória de falhas e modo de emergência | [2+] | legacypic id=1120 e id=6507; https://automotivetechinfo.com/1998/01/subaru-4eat-transmissions |
@@ -100,7 +102,7 @@ A lista abaixo vem principalmente do mapa de bits do SVX (JECS, mesma família) 
 
 Mapa de bits via SSM1 (SVX; **endereços provavelmente diferentes no EJ18** — não usar sem validar): atuais em 0x1026–0x1029, memória em 0x12B9–0x12BC. [1] — http://www.alcyone.org.uk/ssm/ecuerror.html
 
-### 2.5 Câmbio automático (TCU 4EAT)
+### 2.5 Histórico do câmbio automático (TCU 4EAT)
 **Códigos (4EAT da época, 2 dígitos)** — [2+] (fórum polonês "Transmission Tips" + mapa de bits da TCU no alcyone coincidem):
 
 | Código | Item |
@@ -327,9 +329,7 @@ Página = página do PDF.
 | Aperto das porcas de roda | 88 ± 10 N·m (9 ± 1 kgf·m) | 36 |
 | Calibragem (pneus frios) | 165/80R13 e 175/70R14: 220 kPa (31 psi) frente, 200 kPa (29 psi) trás; estepe tipo T 410 kPa (58 psi) | 36 |
 
-Swap do câmbio: no AWD, a relação do diferencial traseiro precisa ser igual à relação final da frente (3,900 no 1.8 AWD);
-relações diferentes forçam o diferencial central viscoso [inf a partir do manual + funcionamento do AWD]. Conferir a
-plaqueta do câmbio e do diferencial traseiro instalados.
+Conferir a plaqueta da caixa e a identificação do diferencial traseiro instalados. A compatibilidade das relações dianteira e traseira depende também da relação de transferência da caixa. Os 3,900 da tabela são a referência do suplemento para a variante listada, com confirmação pendente no conjunto doador.
 
 Capítulos úteis no PDF (para consulta): especificações gerais 6–15; lubrificantes 23–24; inspeção 29–36; embreagem
 196–212; câmbio manual e diferencial 258 em diante; rodas e eixos ~311.
