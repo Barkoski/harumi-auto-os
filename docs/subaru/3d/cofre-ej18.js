@@ -138,8 +138,30 @@ window.makeHarumiEngineBay = () => {
   cyl(airFilter,59,7,0,0,-55,'rubber','z');
   cyl(airFilter,53,10,0,0,54,'rubber','z');
   cyl(airFilter,35,30,0,0,72,'machined','z');
-  put('filter','Filtro e entrada de ar',
-    'Filtro montado no lado do passageiro. Tomada de retorno da válvula de recirculação entre o filtro e o compressor. Fixação e captação de ar dependem das folgas do cofre.',airFilter);
+  const filterLid=new THREE.Group();
+  airFilter.add(filterLid);
+  box(airFilter,155,5,151,0,-62,0,'rubber');
+  box(airFilter,5,127,151,75,0,0,'iron');
+  box(airFilter,5,127,151,-75,0,0,'rubber');
+  box(filterLid,155,5,151,0,65,0,'rubber');
+  for(const x of [-56,56])for(const z of [-63,63])cyl(filterLid,5,9,x,68,z,'machined','y',5,6);
+  for(const [z,boreRadius] of [[-75,33],[75,36]]){
+    const wall=plate(153,129,10);
+    const opening=new THREE.Path();
+    opening.absarc(0,0,boreRadius,0,Math.PI*2,true);
+    wall.holes.push(opening);
+    extrude(airFilter,wall,4,'rubber',0,2,z,{axis:'z',bevel:1});
+  }
+  box(airFilter,4,132,157,84,0,2,'machined');
+  for(const z of [-54,55])cyl(airFilter,6,11,86,-51,z,'iron','x',6,6);
+  const snorkel=new THREE.Group();
+  airFilter.add(snorkel);
+  const lip=plate(107,60,14);
+  lip.holes.push(new THREE.Path(plate(94,47,10).getPoints(12).reverse()));
+  extrude(snorkel,lip,16,'iron',-182,14,746,{axis:'z',bevel:2});
+  bore(snorkel,34,2,0,0,-77,'machined','z');
+  put('filter','Captação, caixa fria e filtro',
+    'Captação dianteira no lado do passageiro → caixa vedada com anteparo térmico → filtro → compressor. Ao selecionar a caixa, a tampa abre no 3D. Posição e diâmetro ilustrativos. Medir folgas e validar proteção contra água, perda na sucção e acesso para trocar o filtro.',airFilter);
 
   const gate=translate(new THREE.Group(),[-523,458,1576]);
   const gateHousing=new THREE.Group(),gateSection=new THREE.Group();
@@ -192,6 +214,8 @@ window.makeHarumiEngineBay = () => {
     'O caminho de comando está representado em lilás. Validar portas e lógica de falha pela ficha do solenoide e pela configuração da wastegate.',solenoid);
 
   const p=(id,label,xyz)=>addPort(ports,id,label,xyz);
+  p('freshIn','Bocal frontal · captação externa',[-697,679,1903]);
+  p('boxIn','Caixa fria · entrada antes do elemento',[-515,665,1080]);
   p('filter','Filtro · bocal',[-515,665,1244]);
   p('compIn','R4449-2 · entrada axial',[-430,536,1440]);
   p('compOut','R4449-2 · saída radial',[-508,566,1472]);
@@ -233,8 +257,12 @@ window.makeHarumiEngineBay = () => {
 
   const pipe=(id,system,name,color,from,to,via,r,note)=>
     line(id,system,name,color,ports[from],ports[to],via,r,note);
+  pipe('freshAir','air','Bocal frontal → caixa fria','intake','freshIn','boxIn',
+    [[-698,679,1828],[-703,682,1652],[-688,708,1433],[-595,740,1324],[-589,729,1136],
+      [-640,679,1032],[-561,665,1021],[-518,665,1046]],33,
+    'Captação de ar externo com caixa vedada e serviço pela tampa. Confirmar passagem longe do escape, dreno e proteção contra respingos no cofre medido.');
   pipe('suction','air','Filtro → compressor','intake','filter','compIn',
-    [[-515,653,1298],[-500,630,1328],[-478,603,1358],[-430,536,1404]],32,'Duto antes da turbina. A recirculação retorna pelo ponto de derivação.');
+    [[-515,653,1298],[-500,630,1328],[-478,603,1358],[-430,536,1404]],32,'Duto antes da turbina, com acoplamentos e retorno de recirculação antes do compressor. Conferir diâmetro do bocal da peça entregue e restrição do conjunto.');
   pipe('hotcharge','air','Compressor → intercooler','hot','compOut','hotIn',
     [[-548,566,1472],[-559,561,1520],[-522,558,1560],[-548,494,1812],[-487,434,2044]],31.75,'Pressurização quente. Ø2½″ nominal de referência. Conferir diâmetro, raio e acoplamentos.');
   pipe('coldcharge','air','Intercooler → borboleta','cold','coldOut','throttle',
@@ -290,8 +318,7 @@ window.makeHarumiEngineBay = () => {
     internalTraces.push({partId,system,curve,points,length:curve.getLength()});
   }
   p('coolerMiddle','Intercooler · centro do núcleo',[0,444,2044]);
-  p('filterMedia','Filtro · captação pelo elemento',[-515,712,1141]);
-  internal('filter','intake','filterMedia',[[-515,670,1153],[-515,665,1210]],'filter',12);
+  internal('filter','intake','boxIn',[[-515,731,1115],[-515,731,1164],[-515,665,1179],[-515,665,1210]],'filter',9);
   internal('turbo','intake','compIn',[[-430,536,1455],[-436,553,1469],[-463,565,1472]],'compOut',17);
   internal('turbo','exhaust','turboHotIn',[[-430,505,1531],[-430,535,1532],[-430,536,1550]],'turboHotOut',17);
   internal('turbo','oil','turboOil',[[-430,553,1504],[-429,536,1505],[-430,525,1504]],'turboDrain',8);
@@ -305,7 +332,7 @@ window.makeHarumiEngineBay = () => {
     turbo:['suction','hotcharge','upPipe','downpipe','oilFeed','oilDrain','turboWaterFeed','turboWaterReturn'],
     cooler:['hotcharge','coldcharge'],
     radiator:['upper','lower'],
-    filter:['suction'],
+    filter:['freshAir','suction','recircReturn'],
     gate:['gateFeed','gateReturn','gateSignalLine'],
     recirc:['recircFeed','recircReturn','bovSignal'],
     control:['boostSignal','gateSignalLine','boostVent']
@@ -316,7 +343,7 @@ window.makeHarumiEngineBay = () => {
   const portGroups={
     engine:'throttle gallery sump engineHot pump head0 head1 head2 head3 manifoldSignal spark1 spark2 spark3 spark4 engineGround loads',
     turbo:'compIn compOut turboHotIn turboHotOut turboOil turboDrain turboWaterIn turboWaterOut',
-    filter:'filter filterMedia',cooler:'hotIn coldOut coolerMiddle',radiator:'upperRad lowerRad fanPlug',
+    filter:'freshIn boxIn filter',cooler:'hotIn coldOut coolerMiddle',radiator:'upperRad lowerRad fanPlug',
     gate:'gateIn gateOut gateSignal',recirc:'recircIn recircOut recircSignal',control:'solIn solOut solVent solPlug',
     ft470:'ft ftPower ftMap',firewall:'fwIn fwOut',power:'relay pumpRelay fanRelay neg pos',tank:'pumpOut tankReturn pumpPlug pumpMass',
     fuelFilter:'filterIn filterOut',rails:'railLeft railLeftOut railRight railRightOut injector1 injector2 injector3 injector4',
@@ -384,6 +411,8 @@ window.makeHarumiEngineBay = () => {
       child.material.depthWrite=id!=='engine';
     });
     gateHousing.visible=id!=='gate';
+    filterLid.position.set(0,id==='filter'?43:0,id==='filter'?-28:0);
+    filterLid.rotation.x=id==='filter'?-.35:0;
     gateSection.visible=id==='gate';
     recircBody.visible=id!=='recirc';
     recircPiston.visible=id==='recirc';

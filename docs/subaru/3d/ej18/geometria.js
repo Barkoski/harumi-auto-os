@@ -10,7 +10,10 @@ window.makeEJ18Geometry = () => {
     dark:[0x272e35,.23,.56],rubber:[0x191e21,.02,.85],bronze:[0xb57540,.64,.4],
     gasket:[0x526a63,.10,.65],hot:[0x845441,.54,.54],blue:[0x375e83,.47,.36],green:[0x427365,.13,.51],
     sleeve:[0x505860,.54,.51],honed:[0x7d8d96,.62,.43],bearing:[0x9b887a,.66,.38],
-    paint:[0x28333e,.3,.36],ceramic:[0xe3ded0,.02,.36],seal:[0x653d30,.07,.66]
+    paint:[0x222429,.25,.36],ceramic:[0xe3ded0,.02,.36],seal:[0x653d30,.07,.66],
+    casting:[0xb0b9bf,.45,.46],enamelRed:[0xb92027,.22,.32],serviceYellow:[0xe7b436,.08,.46],
+    oilOrange:[0xe05726,.21,.32],stampedBlack:[0x1a1c20,.31,.29],
+    zinc:[0x9c9374,.62,.36],bearingGreen:[0x1f8879,.22,.46]
   };
   // Tileable height/roughness maps. The mark direction follows the primitive UVs.
   function surface(kind,colorMap=false){
@@ -134,6 +137,42 @@ window.makeEJ18Geometry = () => {
     }));
     return mesh(parent,new THREE.TubeGeometry(path,turns*12,wire,6),material,x,y,z);
   }
+  function formedTube(parent,points,radii,material){
+    const path=new THREE.CatmullRomCurve3(points.map(point=>v(...point)));
+    const geometry=new THREE.TubeGeometry(path,40,1,18,false);
+    const position=geometry.getAttribute('position');
+    const p=v();
+    for(let i=0;i<=40;i++){
+      const t=i/40,center=path.getPointAt(t);
+      const band=t*(radii.length-1),index=Math.min(radii.length-2,Math.floor(band));
+      const radius=THREE.MathUtils.lerp(radii[index],radii[index+1],band-index);
+      for(let j=0;j<=18;j++){
+        const vertex=i*19+j;
+        p.fromBufferAttribute(position,vertex).sub(center).multiplyScalar(radius).add(center);
+        position.setXYZ(vertex,p.x,p.y,p.z);
+      }
+    }
+    geometry.computeVertexNormals();
+    return mesh(parent,geometry,material);
+  }
+  function marking(text,width,depth,beige=false){
+    const canvas=document.createElement('canvas');
+    canvas.width=512;canvas.height=112;
+    const context=canvas.getContext('2d');
+    context.font='bold 61px Arial, sans-serif';
+    context.textBaseline='middle';context.textAlign='center';context.fillStyle=beige?'#f4e4be':'#d5d8d7';
+    context.fillText(text,256,57,482);
+    const map=new THREE.CanvasTexture(canvas);
+    map.encoding=THREE.sRGBEncoding;
+    return new THREE.Mesh(new THREE.PlaneGeometry(width,depth),
+      new THREE.MeshStandardMaterial({map,roughness:.42,metalness:.18,transparent:true,alphaTest:.38,depthWrite:false}));
+  }
+  function bracket(parent,points,thickness,material,x,y,z,axis='z'){
+    const outline=new THREE.Shape();
+    points.forEach(([px,py],i)=>i?outline.lineTo(px,py):outline.moveTo(px,py));
+    outline.closePath();
+    return extrude(parent,outline,thickness,material,x,y,z,{axis,bevel:1.3});
+  }
   const boreRadius=87.9/2;
   const mains=[-106,-64,-8,48,100];
   // +Z is the belt end. Cylinders 1 and 3 share the right bank.
@@ -142,18 +181,18 @@ window.makeEJ18Geometry = () => {
     {side:1,stations:[-45,68],numbers:[3,1]}
   ];
   const rig=new THREE.Group();
-  const standMaterial=new THREE.MeshStandardMaterial({color:0x354b46,roughness:.63,metalness:.25});
-  for(const z of [-127,127]){
-    const beam=new THREE.Mesh(new THREE.BoxGeometry(596,16,29),standMaterial);
-    beam.position.set(0,-169,z);rig.add(beam);
-    for(const x of [-245,245]){
-      const post=new THREE.Mesh(new THREE.BoxGeometry(23,101,23),standMaterial);
-      post.position.set(x,-111,z);rig.add(post);
-    }
-  }
-  for(const x of [-245,245]){
-    const rail=new THREE.Mesh(new THREE.BoxGeometry(34,14,280),standMaterial);
-    rail.position.set(x,-64,0);rig.add(rail);
+  const standFloor=-335;
+  box(rig,557,35,52,0,standFloor+35,-183,'enamelRed');
+  box(rig,43,45,515,0,standFloor+37,18,'enamelRed');
+  box(rig,53,345,51,0,-143,-240,'enamelRed');
+  const diagonal=box(rig,45,248,42,0,-185,-155,'enamelRed');
+  diagonal.rotation.x=.52;
+  cyl(rig,29,91,0,7,-235,'enamelRed','z');
+  cyl(rig,19,62,0,7,-199,'iron','z');
+  box(rig,202,20,12,0,7,-182,'stampedBlack');
+  for(const [x,z] of [[-238,-183],[238,-183],[0,240]]){
+    box(rig,32,20,39,x,standFloor+22,z,'iron');
+    cyl(rig,13,17,x,standFloor+13,z,'rubber','x');
   }
   rig.visible=false;
   for (const {side,stations,numbers} of banks) {
@@ -162,7 +201,7 @@ window.makeEJ18Geometry = () => {
     const deck=plate(243,132,18);
     for (const offset of [-56.5,56.5])hole(deck,offset,0,boreRadius);
     for (const offset of [-101,0,101])for(const y of [-48,48])hole(deck,offset,y,5);
-    extrude(block,deck,103,'alloy',29*side,0,0,{bevel:3}).userData.cutHousing=true;
+    extrude(block,deck,103,'casting',29*side,0,0,{bevel:3}).userData.cutHousing=true;
     extrude(block,deck,8,'machined',82*side,0,0);
     for(const z of [-56.5,56.5]){
       for(const a of [37,67,113,143,214,247,293,326]){
@@ -171,8 +210,9 @@ window.makeEJ18Geometry = () => {
         cyl(block,3.5,1,86.4*side,y,dz,'iron','x',2.8,9);
       }
       for (let row=0;row<4;row++){
-        const gusset=box(block,79,4,13,46*side,67,z-24+row*16,'alloy');
-        gusset.rotation.y=side*.13;
+        const gusset=bracket(block,[[-49,-7],[12,-7],[45,6],[35,11],[-25,5]],5.4,'casting',
+          29*side,65,z-27+row*18);
+        gusset.rotation.y=side*.12;
       }
     }
     for (const z of [-56.5,56.5]) {
@@ -180,8 +220,15 @@ window.makeEJ18Geometry = () => {
       bore(block,boreRadius+.8,2,-22*side,0,z,'iron');
     }
     for (const z of [-101,-72,0,72,101]) {
-      box(block,102,8,10,17*side,64,z);
+      box(block,102,8,10,17*side,64,z,'casting');
       lug(block,80*side,-51,z);
+    }
+    for(const [x,z,r] of [[9,-111,12],[45,-109,10],[56,111,13],[23,108,10],[69,0,10]]){
+      annulus(block,r,4.3,12,x*side,72,z,'casting','x').rotation.z=Math.PI/2;
+      annulus(block,r-.8,4.2,2,x*side,79,z,'machined','x').rotation.z=Math.PI/2;
+    }
+    for(const [x,z] of [[9,-94],[20,-44],[22,41],[15,99]]){
+      bracket(block,[[-25,-5],[20,-5],[12,-27],[-9,-30]],6,'casting',x*side,-59,z);
     }
     for(const z of [-115,0,115])box(block,26,93,11,-25*side,-15,z,'iron');
     for(const z of mains){
@@ -215,7 +262,7 @@ window.makeEJ18Geometry = () => {
     const head=manual(group('cabecotes',[side*234,0,middle],[side*276,10,0]),side>0?'cabecotes-9':'cabecotes-11');
     const valves=group('valvulas',[side*234,0,middle],[side*309,101,0]);
     const camPack=manual(group('comando',[side*261,11,middle],[side*346,92,-40]),side>0?'cabecotes-5':'cabecotes-13');
-    const casting=extrude(head,plate(238,127,18),58,'alloy',-7*side,0,0,{bevel:4});
+    const casting=extrude(head,plate(238,127,18),58,'casting',-7*side,0,0,{bevel:4});
     casting.userData.cutHousing=true;
     for (const z of [-56.5,56.5]) {
       const number=numbers[z<0?0:1];
@@ -240,8 +287,14 @@ window.makeEJ18Geometry = () => {
         annulus(valves,10,4,1.5,10*side,y,z+zz,'machined');
         valveGroup.push({valve,spring,intake:y>0});
       }
-      cyl(head,20,8,3*side,-61,z,'iron','y');
-      cyl(head,19,9,3*side,61,z,'dark','y');
+      const port=annulus(head,24,17,13,0,-61,z,'casting');
+      port.rotation.z=Math.PI/2;
+      annulus(head,24,17,10,0,61,z,'casting').rotation.z=Math.PI/2;
+      annulus(head,21.5,17,2,0,67,z,'machined').rotation.z=Math.PI/2;
+      for(const dz of [-21,21]){
+        cyl(head,5.2,11,0,67,z+dz,'machined','y',5.2,6);
+        cyl(head,4.3,13,0,-70,z+dz,'machined','y',4.3,8);
+      }
       // Plug well and the exposed ceramic body above each combustion chamber.
       annulus(head,11,7.5,17,3*side,52,z,'alloy').rotation.z=Math.PI/2;
       cyl(head,7.2,11,3*side,64,z,'machined','y',7.2,6);
@@ -294,18 +347,43 @@ window.makeEJ18Geometry = () => {
     for(let j=0;j<3;j++)box(head,31,2,193,2*side,52-j*8,0,'machined');
 
     const cover=manual(group('tampas',[side*279,0,middle],[side*339,14,0]),side>0?'cabecotes-1':'cabecotes-22');
-    extrude(cover,plate(215,108,21),25,'paint',0,1,0,{bevel:5});
-    extrude(cover,plate(214,107,20),4,'machined',-12*side,1,0);
+    const coverShape=new THREE.Shape();
+    coverShape.moveTo(-100,-42);
+    coverShape.quadraticCurveTo(-90,-61,-68,-57);
+    coverShape.quadraticCurveTo(-43,-55,-29,-50);
+    coverShape.quadraticCurveTo(1,-57,68,-57);
+    coverShape.quadraticCurveTo(102,-61,105,-35);
+    coverShape.lineTo(105,29);
+    coverShape.quadraticCurveTo(103,55,85,55);
+    for(const x of [62,14,-38]){
+      coverShape.quadraticCurveTo(x+16,57,x+11,41);
+      coverShape.quadraticCurveTo(x,25,x-11,43);
+      coverShape.quadraticCurveTo(x-16,54,x-24,54);
+    }
+    coverShape.quadraticCurveTo(-108,55,-105,28);
+    coverShape.closePath();
+    extrude(cover,coverShape,25,'stampedBlack',0,1,0,{bevel:6});
+    extrude(cover,coverShape,3,'gasket',-14*side,1,0,{bevel:1});
     if(side===-1){
-      tube(cover,[[5,43,54],[-1,56,59],[-14,76,55],[-20,85,42]],9,'iron');
-      cyl(cover,17,9,-20,87,42,'dark','y',17,18);
-      for(const x of [-8,0,8])box(cover,3,2,24,x-20,92,42,'iron');
+      formedTube(cover,[[5,43,54],[-1,58,59],[-20,85,48],[-28,115,38],[-28,122,38]],[12,15,14,12],'stampedBlack');
+      cyl(cover,21,9,-28,123,38,'serviceYellow','y',19,32);
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;
+        cyl(cover,4,7,-28+19*Math.cos(a),123,38+19*Math.sin(a),'serviceYellow','y',4,8);
+      }
     }else{
       tube(cover,[[6,47,-70],[12,64,-74],[22,67,-74]],6,'iron');
     }
-    extrude(cover,plate(199,86,13),5,'dark',14*side,1,0,{bevel:2});
-    for(const y of [-28,-17,-6,5,16,27])box(cover,4,3,161,20*side,y,0,'paint');
-    for(const z of [-90,-45,45,90])for(const y of [-42,42])lug(cover,13*side,y,z,'x','machined');
+    for(const y of [8,17,26,35])box(cover,4,2.4,181,19*side,y,0,'machined');
+    for(const z of [-83,0,83]){
+      cyl(cover,9,4,19*side,-17,z,'iron','x');
+      cyl(cover,7,2.5,22*side,-17,z,'machined','x');
+      cyl(cover,4.5,5,25*side,-17,z,'zinc','x',4.5,6);
+    }
+    const lettering=marking('16 VALVE',65,15);
+    lettering.rotation.y=side*Math.PI/2;
+    lettering.position.set(20*side,-17,43*side);
+    cover.add(lettering);
 
     for(const [i,station] of stations.entries()) {
       const number=numbers[i];
@@ -406,25 +484,48 @@ window.makeEJ18Geometry = () => {
   for(const x of [-33,33])for(const y of [-20,20])lug(separator,x,y,-4,'z','machined');
 
   const timing=group('sincronismo',[0,0,140],[0,-6,126]);
-  for(const [x,y,r,call] of [[0,0,31,1],[-261,11,43,11],[261,11,43,4],[-97,-34,23,5],[88,-31,23,7]]) {
+  const timingWheels=[
+    [0,0,31,1,'crank'],[-261,11,49,4,'cam'],[261,11,49,11,'cam'],
+    [-96,-33,25,5,'guide'],[110,-18,25,7,'guide'],[-133,-67,21,8,'guide'],[84,-69,23,10,'toothed']
+  ];
+  for(const [x,y,r,call,role] of timingWheels) {
     const pulley=manual(new THREE.Group(),'distribuicao-'+call);
     pulley.position.set(x,y,0);
     timing.add(pulley);
-    sprockets.push({node:pulley,ratio:r===31?1:r===43?.5:.8});
-    cyl(pulley,r,18,0,0,0,'iron','z');
-    cyl(pulley,r-8,5,0,0,11,'alloy','z');
-    bore(pulley,r-3,1.5,0,0,14,'machined','z');
-    for(let i=0;i<24;i++){
-      const a=i*Math.PI/12;
-      const tooth=box(pulley,4,4,14,Math.cos(a)*r,Math.sin(a)*r,0,'iron');
+    sprockets.push({node:pulley,ratio:role==='crank'?1:role==='cam'?.5:.8});
+    if(role==='cam'){
+      annulus(pulley,r-2,r-7,19,0,0,0,'iron','z');
+      const face=new THREE.Shape();
+      face.absarc(0,0,r-5,0,Math.PI*2,false);
+      for(let i=0;i<4;i++){
+        const a=i*Math.PI/2+.28;
+        const opening=new THREE.Path();
+        opening.absellipse(26*Math.cos(a),26*Math.sin(a),10,15,0,Math.PI*2,true,a);
+        face.holes.push(opening);
+      }
+      extrude(pulley,face,5,'zinc',0,0,6,{axis:'z',bevel:1.2});
+    }else cyl(pulley,r-1,18,0,0,0,'iron','z');
+    if(role==='guide'){
+      annulus(pulley,r-4,r-8,2,0,0,10,'bearingGreen','z');
+      cyl(pulley,r-9,5,0,0,10,'iron','z');
+    }
+    bore(pulley,r-4,1.25,0,0,10,'machined','z');
+    const teeth=role==='guide'?0:role==='cam'?44:role==='crank'?22:23;
+    for(let i=0;i<teeth;i++){
+      const a=i*Math.PI*2/teeth;
+      const tooth=box(pulley,3.5,3.4,15,Math.cos(a)*r,Math.sin(a)*r,0,'iron');
       tooth.rotation.z=a;
     }
     lug(pulley,0,0,16,'z');
     box(pulley,4,1.8,2,r-8,0,14,'bronze');
   }
+  const tensionBracket=manual(new THREE.Group(),'distribuicao-6');
+  timing.add(tensionBracket);
+  bracket(tensionBracket,[[-156,-47],[-133,-48],[-111,-35],[-102,-42],[-119,-67],[-149,-76]],7,'casting',0,0,-14);
   const beltPath=new THREE.CatmullRomCurve3(
-    [[-295,26,0],[-261,56,0],[0,37,0],[261,56,0],[301,20,0],[264,-34,0],
-      [105,-56,0],[0,-33,0],[-98,-58,0],[-261,-34,0]].map(point=>v(...point)),true);
+    [[-310,18,0],[-294,48,0],[-261,61,0],[-90,46,0],[0,40,0],[139,50,0],[261,61,0],
+      [310,17,0],[296,-23,0],[261,-39,0],[130,-61,0],[84,-94,0],[-26,-90,0],[-133,-90,0],
+      [-172,-61,0],[-262,-39,0],[-292,-25,0]].map(point=>v(...point)),true);
   const positions=[],uvs=[],indices=[],steps=200;
   for(let i=0;i<=steps;i++){
     const u=i/steps,center=beltPath.getPointAt(u);
@@ -450,7 +551,7 @@ window.makeEJ18Geometry = () => {
   const timingCover=new THREE.Group();
   timing.add(timingCover);
   for(const x of [-261,261]){
-    const panel=manual(new THREE.Group(),x>0?'distribuicao-13':'distribuicao-15');
+    const panel=manual(new THREE.Group(),x<0?'distribuicao-13':'distribuicao-15');
     timingCover.add(panel);
     extrude(panel,plate(107,111,41),11,'dark',x,10,25,{axis:'z',bevel:3});
     bore(panel,39,2.5,x,10,31,'iron','z');
@@ -469,15 +570,17 @@ window.makeEJ18Geometry = () => {
   const deflector=extrude(baffle,baffleShape,2.8,'iron',0,0,0,{axis:'z',bevel:.45});
   deflector.rotateX(-Math.PI/2);
   for(const x of [-53,53])box(baffle,12,10,125,x,-4,12,'iron');
-  const sump=new THREE.ExtrudeGeometry(plate(194,152,24),{depth:1,bevelEnabled:false});
-  sump.rotateX(Math.PI/2);
-  mesh(oil,sump,'dark',0,-53,0);
-  const body=new THREE.BoxGeometry(167,50,206);
-  const pos=body.attributes.position;
-  for(let i=0;i<pos.count;i++)if(pos.getY(i)<0){pos.setX(i,pos.getX(i)*.83);pos.setZ(i,pos.getZ(i)*.88);}
-  body.computeVertexNormals();
-  mesh(oil,body,'dark',0,-26,0);
-  for(const x of [-71,-52,-33,-14,5,24,43,62])box(oil,5,6,176,x,-55,0,'iron');
+  const sumpLip=plate(195,216,26);
+  sumpLip.holes.push(new THREE.Path(plate(165,188,23).getPoints(12).reverse()));
+  for(const x of [-89,89])for(const z of [-69,0,69])hole(sumpLip,x,z,3.5);
+  for(const z of [-99,99])for(const x of [-52,0,52])hole(sumpLip,x,z,3.5);
+  extrude(oil,sumpLip,3.8,'stampedBlack',0,0,0,{axis:'z',bevel:.6}).rotateX(Math.PI/2);
+  extrude(oil,plate(159,187,29),43,'stampedBlack',0,-29,0,{axis:'z',bevel:10}).rotateX(Math.PI/2);
+  for(const x of [-51,-25,0,25,51]){
+    formedTube(oil,[[x,-47,-74],[x,-56,-59],[x,-63,-42],[x,-61,45],[x,-57,65]],[1.5,4,5,4,1.5],'stampedBlack');
+  }
+  cyl(oil,11,3,-54,-63,55,'machined','y');
+  cyl(oil,7,7,-54,-66,55,'iron','y',7,6);
   tube(pickup,[[21,39,104],[13,24,44],[7,20,-22],[0,7,-39]],7,'iron');
   cyl(pickup,25,5,0,9,-39,'machined','y');
   for(const x of [-12,-6,0,6,12]){
@@ -487,10 +590,12 @@ window.makeEJ18Geometry = () => {
   box(pickup,5,4,38,16,17,-9,'machined');
   lug(pickup,16,19,-27,'y','machined');
   manual(annulus(pickup,11,6.8,2,21,39,104,'gasket'),'bloco-17');
-  cyl(oil,40,70,-74,-17,86,'dark','y');
+  cyl(oil,40,70,-112,-17,84,'oilOrange','y');
+  cyl(oil,40.3,10,-112,-22,84,'ceramic','y');
+  bore(oil,38.5,2,-112,16,84,'machined','y');
   for(let i=0;i<12;i++){
     const a=i*Math.PI/6;
-    const rib=box(oil,5,7,3,-74+39*Math.cos(a),-48,86+39*Math.sin(a),'iron');
+    const rib=box(oil,5,7,3,-112+39*Math.cos(a),-48,84+39*Math.sin(a),'oilOrange');
     rib.rotation.y=-a;
   }
   const oilCasting=new THREE.Shape();
@@ -567,14 +672,20 @@ window.makeEJ18Geometry = () => {
   for(let i=0;i<12;i++){const a=i*Math.PI/6;lug(drive,94*Math.cos(a),94*Math.sin(a),-19,'z');}
 
   const intake=group('admissao',[0,128,0],[0,116,0]);
-  box(intake,139,40,190,0,2,-4,'alloy');
-  for(const z of [-68,-26,16,56])box(intake,132,5,5,0,24,z,'machined');
+  extrude(intake,plate(116,146,25),30,'enamelRed',0,8,-2,{axis:'z',bevel:12}).rotateX(-Math.PI/2);
   for(const {side,stations} of banks)for(const z of stations) {
-    tube(intake,[[side*55,0,z],[side*123,14,z],[side*185,-12,z],[side*234,-67,z]],16,'alloy');
-    cyl(intake,22,5,side*234,-67,z,'machined','y');
+    const bankZ=z+Math.sign(z)*17;
+    formedTube(intake,[[side*32,6,z*.62],[side*73,25,bankZ],[side*139,25,bankZ],
+      [side*198,2,z],[side*231,-36,z],[side*234,-65,z]],[23,24,21,19.5,18.8],'enamelRed');
+    cyl(intake,25,8,side*234,-64,z,'enamelRed','y');
+    cyl(intake,25.5,3,side*234,-68,z,'machined','y');
+    for(const dz of [-24,24])lug(intake,side*235,-63,z+dz,'y','zinc');
   }
-  cyl(intake,31,37,-4,4,108,'alloy','z');
-  cyl(intake,24,1,-4,4,128,'iron','z');
+  formedTube(intake,[[0,8,44],[-3,5,66],[-4,4,87]],[34,29,28],'enamelRed');
+  extrude(intake,plate(72,67,11),8,'casting',-4,4,91,{axis:'z',bevel:2});
+  annulus(intake,31,25,35,-4,4,109,'casting','z');
+  cyl(intake,24,1,-4,4,112,'zinc','z');
+  for(const x of [-31,23])for(const y of [-22,30])lug(intake,x,y,96,'z','zinc');
   bore(intake,28,3,-4,4,130,'machined','z');
 
   const exhaust=group('coleta',[0,-78,0],[0,-66,17]);

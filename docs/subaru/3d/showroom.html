@@ -435,10 +435,10 @@ body[data-cofre=ej18] #vSys { display:none; }
 <script src="hardware-eletrico.js?v=supervisao-can-1"></script>
 <script src="ficha-eletrica.js?v=supervisao-can-1"></script>
 <script src="ej18/ciclo.js"></script>
-<script src="ej18/geometria.js?v=bancadas-1"></script>
+<script src="ej18/geometria.js?v=referencia-2"></script>
 <script src="ej18/integracao-turbo.js?v=bancadas-1"></script>
-<script src="cofre-ej18.js?v=bancadas-1"></script>
-<script src="carro-video.js?v=interativo-1"></script>
+<script src="cofre-ej18.js?v=referencia-2"></script>
+<script src="carro-video.js?v=referencia-2"></script>
 <script src="partes-carro.js?v=1"></script>
 <link rel="stylesheet" href="ej18/fluxos.css?v=1">
 <script>
@@ -1957,7 +1957,7 @@ const benchEdge=new THREE.LineBasicMaterial({color:0x81908a});
 // ===== camera =====
 let fly=null;
 const XRAY_HOME={p:[-5500,4300,5400],t:[0,335,0]};
-const HOME={p:[-5770,2020,4490],t:[0,650,0]};
+const HOME={p:[-5540,1660,4850],t:[0,630,0]};
 function fit(p,t){const k=Math.max(1, 1.03 / cam.aspect);return [t[0]+(p[0]-t[0])*k,t[1]+(p[1]-t[1])*k,t[2]+(p[2]-t[2])*k];}
 function flyTo(p,t,ms=1300){fly={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...t),s:performance.now(),ms:matchMedia('(prefers-reduced-motion: reduce)').matches?1:ms};}
 const stopSpin=()=>{ctl.autoRotate=false;document.getElementById('vSpin').setAttribute('aria-pressed','false');};
@@ -1972,7 +1972,7 @@ const carPartSelect=document.getElementById('carPartSelect');
 const vehicleParts=window.SubaruCarParts;
 const underHood={
   engine:'Motor EJ18 forjado',turbo:'Turbina Master Power',cooler:'Intercooler',radiator:'Radiador e ventoinhas',
-  filter:'Filtro de ar',gate:'Wastegate',recirc:'Válvula de recirculação',regulator:'Dosador',
+  filter:'Captação, caixa fria e filtro',gate:'Wastegate',recirc:'Válvula de recirculação',regulator:'Dosador',
   rails:'Flautas e injetores',ignition:'Bobinas',power:'Bateria e relés'
 };
 for(const group of ['Dianteira','Laterais e rodas','Cabine','Teto e traseira','Dentro do cofre']){
@@ -2185,7 +2185,7 @@ function setCarPanel(panel){
   if(panel==='hood'){
     ensureEngineBay();
     engineBay.setExploded(false);
-    engineBay.select('','none',Object.keys(underHood));
+    engineBay.select('','all',Object.keys(underHood));
     engineBay.flow.visible=false;
     engineBay.root.visible=true;
   }else if(engineBay&&!engineBayActive)engineBay.root.visible=false;
@@ -2214,6 +2214,7 @@ function chooseVehiclePart(id,updateUrl=true){
   const hoodView=id==='cofre'||!!engineId;
   const cabinView=config?.group==='Cabine'||id==='porta-dd';
   setCarPanel(hoodView?'hood':cabinView?'cabin':'');
+  if(engineId==='filter')engineBay.select('filter');
   const selected=engineId?engineBay.parts.get(engineId):config;
   const card=document.createElement('div'),title=document.createElement('div'),description=document.createElement('div');
   title.className='t';
@@ -2231,7 +2232,7 @@ function chooseVehiclePart(id,updateUrl=true){
   };
   if(hoodView){
     if(engineId)addButton('Voltar ao cofre',()=>chooseVehiclePart('cofre'));
-    else for(const id of ['engine','turbo','cooler','radiator','gate']){
+    else for(const id of ['engine','turbo','cooler','radiator','filter','gate']){
       addButton(underHood[id],()=>chooseVehiclePart('cofre:'+id));
     }
     addButton('Ver no Raio-X',()=>openEngineBay(engineId||undefined));
@@ -2623,7 +2624,7 @@ document.addEventListener('keydown',e=>{
 });
 
 // pintura
-const PAINT=[["Preto (a cor do Subaru)","#101113"],["Vermelho","#8e1c22"],["Branco","#e6e8eb"],["Prata","#a7aeb6"],["Azul","#1d3c8c"]];
+const PAINT=[["Preto (a cor do Subaru)","#090909"],["Vermelho","#8e1c22"],["Branco","#e6e8eb"],["Prata","#a7aeb6"],["Azul","#1d3c8c"]];
 const pBox=document.getElementById('paint');let saved=null;try{saved=localStorage.getItem('harumi-showroom-pintura');}catch(e){}
 if(!PAINT.some(([,color])=>color===saved))saved=PAINT[0][1];
 PAINT.forEach(([n,c])=>{const b=document.createElement('button');b.type='button';b.className='sw';b.style.background=c;b.title=n;b.setAttribute('aria-label',`Pintura ${n}`);
