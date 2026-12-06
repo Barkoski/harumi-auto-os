@@ -109,6 +109,20 @@ footer { border-top: 1px solid var(--line); padding-top: 16px; color: var(--mute
 .shop-hero .small { max-width: 44ch }
 .shop-shortcut { align-self: stretch; padding: 20px; background: var(--graphite); color: #fff; border-radius: 10px; display: flex; flex-direction: column; align-items: start; justify-content: center }
 .shop-shortcut p { color: #dce0da; max-width: 37ch; margin-bottom: 16px }
+.budget-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.budget-fields legend { padding-inline: 6px; font-weight: 600 }
+.budget-fields label { display: grid; align-content: space-between; gap: 5px; font-size: .9rem }
+.budget-fields input { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit }
+#simular-turbo { margin: 16px 0 0 }
+#custos-simulados { display: block; margin-top: 8px; font-weight: 600 }
 .quoted tbody th { width: 23% }
 .quoted .quantity { font-variant-numeric: tabular-nums }
 .quoted .price { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 650 }
