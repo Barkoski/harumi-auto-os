@@ -286,13 +286,15 @@ window.makeHarumiEngineBay = () => {
   function internal(partId,color,from,waypoints,to,width){
     const curve=new THREE.CatmullRomCurve3([ports[from].point.clone(),...waypoints.map(v),ports[to].point.clone()]);
     const points=makeTracers(curve,media[color].color,width);
-    internalTraces.push({partId,curve,points,length:curve.getLength()});
+    const system=['intake','hot','cold'].includes(color)?'air':color;
+    internalTraces.push({partId,system,curve,points,length:curve.getLength()});
   }
   p('coolerMiddle','Intercooler · centro do núcleo',[0,444,2044]);
   p('filterMedia','Filtro · captação pelo elemento',[-515,712,1141]);
   internal('filter','intake','filterMedia',[[-515,670,1153],[-515,665,1210]],'filter',12);
   internal('turbo','intake','compIn',[[-430,536,1455],[-436,553,1469],[-463,565,1472]],'compOut',17);
   internal('turbo','exhaust','turboHotIn',[[-430,505,1531],[-430,535,1532],[-430,536,1550]],'turboHotOut',17);
+  internal('turbo','oil','turboOil',[[-430,553,1504],[-429,536,1505],[-430,525,1504]],'turboDrain',8);
   internal('cooler','hot','hotIn',[[-305,434,2044],[-270,444,2044]],'coolerMiddle',19);
   internal('cooler','cold','coolerMiddle',[[270,444,2044],[305,434,2044]],'coldOut',19);
   internal('radiator','water','upperRad',[[273,689,1919],[282,661,1919],[35,523,1919],[-270,417,1919]],'lowerRad',14);
@@ -358,15 +360,19 @@ window.makeHarumiEngineBay = () => {
       });
     }
   }
-  let selection='',systemFilter='all';
+  let selection='',systemFilter='all',stationParts=null;
   const engineCovers=new Set(['bloco','juntas','tampas','oleo','bombaoleo','bombaagua','admissao']);
   function relevant(id){
-    return !selection||selection===id||linked[selection]?.includes(id);
+    if(selection)return selection===id||linked[selection]?.includes(id);
+    return !stationParts||stationParts.some(part=>linked[part]?.includes(id));
   }
-  function select(id,system='all'){
+  function select(id,system='all',allowedParts=null){
     selection=id;systemFilter=system;
+    stationParts=allowedParts;
     const partSelected=parts.has(id);
-    for(const part of parts.values())part.model.visible=!partSelected||part.id===id;
+    for(const part of parts.values()){
+      part.model.visible=partSelected?part.id===id:(!stationParts||stationParts.includes(part.id));
+    }
     timingCover.visible=id!=='engine';
     for(const item of objects)if(engineCovers.has(item.id)){
       if(item.node.parent===engine)item.node.visible=id!=='engine';
@@ -384,7 +390,7 @@ window.makeHarumiEngineBay = () => {
     solenoidBody.visible=id!=='control';
     solenoidSpool.visible=id==='control';
     for(const pipe of pipes.values()){
-      const show=(systemFilter==='all'||pipe.system===systemFilter)&&(!partSelected||relevant(pipe.id));
+      const show=(systemFilter==='all'||pipe.system===systemFilter)&&(!partSelected&&!stationParts||relevant(pipe.id));
       pipe.model.visible=show;
       const opacity=relevant(pipe.id)?1:.17;
       pipe.model.traverse(child=>{
@@ -422,8 +428,9 @@ window.makeHarumiEngineBay = () => {
     }
     gateGas.visible=selection==='gate'&&opening>.04&&(systemFilter==='all'||systemFilter==='exhaust');
     if(gateGas.visible)trace(gateGas,gateGasCurve,gateGasCurve.getLength(),seconds);
-    for(const {partId,curve,points,length} of internalTraces){
-      points.visible=selection===partId&&(partId!=='recirc'||recircOpening>.04);
+    for(const {partId,system,curve,points,length} of internalTraces){
+      points.visible=parts.get(partId)?.model.visible&&(selection===partId||stationParts?.includes(partId))&&
+        (systemFilter==='all'||systemFilter===system)&&(partId!=='recirc'||recircOpening>.04);
       if(points.visible)trace(points,curve,length,seconds);
     }
     return opening;
@@ -458,5 +465,6 @@ window.makeHarumiEngineBay = () => {
     if(output.value!==state)output.value=state;
   }
   select('');
-  return {root,parts,pipes,systems,ports,flow,animate,select,legend,gateControls,updateGateState,setExploded};
+  const stationPipes=ids=>new Set(ids.flatMap(id=>linked[id]||[]));
+  return {root,parts,pipes,systems,ports,flow,animate,select,legend,gateControls,updateGateState,setExploded,stationPipes};
 };

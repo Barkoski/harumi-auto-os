@@ -10,6 +10,16 @@
   const compareData=document.getElementById('compare-data');
   const systemPicker=document.getElementById('sistema');
   const dimensionsButton=document.getElementById('show-dimensions');
+  const stations=window.EJ18Stations;
+  const stationField=document.getElementById('station'),stationSpecs=document.getElementById('station-spec');
+  const assemblyButton=document.getElementById('animate-assembly');
+  let station=null,assemblyRunning=false,assemblyTime=0;
+  for(const [type,label] of [['motor','Motor forjado'],['kit','Turbo e instalação']]){
+    const options=document.createElement('optgroup');
+    options.label=label;
+    for(const [key,item] of Object.entries(stations))if(item.type===type)options.append(new Option(item.title,key));
+    stationField.append(options);
+  }
   const sets = {
     interno:['bloco','camisas','virabrequim','bronzinas','bielas','pistoes','aneis','juntas','cabecotes','comando','valvulas','tampas','sincronismo','bombaoleo','bombaagua','oleo','transmissao','admissao'],
     turbo:['bloco','cabecotes','admissao','coleta','turbo','ar','arrefecimento','bombaagua','oleo'],
@@ -106,11 +116,11 @@
   }
   function setChoices(id) {
     system=id;
-    const choices=view==='acessorios'&&id==='turbo'?accessoryIds:sets[id];
+    const choices=station?.type==='motor'?station.parts:view==='acessorios'&&id==='turbo'?accessoryIds:sets[id];
     field.replaceChildren(...choices.map(key=>new Option(
       view==='comparar'?catalog[key].name.replace(/ forjadas?/i,''):catalog[key].name,key)));
     systemPicker.value=id;
-    showDetails({interno:'pistoes',turbo:'turbo',sistemas:'injetores',todos:'bloco'}[id]);
+    showDetails(station?.type==='motor'?choices[0]:{interno:'pistoes',turbo:'turbo',sistemas:'injetores',todos:'bloco'}[id]);
   }
   setChoices(system);
   let focus = showDetails;
@@ -221,6 +231,7 @@
     document.getElementById('manual-detail-links').replaceChildren(link);
   }
   function selectManualPart(part){
+    stopAssembly();
     showManualPart(part);
     frame({detail:!!part,preserve:true});
   }
@@ -421,14 +432,18 @@
     const t=view==='explodido'?Number(slider.value)/100:0;
     const cut=view==='corte'||view==='ciclo';
     const covered=new Set(['bloco','juntas','tampas','oleo','bombaoleo','bombaagua']);
-    rig.visible=view==='ciclo'&&!isolated;
+    const stationMotor=station?.type==='motor';
+    rig.visible=view==='ciclo'&&!isolated&&!stationMotor;
     timingCover.visible=(view==='montado'&&!isolated)||t>.12;
     output.value=slider.value+'%';
     for(const {node,id,origin,travel} of objects) {
       node.position.copy(origin).addScaledVector(travel,t);
-      node.visible=(view==='acessorios'?id===selected:view!=='comparar'&&sets[system].includes(id))&&
-        (isolated?id===selected:(!cut||!covered.has(id))&&(id!=='camisas'||t>.06)&&
-          (system!=='interno'||id!=='admissao'||view==='montado'||selected==='admissao'));
+      const eligible=stationMotor?station.parts.includes(id):sets[system].includes(id);
+      const showPump=stationMotor&&['bombaoleo','bombaagua'].includes(id)&&station.parts[0]===id;
+      const showCasing=!cut||!covered.has(id)||showPump;
+      node.visible=(view==='acessorios'?id===selected:view!=='comparar'&&eligible)&&
+        (isolated?id===selected:showCasing&&(id!=='camisas'||t>.06||stationMotor&&view==='ciclo')&&
+          (stationMotor||system!=='interno'||id!=='admissao'||view==='montado'||selected==='admissao'));
     }
     for(const {node,id} of objects)if(id==='cabecotes'||id==='bloco')node.traverse(mesh=>{
       if(!mesh.userData.cutHousing)return;
@@ -472,6 +487,9 @@
     if(view==='comparar'&&sideBySide.userData.bounds)boxes.push(sideBySide.userData.bounds);
     if(isFlow){
       if(flowItem)boxes.push(new THREE.Box3().setFromObject(flowItem.model));
+      else if(station?.type==='kit'){
+        for(const id of station.parts)boxes.push(new THREE.Box3().setFromObject(flowBench.parts.get(id).model));
+      }
       else{
         const expand=benchExploded?230:0;
         boxes.push(new THREE.Box3(v(-660-expand,-240-expand,(benchFullView?-3100:-756)-expand),v(605+expand,290+expand,620+expand)));
@@ -530,18 +548,26 @@
     flowBench=makeHarumiEngineBay();
     flowBench.root.position.set(0,-500,-1500);
     scene.add(flowBench.root);
+    document.getElementById('bench-flow-legend').append(flowBench.legend());
+  }
+  function updateBenchChoices(){
+    const allowed=station?.type==='kit'?station.parts:null;
+    const allowedPipes=allowed?flowBench.stationPipes(allowed):null;
+    const filter=allowed?station.filter:'all';
     const partsGroup=document.createElement('optgroup'),pipesGroup=document.createElement('optgroup');
     partsGroup.label='Peças';pipesGroup.label='Tubos e mangueiras';
-    for(const item of flowBench.parts.values())partsGroup.append(new Option(item.name,item.id));
-    for(const item of flowBench.pipes.values())pipesGroup.append(new Option(item.name,item.id));
+    for(const item of flowBench.parts.values())if(!allowed||allowed.includes(item.id))partsGroup.append(new Option(item.name,item.id));
+    for(const item of flowBench.pipes.values())if((!allowedPipes||allowedPipes.has(item.id))&&(filter==='all'||item.system===filter)){
+      pipesGroup.append(new Option(item.name,item.id));
+    }
     benchFlowItem.replaceChildren(new Option('Conjunto completo',''),partsGroup,pipesGroup);
-    document.getElementById('bench-flow-legend').append(flowBench.legend());
   }
   function selectBenchFlow(id){
     const item=flowBench.parts.get(id)||flowBench.pipes.get(id);
     benchFlowItem.value=item?.id||'';
-    flowBench.select(benchFlowItem.value);
-    document.getElementById('bench-flow-title').textContent=item?.name||'Fluxos do EJ18';
+    const kitStation=station?.type==='kit'?station:null;
+    flowBench.select(benchFlowItem.value,kitStation?.filter||'all',kitStation?.parts||null);
+    document.getElementById('bench-flow-title').textContent=item?.name||station?.title||'Fluxos do EJ18';
     document.getElementById('bench-flow-details').textContent=item?.curve?
       item.from.label+' → '+item.to.label+'. '+item.details:item?.details||'Toque em uma peça ou tubo para enquadrar e inspecionar.';
     document.getElementById('bench-flow-cofre').href='../showroom.html?modo=raio-x&cofre=ej18'+(item?'&item='+encodeURIComponent(item.id):'');
@@ -588,15 +614,19 @@
     const leavingAccessories=view==='acessorios'&&next!=='acessorios';
     const previousPart=selected;
     view=next;
+    stopAssembly();
     showManualPart(null);
     const isFlow=next==='fluxos';
-    if(isFlow)setupBenchFlow();
+    if(isFlow){setupBenchFlow();updateBenchChoices();}
     if(flowBench)flowBench.root.visible=isFlow;
     root.visible=!isFlow;
     grid.position.y=isFlow?-277:-170;
     document.getElementById('motor-parts').hidden=isFlow;
     benchFlowPanel.hidden=!isFlow;
     document.querySelector('.motor-showroom').dataset.view=next;
+    document.getElementById('system-picker-row').hidden=station?.type==='motor';
+    benchWhole.hidden=station?.type==='kit';
+    assemblyButton.hidden=!station||next!=='explodido';
     const compare=next==='comparar';
     document.getElementById('compare-labels').hidden=!compare;
     document.getElementById('compare-note').hidden=!compare;
@@ -627,6 +657,66 @@
     frame();
   }
   views.forEach(button=>button.addEventListener('click',()=>setView(button.dataset.view)));
+  function openStation(key,desired){
+    station=stations[key]||null;
+    stationField.value=station?key:'';
+    stationSpecs.hidden=!station;
+    const fromKit=station?.type==='kit';
+    views.forEach(button=>{
+      button.hidden=!!station&&(fromKit||['acessorios','fluxos'].includes(button.dataset.view));
+    });
+    document.querySelector('.seg[aria-label="Vista da bancada"]').hidden=fromKit;
+    if(station){
+      stationSpecs.open=!matchMedia('(max-width: 700px)').matches;
+      const data=document.getElementById('station-values');
+      data.replaceChildren(...station.values.flatMap(([label,value])=>{
+        const term=document.createElement('dt'),def=document.createElement('dd');
+        term.textContent=label;def.textContent=value;
+        return [term,def];
+      }));
+      document.getElementById('station-check').textContent=station.check;
+      document.getElementById('station-sources').replaceChildren(...station.sources.map(([label,url])=>{
+        const a=document.createElement('a');
+        a.href=url;a.textContent=label;
+        return a;
+      }));
+    }
+    setChoices('interno');
+    if(fromKit){
+      setView('fluxos',desired||(key==='wastegate'?'gate':''));
+      return;
+    }
+    const start=station&&['explodido','montado','corte','ciclo','comparar'].includes(desired)?desired:'explodido';
+    setView(start);
+  }
+  stationField.onchange=()=>{
+    const key=stationField.value;
+    const url=new URL(location.href);
+    for(const param of ['vista','item','peca','detalhe','cilindro','cotas'])url.searchParams.delete(param);
+    if(key)url.searchParams.set('bancada',key);
+    else url.searchParams.delete('bancada');
+    history.replaceState(null,'',url);
+    openStation(key);
+  };
+  function stopAssembly(){
+    assemblyRunning=false;
+    assemblyButton.setAttribute('aria-pressed','false');
+    assemblyButton.textContent='Animar montagem';
+  }
+  assemblyButton.onclick=()=>{
+    if(assemblyRunning){stopAssembly();return;}
+    const current=slider.value;
+    showManualPart(null);
+    slider.value=100;
+    applyPositions();
+    frame();
+    slider.value=current;
+    applyPositions();
+    assemblyTime=Math.acos(1-2*Number(current)/100);
+    assemblyRunning=true;
+    assemblyButton.setAttribute('aria-pressed','true');
+    assemblyButton.textContent='Pausar montagem';
+  };
 
   play.addEventListener('click',()=>setRunning(!running));
   angleInput.addEventListener('input',()=>{
@@ -659,7 +749,7 @@
     applyPositions();
     frame({preserve:true});
   });
-  slider.addEventListener('input',applyPositions);
+  slider.addEventListener('input',()=>{stopAssembly();applyPositions();});
   slider.addEventListener('change',()=>frame({preserve:true}));
   let pointer;
   canvas.addEventListener('pointerdown',event=>{pointer=v(event.clientX,event.clientY);});
@@ -700,7 +790,9 @@
     showDetails(startPart);
   }
   const startView=initial.get('vista');
-  if(views.some(button=>button.dataset.view===startView))setView(startView,initial.get('item')||'');
+  const startStation=initial.get('bancada');
+  if(Object.hasOwn(stations,startStation))openStation(startStation,stations[startStation].type==='kit'?initial.get('item')||'':startView);
+  else if(views.some(button=>button.dataset.view===startView))setView(startView,initial.get('item')||'');
   if(view!=='fluxos'){applyPositions();focus(selected);}
   if(initial.get('cotas')==='1'&&dimensionIds.has(selected))dimensionsButton.click();
   new ResizeObserver(resize).observe(canvas);
@@ -721,6 +813,11 @@
     if(running&&view==='fluxos'){
       benchFlowTime+=seconds*Number(speed.value);
       updateBenchFlow();
+    }
+    if(assemblyRunning){
+      assemblyTime+=seconds*.87;
+      const amount=String(Math.round((1-Math.cos(assemblyTime))*50));
+      if(slider.value!==amount){slider.value=amount;applyPositions();}
     }
     controls.update();
     renderer.render(scene,camera);

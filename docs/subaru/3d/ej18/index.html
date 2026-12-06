@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Motor EJ18 · Subaru Harumi</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="showroom-motor.css?v=turbo-kit-1">
+<link rel="stylesheet" href="showroom-motor.css?v=bancadas-1">
 <link rel="stylesheet" href="fluxos.css?v=1">
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -15,10 +15,11 @@
 <script defer src="dados-oem.js?v=forjado-1"></script>
 <script defer src="ciclo.js"></script>
 <script defer src="comparacao.js"></script>
-<script defer src="geometria.js?v=turbo-kit-1"></script>
-<script defer src="integracao-turbo.js?v=1"></script>
-<script defer src="../cofre-ej18.js?v=turbo-kit-1"></script>
-<script defer src="motor.js?v=turbo-kit-1"></script>
+<script defer src="bancadas.js?v=1"></script>
+<script defer src="geometria.js?v=bancadas-1"></script>
+<script defer src="integracao-turbo.js?v=bancadas-1"></script>
+<script defer src="../cofre-ej18.js?v=bancadas-1"></script>
+<script defer src="motor.js?v=bancadas-1"></script>
 </head>
 <body>
 <main class="motor-showroom">
@@ -27,8 +28,9 @@
     <h1>Subaru EJ18 Boxer</h1>
     <p class="sub">Impreza SW 1993 · 1.8 SOHC · 16 válvulas</p>
     <nav class="actions" aria-label="Documentação do motor">
+      <a class="btn pri" href="?bancada=pistoes">Bancadas por conjunto</a>
       <a class="btn" href="../showroom.html?modo=raio-x&amp;cofre=ej18">Ver no cofre do Subaru</a>
-      <a class="btn pri" href="manuais.html">Manuais e desenhos</a>
+      <a class="btn" href="manuais.html">Manuais e desenhos</a>
       <a class="btn" href="relatorio.html">Preparação 280 cv</a>
       <a class="btn" href="compras.html">Lista de compras</a>
     </nav>
@@ -49,8 +51,18 @@
   </aside>
 
   <aside class="card pick" aria-label="Ficha da peça">
-    <div id="motor-parts">
     <div class="system-picker">
+      <label for="station">Bancada</label>
+      <select id="station"><option value="">Visão geral</option></select>
+    </div>
+    <details id="station-spec" hidden>
+      <summary>Ficha técnica da bancada</summary>
+      <dl id="station-values"></dl>
+      <p id="station-check"></p>
+      <div class="links" id="station-sources"></div>
+    </details>
+    <div id="motor-parts">
+    <div class="system-picker" id="system-picker-row">
       <label for="sistema">Conjunto</label>
       <select id="sistema"><option value="interno">Motor original SOHC</option><option value="turbo">Projeto turbo e ar</option><option value="sistemas">Alimentação e controle</option><option value="todos">Tudo</option></select>
     </div>
@@ -111,7 +123,9 @@
   </aside>
 
   <div class="bottom">
-      <div class="stagefoot" id="exploded-controls"><label for="explode">Abertura</label><input id="explode" type="range" min="0" max="100" value="60"><output id="nivel" for="explode">60%</output></div>
+      <div class="stagefoot" id="exploded-controls"><label for="explode">Abertura</label><input id="explode" type="range" min="0" max="100" value="60"><output id="nivel" for="explode">60%</output>
+        <button type="button" id="animate-assembly" aria-pressed="false" hidden>Animar montagem</button>
+      </div>
       <div class="stagefoot" id="cycle-controls" hidden>
         <button type="button" id="play">Pausar</button>
         <label for="cycle-angle" id="angle-label">Virabrequim</label><input id="cycle-angle" type="range" min="0" max="720" value="0" step="1"><output id="degrees" for="cycle-angle">0°</output>

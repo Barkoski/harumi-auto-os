@@ -526,22 +526,25 @@ window.makeEJ18Geometry = () => {
   const ring=new THREE.Shape();
   ring.absarc(0,0,39,0,2*Math.PI,false);
   ring.holes.push(gerotor(true,10,29,33));
-  extrude(pumpOil,ring,9,'iron',0,0,9,{axis:'z'});
+  const oilRing=extrude(pumpOil,ring,9,'iron',0,0,9,{axis:'z'});
   const gear=gerotor(false,9,24.5,28.4);
   hole(gear,0,0,19);
-  extrude(pumpOil,gear,9,'machined',0,0,9,{axis:'z'});
+  const oilRotor=extrude(pumpOil,gear,9,'machined',0,0,9,{axis:'z'});
   const pumpWater=manual(group('bombaagua',[-87,-40,107],[-40,-45,142]),'bloco-13');
   const pumpBack=plate(104,89,28);
   for(const [x,y] of [[-34,-28],[34,-28],[-34,28],[34,28]])hole(pumpBack,x,y,4);
   extrude(pumpWater,pumpBack,18,'alloy',0,0,0,{axis:'z',bevel:5});
-  cyl(pumpWater,38,5,0,0,-12,'machined','z');
+  const waterRotor=new THREE.Group();
+  pumpWater.add(waterRotor);
+  cyl(waterRotor,38,5,0,0,-12,'machined','z');
   for(let i=0;i<8;i++){
     const a=i*Math.PI/4;
-    const blade=box(pumpWater,24,5,7,23*Math.cos(a),23*Math.sin(a),-16,'machined');
+    const blade=box(waterRotor,24,5,7,23*Math.cos(a),23*Math.sin(a),-16,'machined');
     blade.rotation.z=a+.44;
   }
-  cyl(pumpWater,30,14,0,0,17,'iron','z');
-  bore(pumpWater,27,2,0,0,24,'machined','z');
+  cyl(waterRotor,30,14,0,0,17,'iron','z');
+  bore(waterRotor,27,2,0,0,24,'machined','z');
+  box(waterRotor,3,7,1,16,7,24,'bronze');
   tube(pumpWater,[[32,-22,0],[52,-30,-3],[56,-46,-9]],15,'alloy');
   lug(oil,58,-38,-103,'z');
 
@@ -631,7 +634,7 @@ window.makeEJ18Geometry = () => {
   const inlet=plate(108,70,6);
   const throat=plate(57,39,6);
   inlet.holes.push(throat);
-  for(const x of [-43,43])for(const y of [-22,22])hole(inlet,x,y,5);
+  for(const x of [-42.75,42.75])for(const y of [-22.25,22.25])hole(inlet,x,y,5.75);
   const inletFlange=extrude(charger,inlet,10,'hot',0,-51,27,{axis:'z',bevel:1});
   inletFlange.rotation.x=Math.PI/2;
   const outlet=plate(94,91,15);
@@ -732,6 +735,9 @@ window.makeEJ18Geometry = () => {
   function moveEngine(value,spread=0,showPhase){
     const radians=cycle.radians(value);
     crank.rotation.z=radians;
+    oilRotor.rotation.z=radians;
+    oilRing.rotation.z=radians*.9;
+    waterRotor.rotation.z=radians*.8;
     beltMap.offset.x=value/360*24/beltMap.repeat.x;
     for(const {node,ratio} of sprockets)node.rotation.z=radians*ratio;
     frontSeal.position.z=spread*54;

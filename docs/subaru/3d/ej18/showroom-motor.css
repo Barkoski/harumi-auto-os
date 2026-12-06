@@ -30,6 +30,12 @@ select{min-width:0;max-width:100%;color:var(--fg);background:#2a312f;border:1px 
 #manual-detail-call{color:var(--muted);font:12px/1.5 var(--mono)}
 #manual-detail-fit{margin:8px 0}
 #manual-detail-back{margin-top:10px}
+#station-spec{margin:0 0 10px;padding:7px 8px;border:1px solid var(--line);border-radius:6px}
+#station-spec summary{cursor:pointer;font-weight:600}
+#station-values{margin:.6rem 0}
+#station-values dd,#station-check{color:var(--muted)}
+#station-sources{margin-top:.55rem}
+#animate-assembly[aria-pressed=true]{background:var(--accent);color:#202925}
 @media(max-width:900px),(max-height:650px){
  .motor-showroom{min-height:100dvh;height:auto;display:grid;gap:8px;padding:15px;overflow:visible;grid-template-columns:minmax(0,1fr) auto}
  .head,.stage,.tools,.bottom,.pick{position:relative;inset:auto;transform:none;width:auto}

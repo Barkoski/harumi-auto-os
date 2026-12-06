@@ -18,7 +18,9 @@ window.addHarumiTurboSystems=({put,p,pipe,translate,box,cyl,bore,plate,extrude,e
     box(node,126,2,105,0,20,-5,'iron');
     box(node,98,1.5,61,0,21.7,-5,'blue');
     for(const x of [-64,64])box(node,15,4,137,x,-17,0,'machined');
-    plug(node,-31,-1,68,10);plug(node,31,-1,68,10);
+    box(node,94,19,13,0,-1,68,'dark');
+    box(node,12,4,10,0,10,70,'rubber');
+    for(const y of [-4,1])for(let i=0;i<22;i++)box(node,1,1.4,2,(i-10.5)*3.7,y,75,'bronze');
   },fuelTech);
   item('firewall','Passagem do chicote no corta-fogo','Conectores e passa-fio vedado entre cabine e motor. O chicote da injeção faz parte do sistema do motor.',[-389,705,950],node=>{
     box(node,65,50,8,0,0,0,'iron');
@@ -103,7 +105,7 @@ window.addHarumiTurboSystems=({put,p,pipe,translate,box,cyl,bore,plate,extrude,e
   });
 
   const ports={
-    ft:['FT470 · conectores A/B',[-389,746,862]],
+    ft:['FT470 · sinais no conector de 44 vias',[-389,746,862]],
     ftPower:['FT470 · alimentação protegida',[-451,746,862]],
     fwIn:['Corta-fogo · lado cabine',[-389,705,944]],fwOut:['Corta-fogo · lado cofre',[-389,705,966]],
     junction:['Chicote · derivação no motor',[-339,651,1328]],
