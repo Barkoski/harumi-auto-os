@@ -216,6 +216,10 @@ body[data-mode=ban] .pick:not(:has(.hint)) { max-height:35dvh; overflow:auto; ov
   border:1px solid var(--line2); border-radius:5px; font:inherit; cursor:pointer; }
 .xray-tools select:disabled { opacity:.58; cursor:default; }
 .xray-tools .wire-pick { grid-column:1/-1; }
+.xray-tools .wire-min { grid-column:1/-1; justify-self:end; min-height:32px; padding:4px 10px; font-size:12px; }
+.xray-tools[data-min="true"] { grid-template-columns:auto; justify-items:center; padding:0; background:none; border:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; pointer-events:none; }
+.xray-tools[data-min="true"] .wire-min { justify-self:center; pointer-events:auto; background:var(--glass); }
+.xray-tools[data-min="true"] > :not(.wire-min) { display:none; }
 .xray-tools .part-scale { display:flex; align-items:center; gap:5px; grid-column:1/-1; cursor:pointer; }
 .part-scale input { accent-color:var(--accent); }
 .wire-type { min-width:0; display:flex; align-items:center; gap:6px; }
@@ -367,6 +371,7 @@ body[data-cofre=ej18] #vSys { display:none; }
           <button class="btn" id="wholeEngineBay" type="button" aria-pressed="false">Carro inteiro</button>
         </div>
         <div id="xrayTools" class="card xray-tools" hidden>
+          <button class="btn wire-min" id="wireMin" type="button" aria-expanded="true">Minimizar painel</button>
           <div class="wire-views" id="wireViews" role="group" aria-label="Vistas da fiação">
             <button class="btn" type="button" data-view="eletrica" aria-pressed="false">Ver fiação elétrica</button>
             <button class="btn" type="button" data-view="projeto" aria-pressed="false">Ver fiação do projeto</button>
@@ -694,6 +699,8 @@ const wirePick=document.getElementById('wirePick');
 const wireLayer=document.getElementById('wireLayer');
 const wireSwatch=document.getElementById('wireSwatch');
 const xrayTools=document.getElementById('xrayTools');
+const wireMin=document.getElementById('wireMin');
+wireMin.onclick=()=>{const min=xrayTools.dataset.min!=='true';xrayTools.dataset.min=min;wireMin.setAttribute('aria-expanded',!min);wireMin.textContent=min?'Mostrar painel de fiação':'Minimizar painel';};
 const partScale=document.getElementById('big');
 const xrayNodes=new Map();
 const routes=[];
